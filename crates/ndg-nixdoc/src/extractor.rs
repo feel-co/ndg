@@ -155,17 +155,21 @@ fn collect_entries(
     let Some(attrpath) = binding.path() else {
       continue;
     };
-    let components: Vec<ast::AttributeComponent<'_, '_>> =
-      attrpath.components().collect();
-    let segments: Vec<String> = components
-      .iter()
-      .copied()
-      .filter_map(attribute_to_string)
-      .collect();
+    let mut segments = Vec::new();
+    let mut first_attribute_start = None;
+    let mut has_dynamic_segment = false;
+    for component in attrpath.components() {
+      first_attribute_start.get_or_insert_with(|| attribute_start(component));
+      if let Some(segment) = attribute_to_string(component) {
+        segments.push(segment);
+      } else {
+        has_dynamic_segment = true;
+      }
+    }
 
     // Skip if any segment was dynamic (could not be statically resolved);
     // a partial path like ["foo", "bar"] for `foo.${expr}.bar` would be wrong.
-    if segments.len() != components.len() || segments.is_empty() {
+    if has_dynamic_segment || segments.is_empty() {
       continue;
     }
 
@@ -177,11 +181,7 @@ fn collect_entries(
         path_prefix.iter().chain(segments.iter()).cloned().collect();
 
       if let Some(comment) = comment {
-        let start = components
-          .first()
-          .copied()
-          .map(attribute_start)
-          .unwrap_or_default();
+        let start = first_attribute_start.unwrap_or_default();
         let location = Location {
           file: file_path.to_path_buf(),
           line: line_index.line_of_offset(start),
