@@ -1,40 +1,77 @@
+//! Read-only configuration and content checks for `ndg diagnose`.
+
 use std::{
   fs,
   io::{self, Write},
-  path::Path,
+  path::{Path, PathBuf},
   process::ExitCode,
 };
 
 use misstep::Result;
 use ndg_commonmark::{collect_markdown_files, validate_rendered_anchor_ids};
-use ndg_config::{Config, ConfigError, anchor::DuplicateAnchorPolicy};
+use ndg_config::{
+  Config,
+  ConfigError,
+  anchor::DuplicateAnchorPolicy,
+  config::LinkValidation,
+};
+use ndg_utils::{create_processor, parse_page_frontmatter};
 use serde_json::json;
 
-use crate::cli::Cli;
+use crate::{cli::Cli, link_check};
 
 const COMMAND_LINE: &str = "<command line>";
 
-struct Diagnostic {
-  severity: &'static str,
-  code:     &'static str,
-  message:  String,
-  path:     String,
-  location: (Option<usize>, Option<usize>),
+#[derive(Clone, Copy)]
+pub enum Severity {
+  Error,
+  Warning,
+}
+
+impl Severity {
+  const fn as_str(self) -> &'static str {
+    match self {
+      Self::Error => "error",
+      Self::Warning => "warning",
+    }
+  }
+}
+
+pub struct Diagnostic {
+  severity:     Severity,
+  code:         &'static str,
+  message:      String,
+  path:         String,
+  /// One-based line and column in the source, when known.
+  pub location: (Option<usize>, Option<usize>),
 }
 
 impl Diagnostic {
-  fn error(
+  pub fn new(
+    severity: Severity,
     code: &'static str,
     message: impl Into<String>,
     path: impl AsRef<Path>,
   ) -> Self {
     Self {
-      severity: "error",
+      severity,
       code,
       message: message.into(),
       path: path.as_ref().display().to_string(),
       location: (None, None),
     }
+  }
+
+  pub fn error(
+    code: &'static str,
+    message: impl Into<String>,
+    path: impl AsRef<Path>,
+  ) -> Self {
+    Self::new(Severity::Error, code, message, path)
+  }
+
+  pub const fn is_error(&self) -> bool {
+    matches!(self.severity, Severity::Error)
   }
 }
 
@@ -42,27 +79,46 @@ pub fn run(cli: &Cli, json_output: bool) -> Result<ExitCode> {
   let mut diagnostics = Vec::new();
   match Config::load_with_path_origins(&cli.config_files, &cli.config_overrides)
   {
-    Ok(config) => {
+    Ok(mut config) => {
       check_configured_paths(&config, cli, &mut diagnostics);
       if let Some(input_dir) =
         config.input_dir.as_deref().filter(|dir| dir.is_dir())
       {
         check_markdown(input_dir, &config, &mut diagnostics);
       }
+      if config.link_validation != LinkValidation::Off
+        && !diagnostics.iter().any(Diagnostic::is_error)
+      {
+        match link_check::diagnose(&mut config) {
+          Ok(issues) => diagnostics.extend(issues),
+          Err(error) => {
+            let path = config
+              .module_options
+              .as_deref()
+              .or(config.input_dir.as_deref())
+              .or_else(|| cli.config_files.last().map(PathBuf::as_path));
+            let discovered =
+              path.is_none().then(Config::find_config_file).flatten();
+            let path = path
+              .or(discovered.as_deref())
+              .unwrap_or_else(|| Path::new(COMMAND_LINE));
+            diagnostics.push(Diagnostic::error(
+              "link.inventory",
+              format!("{error:?}"),
+              path,
+            ));
+          },
+        }
+      }
     },
     Err(error) => diagnostics.push(config_error_diagnostic(error)),
   }
   print_diagnostics(&diagnostics, json_output)?;
-  Ok(
-    if diagnostics
-      .iter()
-      .any(|diagnostic| diagnostic.severity == "error")
-    {
-      ExitCode::FAILURE
-    } else {
-      ExitCode::SUCCESS
-    },
-  )
+  Ok(if diagnostics.iter().any(Diagnostic::is_error) {
+    ExitCode::FAILURE
+  } else {
+    ExitCode::SUCCESS
+  })
 }
 
 fn config_error_diagnostic(error: ConfigError) -> Diagnostic {
@@ -181,7 +237,7 @@ fn check_markdown(
 ) {
   let mut files = collect_markdown_files(input_dir);
   files.sort();
-  let processor = match ndg_utils::create_processor(config, None) {
+  let processor = match create_processor(config, None) {
     Ok(processor) => Some(processor),
     Err(error) => {
       if let Some(path) = &config.manpage_urls_path
@@ -209,7 +265,7 @@ fn check_markdown(
         continue;
       },
     };
-    let body = match ndg_utils::parse_page_frontmatter(&text) {
+    let body = match parse_page_frontmatter(&text) {
       Ok((_, body)) => body,
       Err(error) => {
         let mut issue =
@@ -229,14 +285,19 @@ fn check_markdown(
       if let Err(error) =
         validate_rendered_anchor_ids(&rendered.headers, &rendered.html)
       {
-        for duplicate in error.duplicates {
-          let mut issue =
-            Diagnostic::error("anchor.duplicate", duplicate.to_string(), path);
-          if policy == DuplicateAnchorPolicy::Warn {
-            issue.severity = "warning";
-          }
-          diagnostics.push(issue);
-        }
+        let severity = if policy == DuplicateAnchorPolicy::Warn {
+          Severity::Warning
+        } else {
+          Severity::Error
+        };
+        diagnostics.extend(error.duplicates.into_iter().map(|duplicate| {
+          Diagnostic::new(
+            severity,
+            "anchor.duplicate",
+            duplicate.to_string(),
+            path,
+          )
+        }));
       }
     }
   }
@@ -252,7 +313,7 @@ fn print_diagnostics(
       .iter()
       .map(|diagnostic| {
         json!({
-          "severity": diagnostic.severity,
+          "severity": diagnostic.severity.as_str(),
           "code": diagnostic.code,
           "message": diagnostic.message,
           "path": diagnostic.path,
@@ -267,15 +328,27 @@ fn print_diagnostics(
     writeln!(stdout, "No diagnostics found.")?;
   } else {
     for diagnostic in diagnostics {
-      write!(stdout, "{}", diagnostic.path)?;
-      if let (Some(line), column) = diagnostic.location {
-        write!(stdout, ":{line}")?;
-        if let Some(column) = column {
-          write!(stdout, ":{column}")?;
-        }
-      }
-      writeln!(stdout, ": {}: {}", diagnostic.severity, diagnostic.message)?;
+      write_diagnostic(&mut stdout, diagnostic)?;
     }
   }
   Ok(())
+}
+
+pub fn write_diagnostic(
+  out: &mut impl Write,
+  diagnostic: &Diagnostic,
+) -> io::Result<()> {
+  write!(out, "{}", diagnostic.path)?;
+  if let (Some(line), column) = diagnostic.location {
+    write!(out, ":{line}")?;
+    if let Some(column) = column {
+      write!(out, ":{column}")?;
+    }
+  }
+  writeln!(
+    out,
+    ": {}: {}",
+    diagnostic.severity.as_str(),
+    diagnostic.message
+  )
 }

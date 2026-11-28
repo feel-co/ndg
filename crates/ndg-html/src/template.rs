@@ -1738,13 +1738,23 @@ fn sanitize_option_id_legacy(name: &str) -> String {
   format!("option-{sanitized}")
 }
 
+pub(crate) fn compatibility_option_id(
+  config: &Config,
+  name: &str,
+  id: &str,
+) -> Option<String> {
+  config
+    .generate_compatibility_anchors()
+    .then(|| sanitize_option_id_legacy(name))
+    .filter(|legacy| legacy != id)
+}
+
 /// Generate the options HTML content
 pub(crate) fn generate_options_html<'a>(
   options: impl ExactSizeIterator<Item = &'a NixOption>,
   config: &Config,
   processor: &MarkdownProcessor,
 ) -> String {
-  let generate_compat = config.generate_compatibility_anchors();
   let mut options_html = String::with_capacity(options.len() * 500); // rough capacity estimate, average ~500 bytes per option
 
   // Iterate in the order established by process_options, i.e., priority sort.
@@ -1755,14 +1765,13 @@ pub(crate) fn generate_options_html<'a>(
     let _ = writeln!(options_html, "<div class=\"option\" id=\"{option_id}\">");
 
     // Generate compatibility anchor for legacy links if enabled
-    if generate_compat {
-      let legacy_id = sanitize_option_id_legacy(&option.name);
-      if legacy_id != option_id {
-        let _ = writeln!(
-          options_html,
-          "<div class=\"option-compat-anchor\" id=\"{legacy_id}\"></div>"
-        );
-      }
+    if let Some(legacy_id) =
+      compatibility_option_id(config, &option.name, &option_id)
+    {
+      let _ = writeln!(
+        options_html,
+        "<div class=\"option-compat-anchor\" id=\"{legacy_id}\"></div>"
+      );
     }
 
     // Option name with anchor link and copy button

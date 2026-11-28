@@ -5,6 +5,7 @@
 )]
 use std::{
   fs,
+  mem::take,
   path::Path,
   process::{Command, Output},
 };
@@ -21,12 +22,13 @@ fn diagnose(root: &Path, args: &[&str]) -> Output {
 }
 
 fn reports(output: &Output) -> Vec<Value> {
-  let report: Value =
+  let mut report: Value =
     serde_json::from_slice(&output.stdout).expect("JSON report");
-  report["diagnostics"]
-    .as_array()
-    .expect("diagnostic array")
-    .clone()
+  take(
+    report["diagnostics"]
+      .as_array_mut()
+      .expect("diagnostic array"),
+  )
 }
 
 #[test]
@@ -149,5 +151,147 @@ fn test_diagnose_duplicate_anchors_respect_project_policy() {
     } else {
       assert!(reports.is_empty(), "{reports:?}");
     }
+  }
+}
+
+#[test]
+fn test_link_validation_resolves_published_pages_and_assets() {
+  let temp = tempdir().expect("project directory");
+  let root = temp.path();
+  fs::create_dir_all(root.join("docs/nested")).expect("nested docs");
+  fs::create_dir(root.join("static")).expect("static assets");
+  fs::write(root.join("static/diagram.svg"), "<svg/>").expect("asset");
+  fs::write(
+    root.join("ndg.toml"),
+    "input_dir = 'docs'\noutput_dir = 'site'\nassets_dir = \
+     'static'\npretty_urls = true\nlink_validation = 'error'\n",
+  )
+  .expect("config");
+  fs::write(
+    root.join("docs/index.md"),
+    "# Home\n\n[Guide](nested/guide.md#details)\n",
+  )
+  .expect("home");
+  fs::write(
+    root.join("docs/nested/guide.md"),
+    "# Guide\n\n## Details\n\n[Home][home]\n\n[Home \
+     route](/)\n\n![Diagram](../assets/diagram.svg)\n\n<img \
+     srcset=\"data:image/png;base64,AAAA 1x, ../assets/diagram.svg \
+     2x\">\n\n[home]: ../index.md?from=guide#home\n",
+  )
+  .expect("guide");
+  let check = diagnose(root, &["diagnose", "--json"]);
+  assert!(check.status.success(), "{:?}", reports(&check));
+  assert!(!root.join("site").exists());
+  assert!(!root.join(".ndg-cache").exists());
+  let build = diagnose(root, &["html"]);
+  assert!(
+    build.status.success(),
+    "{}",
+    String::from_utf8_lossy(&build.stderr)
+  );
+  let html =
+    fs::read_to_string(root.join("site/index.html")).expect("published home");
+  assert!(html.contains("nested/guide/#details"), "{html}");
+}
+
+#[test]
+fn test_link_validation_reports_referring_locations_and_modes() {
+  let temp = tempdir().expect("project directory");
+  let root = temp.path();
+  fs::create_dir(root.join("docs")).expect("docs directory");
+  fs::write(
+    root.join("ndg.toml"),
+    "input_dir = 'docs'\noutput_dir = 'site'\n",
+  )
+  .expect("config");
+  fs::write(
+    root.join("docs/index.md"),
+    "+++\ntitle = 'Home'\n+++\n# \
+     Home\n\n[Missing](missing.md)\n\n[Anchor](index.md#absent)\n\n![Asset](/\
+     assets/missing.svg)\n\n[Escape](../escape.md)\n\n[Ambiguous](#shared)\n",
+  )
+  .expect("home");
+  for file in ["a", "b"] {
+    fs::write(root.join(format!("docs/{file}.md")), "# Shared\n")
+      .expect("page");
+  }
+  let off = diagnose(root, &["diagnose", "--json"]);
+  assert!(off.status.success());
+  assert_eq!(reports(&off), Vec::<Value>::new());
+  for (mode, severity, exit) in [("warn", "warning", 0), ("error", "error", 1)]
+  {
+    let flag = format!("link_validation={mode}");
+    let result = diagnose(root, &["--config", &flag, "diagnose", "--json"]);
+    assert_eq!(result.status.code(), Some(exit));
+    let issues = reports(&result);
+    assert_eq!(issues.len(), 5, "{issues:?}");
+    for (line, code) in [
+      (6, "link.missing"),
+      (8, "link.anchor"),
+      (10, "link.missing"),
+      (12, "link.invalid"),
+      (14, "link.ambiguous"),
+    ] {
+      assert!(
+        issues.iter().any(|issue| {
+          issue["path"] == "docs/index.md"
+            && issue["line"] == line
+            && issue["column"] == 1
+            && issue["severity"] == severity
+            && issue["code"] == code
+        }),
+        "{issues:?}"
+      );
+    }
+    assert!(!root.join("site").exists());
+  }
+  let build = diagnose(root, &["--config", "link_validation=error", "html"]);
+  assert_eq!(build.status.code(), Some(1));
+  assert!(!root.join("site").exists());
+  let build = diagnose(root, &["--config", "link_validation=warn", "html"]);
+  assert!(build.status.success());
+  assert!(root.join("site/index.html").is_file());
+}
+
+#[cfg(any(feature = "commonmark-ndg", feature = "commonmark-nixpkgs"))]
+#[test]
+fn test_link_validation_distinguishes_inline_and_published_includes() {
+  let temp = tempdir().expect("project directory");
+  let root = temp.path();
+  fs::create_dir_all(root.join("docs/parts")).expect("docs directory");
+  fs::write(
+    root.join("ndg.toml"),
+    "input_dir = 'docs'\nlink_validation = 'error'\n",
+  )
+  .expect("config");
+  fs::write(
+    root.join("docs/index.md"),
+    "# Home\n\n```{=include=}\nparts/inline.md\n```\n\n```{=include=} \
+     html:into-file=extra.html\nparts/standalone.md\n```\n\n[Inline \
+     file](parts/inline.md)\n\n[Inline heading](#inline)\n\n[Separate \
+     output](extra.html#standalone)\n",
+  )
+  .expect("home");
+  fs::write(
+    root.join("docs/parts/inline.md"),
+    "# Inline\n\n[Broken](missing.md)\n",
+  )
+  .expect("inline source");
+  fs::write(root.join("docs/parts/standalone.md"), "# Standalone\n")
+    .expect("published source");
+  let result = diagnose(root, &["diagnose", "--json"]);
+  assert_eq!(result.status.code(), Some(1));
+  let issues = reports(&result);
+  assert_eq!(issues.len(), 2, "{issues:?}");
+  for (path, line) in [("docs/index.md", 11), ("docs/parts/inline.md", 3)] {
+    assert!(
+      issues.iter().any(|issue| {
+        issue["code"] == "link.missing"
+          && issue["path"] == path
+          && issue["line"] == line
+      }),
+      "{issues:?}"
+    );
   }
 }

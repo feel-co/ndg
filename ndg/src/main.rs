@@ -10,7 +10,7 @@ use std::{
 use log::info;
 use misstep::{Result, ResultExt, bail, report};
 #[cfg(feature = "nixdoc")]
-use ndg::html::nixdoc::prepare_nixdoc;
+use ndg::html::nixdoc::{PreparedNixdoc, prepare_nixdoc};
 use ndg::{
   config,
   html::{
@@ -34,8 +34,11 @@ use rustc_hash::{FxHashMap, FxHashSet};
 mod cli;
 use cli::{Cli, Commands};
 mod diagnostics;
+mod link_check;
+mod link_validation;
 use config::{
   Config,
+  config::LinkValidation,
   options::{FilterConfig, OptionsConfig},
 };
 
@@ -477,6 +480,29 @@ fn has_root_homepage(processed_markdown: &[ProcessedMarkdown]) -> bool {
     .any(|item| Path::new(&item.output_path) == Path::new("index.html"))
 }
 
+fn generated_pages(
+  config: &Config,
+  markdown: &[ProcessedMarkdown],
+  options: Option<&OptionsSnapshot>,
+  has_nixdoc: bool,
+) -> Vec<PathBuf> {
+  let mut pages =
+    options.map_or_else(Vec::new, |options| options.logical_pages(config));
+  if config.is_search_enabled() {
+    pages.push(PathBuf::from("search.html"));
+  }
+  if has_nixdoc {
+    pages.push(PathBuf::from("lib.html"));
+  }
+  if !has_root_homepage(markdown)
+    && config.generate_fallback_index()
+    && (options.is_some() || has_nixdoc || !markdown.is_empty())
+  {
+    pages.push(PathBuf::from("index.html"));
+  }
+  pages
+}
+
 fn validate_pretty_outputs(
   config: &Config,
   pages: &[PathBuf],
@@ -585,18 +611,11 @@ fn build_html(config: &mut Config, cache_dir: &Path) -> Result<()> {
     .validate_paths()
     .map_err(|e| report!("Configuration error: {e}"))?;
 
-  // Ensure output directory exists
-  fs::create_dir_all(&config.output_dir)?;
-  info!("Output directory: {}", config.output_dir.display());
-
-  // Process markdown files if input directory is provided
-  //
-  // Create processor once and reuse for all markdown operations
-  let processor = if config.input_dir.is_some() {
-    Some(utils::create_processor(config, None)?)
-  } else {
-    None
-  };
+  let processor = config
+    .input_dir
+    .as_ref()
+    .map(|_| utils::create_processor(config, None))
+    .transpose()?;
 
   // Process markdown files and collect included files in one pass.
   // As a side effect, this populates config.included_files so that the
@@ -609,15 +628,6 @@ fn build_html(config: &mut Config, cache_dir: &Path) -> Result<()> {
   )?;
   info!("Processed {} markdown files", processed_markdown.len());
 
-  // Build a global anchor registry from all pages and rewrite cross-page
-  // anchor links (e.g. [](#sec-foo) on page A -> install.html#sec-foo when
-  // sec-foo lives on page B).
-  let xref_registry = utils::build_anchor_registry(&processed_markdown);
-  utils::apply_cross_page_link_rewrites(
-    &mut processed_markdown,
-    &xref_registry,
-  );
-
   let options = config
     .module_options
     .as_deref()
@@ -625,38 +635,62 @@ fn build_html(config: &mut Config, cache_dir: &Path) -> Result<()> {
     .transpose()?;
   #[cfg(feature = "nixdoc")]
   let nixdoc = prepare_nixdoc(config)?;
+  #[cfg(not(feature = "nixdoc"))]
+  let (has_nixdoc, nixdoc_anchors) = (false, Vec::new());
+  #[cfg(feature = "nixdoc")]
+  let (has_nixdoc, nixdoc_anchors) = (
+    nixdoc.is_some(),
+    if config.link_validation == LinkValidation::Off {
+      Vec::new()
+    } else {
+      nixdoc
+        .iter()
+        .flat_map(PreparedNixdoc::link_anchors)
+        .collect()
+    },
+  );
+  let generated =
+    if config.pretty_urls || config.link_validation != LinkValidation::Off {
+      generated_pages(config, &processed_markdown, options.as_ref(), has_nixdoc)
+    } else {
+      Vec::new()
+    };
+  if config.link_validation != LinkValidation::Off {
+    link_check::validate_build(
+      config,
+      &processed_markdown,
+      &generated,
+      options.as_ref(),
+      nixdoc_anchors,
+    )?;
+  }
   let pretty_pages = if config.pretty_urls {
-    let mut pages: Vec<_> = processed_markdown
+    let routes: Vec<_> = processed_markdown
       .iter()
-      .filter(|item| !item.is_included)
-      .map(|item| PathBuf::from(&item.output_path))
+      .filter(|page| !page.is_included)
+      .map(|page| PathBuf::from(&page.output_path))
+      .chain(generated)
       .collect();
-    if let Some(options) = &options {
-      pages.extend(options.logical_pages(config));
-    }
-    if config.is_search_enabled() {
-      pages.push(PathBuf::from("search.html"));
-    }
-    #[cfg(feature = "nixdoc")]
-    if nixdoc.is_some() {
-      pages.push(PathBuf::from("lib.html"));
-    }
-    if !has_root_homepage(&processed_markdown)
-      && config.generate_fallback_index()
-    {
-      pages.push(PathBuf::from("index.html"));
-    }
     validate_pretty_outputs(
       config,
-      &pages,
+      &routes,
       options
         .iter()
         .flat_map(|options| options.chunk_paths(config)),
     )?;
-    pages.into_iter().collect()
+    routes.into_iter().collect()
   } else {
     FxHashSet::default()
   };
+
+  let xref_registry = utils::build_anchor_registry(&processed_markdown);
+  utils::apply_cross_page_link_rewrites(
+    &mut processed_markdown,
+    &xref_registry,
+  );
+
+  fs::create_dir_all(&config.output_dir)?;
+  info!("Output directory: {}", config.output_dir.display());
 
   // Collect all output directories upfront (sequential, then parallelize
   // writes)
@@ -789,13 +823,15 @@ mod tests {
 
   fn processed(output_path: &str) -> ProcessedMarkdown {
     ProcessedMarkdown {
-      html_content: String::new(),
-      headers:      Vec::new(),
-      title:        None,
-      source_path:  PathBuf::from("source.md"),
-      output_path:  output_path.to_string(),
-      is_included:  false,
-      frontmatter:  None,
+      html_content:        String::new(),
+      headers:             Vec::new(),
+      title:               None,
+      source_path:         PathBuf::from("source.md"),
+      output_path:         output_path.to_string(),
+      is_included:         false,
+      frontmatter:         None,
+      inline_sources:      Vec::new(),
+      conflicting_sources: Vec::new(),
     }
   }
 

@@ -9,6 +9,7 @@
 use std::{
   collections::HashMap,
   hash::BuildHasher,
+  iter::from_fn,
   path::{Component, Path, PathBuf},
   sync::LazyLock,
 };
@@ -1449,7 +1450,7 @@ fn is_setext_heading_underline(line: &str) -> bool {
 }
 
 /// HTML attributes with one URL
-const URL_ATTRIBUTES: &[(&str, &str)] = &[
+pub(crate) const URL_ATTRIBUTES: &[(&str, &str)] = &[
   ("a", "href"),
   ("area", "href"),
   ("form", "action"),
@@ -1470,7 +1471,11 @@ const URL_ATTRIBUTES: &[(&str, &str)] = &[
 ];
 
 /// HTML attributes with `srcset` URLs
-const SRCSET_ATTRIBUTES: &[&str] = &["img", "source"];
+pub(crate) const SRCSET_ATTRIBUTES: &[&str] = &["img", "source"];
+
+pub(crate) fn is_navigation_url_attribute(tag: &str, attribute: &str) -> bool {
+  matches!(tag, "a" | "area") || matches!(attribute, "action" | "formaction")
+}
 
 /// Rewrite URL attributes relative to the document.
 ///
@@ -1506,8 +1511,7 @@ where
     }
 
     for &(tag, attr) in URL_ATTRIBUTES {
-      let is_link =
-        matches!(tag, "a" | "area") || matches!(attr, "action" | "formaction");
+      let is_link = is_navigation_url_attribute(tag, attr);
       for node in safe_select(document, &format!("{tag}[{attr}]")) {
         let Some(element) = node.as_element() else {
           continue;
@@ -1555,24 +1559,10 @@ fn rewrite_srcset<F>(value: &str, map: &F) -> Option<String>
 where
   F: Fn(&str, bool) -> Option<String>,
 {
-  let bytes = value.as_bytes();
-  let mut cursor = 0;
   let mut copied = 0;
   let mut rewritten = None;
 
-  while let Some(skip) = bytes[cursor..]
-    .iter()
-    .position(|byte| !byte.is_ascii_whitespace() && *byte != b',')
-  {
-    cursor += skip;
-    let start = cursor;
-    cursor += bytes[cursor..]
-      .iter()
-      .position(u8::is_ascii_whitespace)
-      .unwrap_or(bytes.len() - cursor);
-
-    let token = &value[start..cursor];
-    let url = token.trim_end_matches(',');
+  for (start, url) in srcset_urls(value) {
     if let Some(replacement) = map(url, false)
       && replacement.as_str() != url
     {
@@ -1583,10 +1573,32 @@ where
       output.push_str(&replacement);
       copied = start + url.len();
     }
+  }
 
+  if let Some(output) = &mut rewritten {
+    output.push_str(&value[copied..]);
+  }
+  rewritten
+}
+
+/// Yield each `srcset` URL and its starting byte offset, excluding descriptors.
+pub(crate) fn srcset_urls(value: &str) -> impl Iterator<Item = (usize, &str)> {
+  let bytes = value.as_bytes();
+  let mut cursor = 0;
+  from_fn(move || {
+    cursor += bytes[cursor..]
+      .iter()
+      .position(|byte| !byte.is_ascii_whitespace() && *byte != b',')?;
+    let start = cursor;
+    cursor += bytes[cursor..]
+      .iter()
+      .position(u8::is_ascii_whitespace)
+      .unwrap_or(bytes.len() - cursor);
+    let token = &value[start..cursor];
+    let url = token.trim_end_matches(',');
     // Trailing commas end a candidate without descriptors.
     if url.len() != token.len() {
-      continue;
+      return Some((start, url));
     }
 
     // Only commas outside parentheses end the descriptor list.
@@ -1600,12 +1612,8 @@ where
         _ => {},
       }
     }
-  }
-
-  if let Some(output) = &mut rewritten {
-    output.push_str(&value[copied..]);
-  }
-  rewritten
+    Some((start, url))
+  })
 }
 
 /// Standalone HTML post-processing function to avoid borrowing issues.

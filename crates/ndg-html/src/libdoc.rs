@@ -2,6 +2,22 @@ use std::{fmt::Write, path::Path};
 
 use ndg_nixdoc::NixDocEntry;
 
+/// Encode separators and literal dots the same way in library anchor IDs.
+pub(crate) fn entry_id(attr_path: &[String]) -> String {
+  let mut id = String::new();
+  for (index, part) in attr_path
+    .iter()
+    .flat_map(|part| part.split('.'))
+    .enumerate()
+  {
+    if index != 0 {
+      id.push_str("--");
+    }
+    id.push_str(part);
+  }
+  id
+}
+
 pub(crate) struct LibDocPage<'a> {
   entries:  Vec<LibDocEntryView<'a>>,
   revision: &'a str,
@@ -22,7 +38,7 @@ impl<'a> LibDocPage<'a> {
           let attr_path = entry.attr_path.join(".");
           LibDocEntryView {
             entry,
-            id: attr_path.replace('.', "--"),
+            id: entry_id(&entry.attr_path),
             attr_path,
           }
         })

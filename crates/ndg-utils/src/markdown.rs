@@ -1,5 +1,8 @@
 use std::{
+  borrow::Cow,
+  collections::hash_map::Entry,
   fs,
+  mem::take,
   path::{Path, PathBuf},
   process,
   sync::Mutex,
@@ -19,7 +22,11 @@ use ndg_commonmark::{
   utils::{extract_markdown_title_and_id, load_manpage_urls},
   validate_rendered_anchor_ids,
 };
-use ndg_config::{Config, anchor::DuplicateAnchorPolicy};
+use ndg_config::{
+  Config,
+  anchor::DuplicateAnchorPolicy,
+  config::LinkValidation,
+};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
@@ -64,7 +71,7 @@ pub struct PageFrontmatter {
 /// Error from parsing a page frontmatter block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct FrontmatterParseError {
-  /// Error message from the TOML parser.
+  /// Explanation of why the frontmatter could not be parsed.
   pub message: String,
   /// One-based line in the source file.
   pub line:    Option<usize>,
@@ -74,27 +81,47 @@ pub struct FrontmatterParseError {
 
 /// Read the frontmatter and return the remaining Markdown.
 ///
+/// An opening `+++` must be on the first line. If it is absent, returns
+/// `None` and the entire document. CRLF line endings are normalized to LF.
+///
 /// # Errors
 ///
 /// Returns an error if the frontmatter is not valid TOML or has no end marker.
 ///
 /// ```
-/// let (_, body) = ndg_utils::parse_page_frontmatter("# Introduction")?;
+/// let input = "+++\r\ntitle = 'Welcome'\r\n+++\r\n# Introduction";
+/// let (frontmatter, body) = ndg_utils::parse_page_frontmatter(input)?;
+/// let title = frontmatter.and_then(|page| page.title);
+/// assert_eq!(title.as_deref(), Some("Welcome"));
 /// assert_eq!(body, "# Introduction");
-/// # Ok::<(), ndg_utils::markdown::FrontmatterParseError>(())
+/// # Ok::<(), ndg_utils::FrontmatterParseError>(())
 /// ```
 pub fn parse_page_frontmatter(
   content: &str,
 ) -> Result<(Option<PageFrontmatter>, String), FrontmatterParseError> {
-  let normalized;
-  let content = if content.contains("\r\n") {
-    normalized = content.replace("\r\n", "\n");
-    normalized.as_str()
+  let content = normalize_line_endings(content);
+  let (frontmatter, body) = parse_frontmatter(&content)?;
+  let body = if frontmatter.is_some() {
+    body.to_owned()
   } else {
-    content
+    content.into_owned()
   };
+  Ok((frontmatter, body))
+}
+
+fn normalize_line_endings(content: &str) -> Cow<'_, str> {
+  if content.contains("\r\n") {
+    Cow::Owned(content.replace("\r\n", "\n"))
+  } else {
+    Cow::Borrowed(content)
+  }
+}
+
+fn parse_frontmatter(
+  content: &str,
+) -> Result<(Option<PageFrontmatter>, &str), FrontmatterParseError> {
   let Some(after_open) = content.strip_prefix("+++\n") else {
-    return Ok((None, content.to_owned()));
+    return Ok((None, content));
   };
   let (frontmatter, body) =
     if after_open == "+++" || after_open.starts_with("+++\n") {
@@ -114,35 +141,34 @@ pub fn parse_page_frontmatter(
       line:    location.map(|prefix| prefix.split('\n').count() + 1),
       column:  location.map(|prefix| {
         prefix
-          .rsplit('\n')
-          .next()
-          .map_or(1, |line| line.chars().count() + 1)
+          .rsplit_once('\n')
+          .map_or(prefix, |(_, line)| line)
+          .chars()
+          .count()
+          + 1
       }),
       message: error.message().to_owned(),
     }
   })?;
-  Ok((
-    Some(parsed),
-    body.strip_prefix('\n').unwrap_or(body).to_owned(),
-  ))
+  Ok((Some(parsed), body.strip_prefix('\n').unwrap_or(body)))
 }
 
-fn strip_frontmatter(content: &str) -> (Option<PageFrontmatter>, String) {
-  parse_page_frontmatter(content).unwrap_or_else(|error| {
-    warn!("Failed to parse frontmatter: {}", error.message);
-    (None, content.replace("\r\n", "\n"))
-  })
-}
-
-/// Output entry for processed markdown files
+/// Rendered Markdown and its logical output path.
+///
+/// Source tracking fields are populated only when link validation is enabled.
+#[derive(Clone)]
 pub struct ProcessedMarkdown {
-  pub html_content: String,
-  pub headers:      Vec<Header>,
-  pub title:        Option<String>,
-  pub source_path:  PathBuf,
-  pub output_path:  String,
-  pub is_included:  bool,
-  pub frontmatter:  Option<PageFrontmatter>,
+  pub html_content:        String,
+  pub headers:             Vec<Header>,
+  pub title:               Option<String>,
+  pub source_path:         PathBuf,
+  pub output_path:         String,
+  pub is_included:         bool,
+  pub frontmatter:         Option<PageFrontmatter>,
+  /// Source files that supply inline content for this page.
+  pub inline_sources:      Vec<PathBuf>,
+  /// Other source files that claim this output path.
+  pub conflicting_sources: Vec<PathBuf>,
 }
 
 const MARKDOWN_CACHE_SCHEMA: u8 = 3;
@@ -228,17 +254,9 @@ fn process_markdown_files_impl(
     files.sort();
     info!("Found {} markdown files", files.len());
 
-    // Map: output html path -> output entry
-    #[expect(clippy::items_after_statements, reason = "Local type alias")]
-    type OutputEntry = (
-      String,
-      Vec<Header>,
-      Option<String>,
-      PathBuf,
-      bool,
-      Option<PageFrontmatter>,
-    );
-    let mut output_map: FxHashMap<String, OutputEntry> = FxHashMap::default();
+    let mut output_map: FxHashMap<String, ProcessedMarkdown> =
+      FxHashMap::default();
+    let track_sources = config.link_validation != LinkValidation::Off;
 
     // Track custom outputs keyed by included file path
     let mut pending_custom_outputs: FxHashMap<PathBuf, Vec<String>> =
@@ -252,10 +270,10 @@ fn process_markdown_files_impl(
     let mut all_included_files: FxHashMap<PathBuf, PathBuf> =
       FxHashMap::default();
 
-    // Use provided processor or create a new one
-    let base_processor = processor
-      .cloned()
-      .map_or_else(|| create_processor(config, None), Ok)?;
+    let base_processor = match processor {
+      Some(processor) => Cow::Borrowed(processor),
+      None => Cow::Owned(create_processor(config, None)?),
+    };
 
     let cache = cache_dir.map(|dir| (dir, processor_digest(&base_processor)));
     let dependency_digests = DependencyDigests::default();
@@ -283,13 +301,15 @@ fn process_markdown_files_impl(
           format!("Failed to read markdown file: {}", file_path.display())
         })?;
         let base_dir = file_path.parent().unwrap_or(input_dir.as_path());
-        let source_digest = digest(&raw_content);
-        if let Some((dir, processor_digest)) = &cache
+        let entry_key = cache.as_ref().map(|(dir, processor_digest)| {
+          (dir, processor_digest, digest(&raw_content))
+        });
+        if let Some((dir, processor_digest, source_digest)) = &entry_key
           && let Some(entry) = read_cache(
             dir,
             file_path,
             base_dir,
-            &source_digest,
+            source_digest,
             processor_digest,
             &dependency_digests,
           )
@@ -297,20 +317,26 @@ fn process_markdown_files_impl(
           return Ok((entry.frontmatter, entry.result));
         }
 
-        let (frontmatter, content) = strip_frontmatter(&raw_content);
+        let content = normalize_line_endings(&raw_content);
+        let (frontmatter, body) =
+          parse_frontmatter(&content).unwrap_or_else(|error| {
+            warn!("Failed to parse frontmatter: {}", error.message);
+            (None, content.as_ref())
+          });
         // Render without validation; duplicate-anchor policy (including
         // `[sidebar.toc]` exclusions) is applied after cache lookup so cached
         // and fresh renders behave identically.
         let result = base_processor
+          .as_ref()
           .clone()
           .with_base_dir(base_dir)
-          .render(&content);
-        if let Some((dir, processor_digest)) = &cache {
+          .render(body);
+        if let Some((dir, processor_digest, source_digest)) = &entry_key {
           write_cache(
             dir,
             file_path,
             base_dir,
-            &source_digest,
+            source_digest,
             processor_digest,
             &result,
             frontmatter.as_ref(),
@@ -327,52 +353,34 @@ fn process_markdown_files_impl(
     for (file_path, (_, result)) in files.iter().zip(rendered.iter_mut()) {
       apply_anchor_policy(config, file_path, result)?;
     }
-    let rendered = rendered;
     for (file_path, (_, result)) in files.iter().zip(&rendered) {
       let base_dir = file_path.parent().unwrap_or(input_dir.as_path());
-
-      // Track custom outputs for included files
-      for inc in &result.included_files {
-        if let Some(ref custom_output) = inc.custom_output {
-          let inc_path = base_dir.join(&inc.path);
-          if let Ok(inc_rel) = inc_path.strip_prefix(input_dir) {
-            let custom_output = Path::new(custom_output);
-            output_path(&config.output_dir, custom_output).with_context(
-              || {
-                format!(
-                  "Invalid html:into-file output path: {}",
-                  custom_output.display()
-                )
-              },
-            )?;
-            let normalized_output = custom_output.to_path_buf();
-            pending_custom_outputs
-              .entry(inc_rel.to_path_buf())
-              .or_default()
-              .push(normalized_output.to_string_lossy().to_string());
-            included_output_files
-              .insert(inc_rel.to_path_buf(), normalized_output);
-          }
-        }
-      }
-
-      // Collect all included files for this markdown file
+      let includer_rel = file_path.strip_prefix(input_dir).ok();
       for inc in &result.included_files {
         let inc_path = base_dir.join(&inc.path);
-        if let Ok(inc_rel) = inc_path.strip_prefix(input_dir) {
-          let Ok(includer_rel) = file_path.strip_prefix(input_dir) else {
-            continue;
-          };
-
-          all_included_files
+        let Ok(inc_rel) = inc_path.strip_prefix(input_dir) else {
+          continue;
+        };
+        if let Some(custom_output) = &inc.custom_output {
+          let custom_path = Path::new(custom_output);
+          output_path(&config.output_dir, custom_path).with_context(|| {
+            format!("Invalid html:into-file output path: {custom_output}")
+          })?;
+          pending_custom_outputs
             .entry(inc_rel.to_path_buf())
-            .and_modify(|old| {
-              // For deterministic output
-              if includer_rel < old.as_path() {
-                *old = includer_rel.to_path_buf();
-              }
-            })
-            .or_insert_with(|| includer_rel.to_owned());
+            .or_default()
+            .push(custom_output.clone());
+          included_output_files
+            .insert(inc_rel.to_path_buf(), custom_path.to_path_buf());
+        }
+
+        if let Some(includer_rel) = includer_rel {
+          let first = all_included_files
+            .entry(inc_rel.to_path_buf())
+            .or_insert_with(|| includer_rel.to_path_buf());
+          if includer_rel < first.as_path() {
+            *first = includer_rel.to_path_buf();
+          }
         }
       }
     }
@@ -385,88 +393,66 @@ fn process_markdown_files_impl(
           file_path.display()
         )
       })?;
-      let mut output_path = rel_path.to_path_buf();
-      output_path.set_extension("html");
-
-      // If index.use_readme is enabled and this is README.md, output to
-      // index.html
-      if config.use_readme_as_homepage() {
-        let file_name = rel_path
-          .file_name()
-          .and_then(|n| n.to_str())
-          .unwrap_or("")
-          .to_ascii_lowercase();
-        if file_name == "readme.md" {
-          output_path.set_file_name("index.html");
+      let mut custom_outputs = pending_custom_outputs
+        .remove(rel_path)
+        .unwrap_or_default()
+        .into_iter();
+      let custom_output = custom_outputs.next();
+      let is_included =
+        custom_output.is_none() && all_included_files.contains_key(rel_path);
+      let output_path = custom_output.unwrap_or_else(|| {
+        let mut path = rel_path.with_extension("html");
+        if config.use_readme_as_homepage()
+          && rel_path
+            .file_name()
+            .is_some_and(|name| name.eq_ignore_ascii_case("readme.md"))
+        {
+          path.set_file_name("index.html");
         }
-      }
+        path.to_string_lossy().into_owned()
+      });
 
-      let output_path_str = output_path.to_string_lossy().to_string();
-
-      // Check if this file is included in another file
-      let is_included = all_included_files.contains_key(rel_path);
-
-      // Get any pending custom outputs for this file
-      let custom_outputs =
-        pending_custom_outputs.remove(rel_path).unwrap_or_default();
-
-      // If this file has custom outputs via html:into-file, write to those
-      // locations
-      if custom_outputs.is_empty() {
-        output_map.insert(
-          output_path_str,
-          (
-            result.html,
-            result.headers,
-            result.title,
-            file_path,
-            is_included,
-            frontmatter,
-          ),
-        );
+      let inline_sources = if track_sources {
+        let base = file_path.parent().unwrap_or(input_dir.as_path());
+        result
+          .included_files
+          .iter()
+          .filter(|include| include.custom_output.is_none())
+          .map(|include| base.join(&include.path))
+          .collect()
       } else {
-        for custom in custom_outputs {
-          output_map.insert(
-            custom,
-            (
-              result.html.clone(),
-              result.headers.clone(),
-              result.title.clone(),
-              file_path.clone(),
-              false,
-              frontmatter.clone(),
-            ),
-          );
-        }
+        Vec::new()
+      };
+      let mut entry = ProcessedMarkdown {
+        html_content: result.html,
+        headers: result.headers,
+        title: result.title,
+        source_path: file_path,
+        output_path: String::new(),
+        is_included,
+        frontmatter,
+        inline_sources,
+        conflicting_sources: Vec::new(),
+      };
+      // Clone the rendered page only for additional destinations.
+      for output_path in custom_outputs {
+        insert_output(
+          &mut output_map,
+          ProcessedMarkdown {
+            output_path,
+            ..entry.clone()
+          },
+          track_sources,
+        );
       }
+      entry.output_path = output_path;
+      insert_output(&mut output_map, entry, track_sources);
     }
 
-    // Populate config.included_files so caller can use it
-    config.included_files.clone_from(&all_included_files);
-    config
-      .included_output_files
-      .clone_from(&included_output_files);
+    config.included_files = all_included_files;
+    config.included_output_files = included_output_files;
 
-    // Convert output_map to Vec<ProcessedMarkdown>
-    let mut results: Vec<ProcessedMarkdown> = output_map
-      .into_iter()
-      .map(
-        |(
-          output_path,
-          (html_content, headers, title, source_path, is_included, frontmatter),
-        )| {
-          ProcessedMarkdown {
-            html_content,
-            headers,
-            title,
-            source_path,
-            output_path,
-            is_included,
-            frontmatter,
-          }
-        },
-      )
-      .collect();
+    let mut results: Vec<_> = output_map.into_values().collect();
 
     // Sort for deterministic output
     results.sort_by(|a, b| a.output_path.cmp(&b.output_path));
@@ -475,6 +461,33 @@ fn process_markdown_files_impl(
   } else {
     info!("No input directory provided, skipping markdown processing");
     Ok(Vec::new())
+  }
+}
+
+fn insert_output(
+  outputs: &mut FxHashMap<String, ProcessedMarkdown>,
+  mut page: ProcessedMarkdown,
+  track_sources: bool,
+) {
+  match outputs.entry(page.output_path.clone()) {
+    Entry::Occupied(mut output) => {
+      let previous = output.get_mut();
+      if track_sources && !previous.is_included {
+        if page.is_included {
+          return;
+        }
+        page.conflicting_sources = take(&mut previous.conflicting_sources);
+        if page.source_path != previous.source_path {
+          page
+            .conflicting_sources
+            .push(take(&mut previous.source_path));
+        }
+      }
+      *previous = page;
+    },
+    Entry::Vacant(output) => {
+      output.insert(page);
+    },
   }
 }
 

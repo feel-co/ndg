@@ -111,6 +111,32 @@ impl OptionsSnapshot {
     paths.into_iter().collect()
   }
 
+  /// Return generated option anchors grouped by their logical page paths.
+  ///
+  /// When options are split into deferred fragments, the index and the full
+  /// page both expose their anchors, including legacy IDs when enabled.
+  #[must_use]
+  pub fn link_anchors(&self, config: &Config) -> FxHashMap<&str, Vec<String>> {
+    let mut anchors: FxHashMap<&str, Vec<String>> = FxHashMap::default();
+    let full = !option_pages::pages_enabled(config)
+      && self.entries.len() > OPTIONS_PER_CHUNK;
+    for (name, entry) in &self.entries {
+      let path = entry
+        .route
+        .as_ref()
+        .map_or("options.html", |route| route.path.as_str());
+      let ids = anchors.entry(path).or_default();
+      let id = template::sanitize_option_id(name);
+      let legacy = template::compatibility_option_id(config, name, &id);
+      ids.push(id);
+      ids.extend(legacy);
+    }
+    if full && let Some(ids) = anchors.get("options.html") {
+      anchors.insert("options-full.html", ids.clone());
+    }
+    anchors
+  }
+
   /// Return the relative paths of deferred option fragments.
   pub fn chunk_paths(&self, config: &Config) -> impl Iterator<Item = PathBuf> {
     let count = if option_pages::pages_enabled(config) {

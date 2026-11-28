@@ -3,6 +3,7 @@ use std::{
   fs,
   mem,
   path::{Path, PathBuf},
+  str::FromStr,
 };
 
 use ndg_macros::{ConfigTemplate, Configurable};
@@ -37,6 +38,39 @@ pub const DEFAULT_REVISION: &str = "local";
 
 /// Default tab style for code blocks.
 pub const DEFAULT_TAB_STYLE: &str = "none";
+
+/// Select how NDG reports invalid local links.
+#[derive(
+  Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize,
+)]
+#[serde(rename_all = "lowercase")]
+pub enum LinkValidation {
+  /// Do not check local links.
+  #[default]
+  Off,
+  /// Report issues without failing the command.
+  Warn,
+  /// Report issues and fail the command.
+  Error,
+}
+
+impl FromStr for LinkValidation {
+  type Err = String;
+
+  fn from_str(value: &str) -> Result<Self, Self::Err> {
+    match value {
+      "off" => Ok(Self::Off),
+      "warn" => Ok(Self::Warn),
+      "error" => Ok(Self::Error),
+      _ => {
+        Err(format!(
+          "Invalid link validation mode '{value}'; expected off, warn, or \
+           error"
+        ))
+      },
+    }
+  }
+}
 
 /// Configuration for the NDG documentation generator.
 ///
@@ -122,6 +156,10 @@ pub struct Config {
   /// Generated pages (`options`, `search`, `lib`) also drop `.html`.
   #[config(key = "pretty_urls")]
   pub pretty_urls: bool,
+
+  /// Check links to local pages, anchors, and assets.
+  #[config(key = "link_validation")]
+  pub link_validation: LinkValidation,
 
   /// Rebuild the local HTML preview when inputs change.
   #[config(key = "watch")]
@@ -240,6 +278,7 @@ impl Default for Config {
       jobs:                  None,
       generate_anchors:      true,
       pretty_urls:           false,
+      link_validation:       LinkValidation::Off,
       watch:                 false,
       search:                None,
       footer_text:           DEFAULT_FOOTER_TEXT.to_string(),

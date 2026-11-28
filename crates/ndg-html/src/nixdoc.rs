@@ -1,7 +1,4 @@
-use std::{
-  fs,
-  path::{Path, PathBuf},
-};
+use std::{fs, path::Path};
 
 use log::info;
 use misstep::{Result, ResultExt, bail};
@@ -62,6 +59,14 @@ pub fn prepare_nixdoc(config: &Config) -> Result<Option<PreparedNixdoc>> {
 }
 
 impl PreparedNixdoc {
+  /// Return the rendered anchor ID of each entry on `lib.html`.
+  pub fn link_anchors(&self) -> impl Iterator<Item = String> + '_ {
+    self
+      .0
+      .iter()
+      .map(|entry| libdoc::entry_id(&entry.attr_path))
+  }
+
   /// Write the library reference and retain its rendered HTML for indexing.
   ///
   /// # Errors
@@ -74,9 +79,10 @@ impl PreparedNixdoc {
     let lib_html = template::render_lib(config, &entries_html, &toc_html)
       .context("Failed to render lib page")?;
 
+    let logical_path = Path::new("lib.html");
     let lib_path = config
       .output_dir
-      .join(page_file(Path::new("lib.html"), config.pretty_urls));
+      .join(page_file(logical_path, config.pretty_urls));
     if let Some(parent) = lib_path.parent() {
       fs::create_dir_all(parent).with_context(|| {
         format!("Failed to create lib directory: {}", parent.display())
@@ -85,12 +91,12 @@ impl PreparedNixdoc {
     fs::write(&lib_path, &lib_html).with_context(|| {
       format!("Failed to write lib.html to {}", lib_path.display())
     })?;
-    write_legacy_redirect(config, Path::new("lib.html"))?;
+    write_legacy_redirect(config, logical_path)?;
 
     info!("Generated lib.html with {} entries", self.0.len());
 
     Ok(search::ProcessedDocument {
-      source_path:  PathBuf::from("lib.html"),
+      source_path:  logical_path.to_path_buf(),
       html_content: lib_html,
       headers:      vec![],
       title:        Some(format!("{} Library Reference", config.title)),

@@ -99,6 +99,7 @@
 //! ```
 
 pub mod processor;
+pub mod source_references;
 pub mod syntax;
 pub mod types;
 pub mod utils;
@@ -116,6 +117,11 @@ pub use crate::processor::{
   process_inline_anchors,
   process_myst_autolinks,
   process_role_markup,
+};
+pub use crate::source_references::{
+  ReferenceKind,
+  SourceReference,
+  source_references,
 };
 // Those don't require any feature gates, unlike above APIs.
 pub use crate::{
