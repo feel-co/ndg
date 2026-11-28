@@ -154,7 +154,12 @@ pub enum Commands {
     #[arg(long = "serve", action = clap::ArgAction::SetTrue)]
     serve: bool,
 
-    /// Port to serve documentation on (only used with --serve).
+    /// Serve HTML locally and rebuild when inputs change.
+    #[cfg(feature = "serve")]
+    #[arg(long)]
+    watch: bool,
+
+    /// Port for the local server (`--serve` or `--watch`).
     #[cfg(feature = "serve")]
     #[arg(long = "serve-port", default_value = "3000")]
     serve_port: u16,

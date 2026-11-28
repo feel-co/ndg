@@ -50,8 +50,8 @@ several features such as:
   pass arbitrary data to custom templates
 - **Incredibly fast** documentation generation for all scenarios
   - **Multi-threading support** for fast generation of large documentation sets
-- **Local development server** (optional `serve` feature) to preview generated
-  documentation in your browser without a separate server setup
+- **Local development server** (optional `serve` feature) with automatic
+  rebuilds and browser reloads in watch mode
 
 [^1]: It is worth noting that Markdown -> Manpage conversion is sometimes
     fragile, and Nixpkgs additions may break occasionally. Please open an issue
@@ -95,12 +95,12 @@ NDG: Not a Docs Generator
 Usage: ndg [OPTIONS] [COMMAND]
 
 Commands:
-  init    Initialize a new NDG configuration file
-  export  Export default templates to a directory for customization
-  html    Process documentation and generate HTML
-  man     Generate manpage from options
-  pdf     Generate PDF from options
-  help    Print this message or the help of the given subcommand(s)
+  init      Initialize a new NDG configuration file
+  export    Export default templates to a directory for customization
+  html      Process documentation and generate HTML
+  man       Generate manpage from options
+  pdf       Generate PDF from options
+  help      Print this message or the help of the given subcommand(s)
 
 Options:
   -v, --verbose...                  Increase logging verbosity
@@ -112,8 +112,7 @@ ier ones
   -V, --version                     Print version
 ```
 
-You can review `ndg html`, `ndg man`, and `ndg pdf` commands' help texts by
-passing `--help` to get more insight.
+Run `ndg <command> --help` for command-specific options.
 
 ### `nixos-render-docs` Compatibility
 
@@ -256,13 +255,17 @@ The CLI flags are the alternative method of configuring NDG, and can be used in
 conjunction with the configuration file. While used together, the CLI flags can
 be used to provide ad-hoc overrides of specific NDG behaviour provided by the
 configuration file, or the default configuration, such as page indexing for
-search and code highlighting. Two example flags accepted by `ndg html` are:
+search and code highlighting. Examples accepted by `ndg html`:
 
 - `--highlight-code`: Enables syntax highlighting for code blocks (disabled by
   default if omitted).
 - `--serve`: _(requires the `serve` feature at compile time)_ Starts a local
   HTTP server after generation to preview the output in your browser. Defaults
   to port `3000`; override with `--serve-port <PORT>`.
+- `--watch`: _(requires the `serve` feature at compile time)_ Starts a local
+  preview, rebuilds after input changes, and reloads the browser. A failed
+  rebuild leaves the last successful output available. Use a dedicated output
+  directory; watch mode replaces its contents on a successful build.
 
 Example usage:
 
@@ -338,6 +341,8 @@ Below is a comprehensive list of configuration options available in `ndg.toml`:
 - `pretty_urls` - Use links like `guide/setup/` over `guide/setup.html`
   (default: `false`). Also drops `.html` for pages like options and search.
   Each old `.html` path gets a small page that redirects to the new URL.
+- `watch` - Start watch mode when running `ndg html` with a `serve`-enabled
+  build (default: `false`).
 - `markdown.extensions` - Additional Comrak extensions to enable (default:
   `[]`).
 

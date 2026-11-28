@@ -1,3 +1,4 @@
+Warning: Deprecated user-level config: git.sign-on-push is updated to revsets.git-sign-on-push = "~signed() & mine()"
 use std::{
   fs,
   path::{Path, PathBuf},
@@ -45,6 +46,10 @@ pub const DEFAULT_TAB_STYLE: &str = "none";
   Debug, Clone, Serialize, Deserialize, Configurable, ConfigTemplate,
 )]
 #[serde(default, deny_unknown_fields)]
+#[expect(
+  clippy::struct_excessive_bools,
+  reason = "Configuration flags control independent features"
+)]
 pub struct Config {
   /// Input directory containing markdown files.
   #[config(key = "input_dir", allow_empty)]
@@ -115,6 +120,10 @@ pub struct Config {
   /// Generated pages (`options`, `search`, `lib`) also drop `.html`.
   #[config(key = "pretty_urls")]
   pub pretty_urls: bool,
+
+  /// Rebuild the local HTML preview when inputs change.
+  #[config(key = "watch")]
+  pub watch: bool,
 
   /// Search configuration
   #[config(nested)]
@@ -225,6 +234,7 @@ impl Default for Config {
       jobs:                  None,
       generate_anchors:      true,
       pretty_urls:           false,
+      watch:                 false,
       search:                None,
       footer_text:           DEFAULT_FOOTER_TEXT.to_string(),
       highlight_code:        true,

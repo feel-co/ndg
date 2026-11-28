@@ -139,7 +139,7 @@ jobs:
       - name: Run Clippy
         run: |
           # All features would enable both mutually exclusive syntax backends.
-          cargo clippy --workspace --all-targets -- -D warnings
+          cargo clippy --workspace --all-targets --features ndg/serve -- -D warnings
           cargo clippy -p ndg-commonmark --no-default-features --features ndg-flavored,syntastica --all-targets -- -D warnings
           cargo clippy -p ndg-commonmark --no-default-features --features ndg-flavored,syntect --all-targets -- -D warnings
 
@@ -178,7 +178,7 @@ jobs:
           export NEXTEST_EXPERIMENTAL_LIBTEST_JSON=1
 
           # Run tests and capture NDJSON output
-          cargo nextest run --message-format libtest-json-plus > test-output.ndjson || true
+          cargo nextest run --features serve --message-format libtest-json-plus > test-output.ndjson || true
 
           # Count passed / failed tests
           passed=$(jq -c '. | select(.type=="test" and .event=="ok")' test-output.ndjson | wc -l)

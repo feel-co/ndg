@@ -1,3 +1,4 @@
+Warning: Deprecated user-level config: git.sign-on-push is updated to revsets.git-sign-on-push = "~signed() & mine()"
 #[expect(
   clippy::disallowed_types,
   reason = "Borrow caller-owned sets without constraining their hasher"
@@ -153,6 +154,25 @@ static TEMPLATE_CONTENT_CACHE: LazyLock<RwLock<FxHashMap<String, Arc<str>>>> =
 /// This eliminates the overhead of re-parsing templates on every render
 static TERA_CACHE: LazyLock<RwLock<FxHashMap<String, Tera>>> =
   LazyLock::new(|| RwLock::new(FxHashMap::default()));
+
+/// Clear the template caches before a new build in the same process.
+///
+/// Call this between builds to reload changed template files. Do not call it
+/// while pages are being rendered.
+///
+/// ```
+/// ndg_html::template::clear_template_caches();
+/// ```
+pub fn clear_template_caches() {
+  TEMPLATE_CONTENT_CACHE
+    .write()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .clear();
+  TERA_CACHE
+    .write()
+    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .clear();
+}
 
 /// Setup Tera templates for a specific page type, using caching for
 /// performance.

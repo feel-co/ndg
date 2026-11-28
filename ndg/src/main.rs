@@ -1,15 +1,35 @@
 use std::{
+  env::current_dir,
   fs,
   io::{self, Write},
+  iter::once,
   path::{Path, PathBuf},
   process::ExitCode,
 };
 
 use log::info;
 use misstep::{Result, ResultExt, bail, report};
-use ndg::{config, html, manpage, pdf, utils};
+#[cfg(feature = "nixdoc")]
+use ndg::html::nixdoc::prepare_nixdoc;
+use ndg::{
+  config,
+  html::{
+    options::OptionsSnapshot,
+    search::{ProcessedDocument, generate_search_index_with_options},
+    template,
+  },
+  manpage,
+  pdf,
+  utils::{
+    self,
+    assets::visit_asset_destinations,
+    html::page_file,
+    markdown::ProcessedMarkdown,
+  },
+};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
+#[cfg(feature = "serve")] use tokio::runtime::Runtime;
 
 mod cli;
 use cli::{Cli, Commands};
@@ -25,7 +45,7 @@ fn main() -> ExitCode {
   misstep::install_panic_hook();
 
   match run() {
-    Ok(()) => ExitCode::SUCCESS,
+    Ok(status) => status,
     Err(error) => {
       let _ = writeln!(io::stderr().lock(), "{error:?}");
       ExitCode::FAILURE
@@ -33,10 +53,10 @@ fn main() -> ExitCode {
   }
 }
 
-fn run() -> Result<()> {
+fn run() -> Result<ExitCode> {
   #[cfg(feature = "nrd")]
   if nrd::invoked_as_nrd() {
-    return nrd::run();
+    return nrd::run().map(|()| ExitCode::SUCCESS);
   }
 
   let cli = Cli::parse_args();
@@ -83,7 +103,7 @@ fn run() -> Result<()> {
           "Configuration file created successfully. Edit it to customize your \
            documentation generation."
         );
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
       },
 
       Commands::Export {
@@ -95,7 +115,7 @@ fn run() -> Result<()> {
           .with_context(|| {
           format!("Failed to export templates to {}", output_dir.display())
         })?;
-        return Ok(());
+        return Ok(ExitCode::SUCCESS);
       },
 
       Commands::Man {
@@ -113,7 +133,8 @@ fn run() -> Result<()> {
           header.as_deref(),
           footer.as_deref(),
           *section,
-        );
+        )
+        .map(|()| ExitCode::SUCCESS);
       },
 
       Commands::Pdf {
@@ -129,7 +150,8 @@ fn run() -> Result<()> {
           title.as_deref(),
           header.as_deref(),
           footer.as_deref(),
-        );
+        )
+        .map(|()| ExitCode::SUCCESS);
       },
 
       // HTML and "all outputs" modes are handled below.
@@ -138,30 +160,16 @@ fn run() -> Result<()> {
   }
 
   let project_root = project_root(&cli.config_files);
-  let mut config = Config::load(&cli.config_files, &cli.config_overrides)?;
-  merge_cli_into_config(&mut config, &cli);
-  config
-    .validate()
-    .context("Invalid configuration after applying command-line arguments")?;
+  let mut config = load_config(&cli)?;
 
-  #[cfg(not(feature = "nixdoc"))]
-  if !config.nixdoc_inputs.is_empty() {
-    bail!(
-      "Configuration error: nixdoc inputs require an ndg build with the \
-       `nixdoc` feature."
-    );
-  }
-
-  // Validate that at least one content source is provided. This check must
-  // happen AFTER CLI merge so that CLI args are considered
-  if config.input_dir.is_none()
-    && config.module_options.is_none()
-    && (cfg!(not(feature = "nixdoc")) || config.nixdoc_inputs.is_empty())
+  #[cfg(feature = "serve")]
+  if config.watch
+    && let Some(Commands::Html { serve_port, .. }) = &cli.command
   {
-    bail!(
-      "Configuration error: At least one supported content source must be \
-       provided."
-    );
+    let port = *serve_port;
+    let runtime = Runtime::new()?;
+    runtime.block_on(serve::watch_docs(cli, config, &project_root, port))?;
+    return Ok(ExitCode::SUCCESS);
   }
 
   if output_mode.generate_html() {
@@ -189,12 +197,39 @@ fn run() -> Result<()> {
       ..
     }) = &cli.command
     {
-      let runtime = tokio::runtime::Runtime::new()?;
+      let runtime = Runtime::new()?;
       runtime.block_on(serve::serve_docs(&output_dir, *serve_port))?;
     }
   }
 
-  Ok(())
+  Ok(ExitCode::SUCCESS)
+}
+
+fn load_config(cli: &Cli) -> Result<Config> {
+  let mut config = Config::load(&cli.config_files, &cli.config_overrides)?;
+  merge_cli_into_config(&mut config, cli);
+  config
+    .validate()
+    .context("Invalid configuration after applying command-line arguments")?;
+
+  #[cfg(not(feature = "nixdoc"))]
+  if !config.nixdoc_inputs.is_empty() {
+    bail!(
+      "Configuration error: nixdoc inputs require an ndg build with the \
+       `nixdoc` feature."
+    );
+  }
+
+  if config.input_dir.is_none()
+    && config.module_options.is_none()
+    && config.nixdoc_inputs.is_empty()
+  {
+    bail!(
+      "Configuration error: At least one supported content source must be \
+       provided."
+    );
+  }
+  Ok(config)
 }
 
 fn update_gitignore(config_path: &Path) -> Result<()> {
@@ -235,7 +270,7 @@ fn project_root(config_files: &[PathBuf]) -> PathBuf {
     .and_then(|path| path.parent())
     .filter(|path| !path.as_os_str().is_empty())
     .map_or_else(
-      || std::env::current_dir().unwrap_or_else(|_| PathBuf::from(".")),
+      || current_dir().unwrap_or_else(|_| PathBuf::from(".")),
       Path::to_path_buf,
     )
 }
@@ -252,7 +287,9 @@ const fn output_mode(command: Option<&Commands>) -> OutputMode {
   match command {
     None => OutputMode::All,
     Some(
-      Commands::Html { .. } | Commands::Init { .. } | Commands::Export { .. },
+      Commands::Html { .. }
+      | Commands::Init { .. }
+      | Commands::Export { .. },
     ) => OutputMode::Html,
     Some(Commands::Man { .. }) => OutputMode::Man,
     Some(Commands::Pdf { .. }) => OutputMode::Pdf,
@@ -312,9 +349,15 @@ fn merge_cli_into_config(config: &mut Config, cli: &Cli) {
       serve: _,
     #[cfg(feature = "serve")]
       serve_port: _,
+    #[cfg(feature = "serve")]
+    watch,
     open: _,
   }) = &cli.command
   {
+    #[cfg(feature = "serve")]
+    {
+      config.watch |= *watch;
+    }
     if let Some(input_dir) = input_dir {
       config.input_dir = Some(input_dir.clone());
     }
@@ -424,9 +467,7 @@ fn generate_pdf_output(config: &Config) -> Result<()> {
   )
 }
 
-fn has_root_homepage(
-  processed_markdown: &[utils::markdown::ProcessedMarkdown],
-) -> bool {
+fn has_root_homepage(processed_markdown: &[ProcessedMarkdown]) -> bool {
   processed_markdown
     .iter()
     .any(|item| Path::new(&item.output_path) == Path::new("index.html"))
@@ -441,8 +482,8 @@ fn validate_pretty_outputs(
   let mut destinations = FxHashMap::default();
   for logical in pages {
     utils::output_path(Path::new(""), logical)?;
-    let physical = utils::html::page_file(logical, true);
-    for path in std::iter::once(physical.clone())
+    let physical = page_file(logical, true);
+    for path in once(physical.clone())
       .chain((physical != *logical).then(|| logical.clone()))
     {
       if let Some(Some(previous)) =
@@ -483,7 +524,7 @@ fn validate_pretty_outputs(
     }
   }
 
-  utils::assets::visit_asset_destinations(config, |path, is_dir| {
+  visit_asset_destinations(config, |path, is_dir| {
     if let Some(logical) = destinations.get(path)
       && (is_dir || logical.is_some())
     {
@@ -519,6 +560,13 @@ fn validate_pretty_outputs(
 
 /// Main documentation generation process
 fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
+  let pool = rayon::ThreadPoolBuilder::new()
+    .num_threads(config.jobs.unwrap_or_else(num_cpus::get))
+    .build()?;
+  pool.install(|| build_html(config, cache_dir))
+}
+
+fn build_html(config: &mut Config, cache_dir: &Path) -> Result<()> {
   info!("Starting documentation generation...");
 
   // Validate required paths after CLI merge
@@ -536,12 +584,6 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
   // Ensure output directory exists
   fs::create_dir_all(&config.output_dir)?;
   info!("Output directory: {}", config.output_dir.display());
-
-  // Setup thread pool once for all parallel operations
-  let thread_count = config.jobs.unwrap_or_else(num_cpus::get);
-  rayon::ThreadPoolBuilder::new()
-    .num_threads(thread_count)
-    .build_global()?;
 
   // Process markdown files if input directory is provided
   //
@@ -575,10 +617,10 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
   let options = config
     .module_options
     .as_deref()
-    .map(|path| html::options::OptionsSnapshot::read(config, path))
+    .map(|path| OptionsSnapshot::read(config, path))
     .transpose()?;
   #[cfg(feature = "nixdoc")]
-  let nixdoc = html::nixdoc::prepare_nixdoc(config)?;
+  let nixdoc = prepare_nixdoc(config)?;
   let pretty_pages = if config.pretty_urls {
     let mut pages: Vec<_> = processed_markdown
       .iter()
@@ -620,10 +662,7 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
     .map(|item| {
       utils::output_path(
         &config.output_dir,
-        &utils::html::page_file(
-          Path::new(&item.output_path),
-          config.pretty_urls,
-        ),
+        &page_file(Path::new(&item.output_path), config.pretty_urls),
       )?
       .parent()
       .map(Path::to_path_buf)
@@ -645,7 +684,7 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
 
   if !render_items.is_empty() {
     render_items.into_par_iter().try_for_each(|item| {
-      html::template::render_and_write(config, item, &pretty_pages)
+      template::render_and_write(config, item, &pretty_pages)
     })?;
   }
 
@@ -683,7 +722,7 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
     info!("Creating fallback index.html");
     let fallback_content =
       utils::create_fallback_index(config, &markdown_files);
-    let html = html::template::render(
+    let html = template::render(
       config,
       &fallback_content,
       &config.title,
@@ -703,23 +742,22 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
     // Filter out included files - they should not appear as standalone entries
     // in search results. Their content is indexed as part of the parent
     // document.
-    let searchable_docs: Vec<html::search::ProcessedDocument> =
-      processed_markdown
-        .iter()
-        .filter(|item| !item.is_included)
-        .map(|item| {
-          html::search::ProcessedDocument {
-            source_path:  item.source_path.clone(),
-            html_content: item.html_content.clone(),
-            headers:      item.headers.clone(),
-            title:        item.title.clone(),
-            html_path:    item.output_path.clone(),
-          }
-        })
-        .chain(nixdoc_doc)
-        .collect();
+    let searchable_docs: Vec<ProcessedDocument> = processed_markdown
+      .iter()
+      .filter(|item| !item.is_included)
+      .map(|item| {
+        ProcessedDocument {
+          source_path:  item.source_path.clone(),
+          html_content: item.html_content.clone(),
+          headers:      item.headers.clone(),
+          title:        item.title.clone(),
+          html_path:    item.output_path.clone(),
+        }
+      })
+      .chain(nixdoc_doc)
+      .collect();
 
-    html::search::generate_search_index_with_options(
+    generate_search_index_with_options(
       config,
       &searchable_docs,
       options.as_ref(),
@@ -740,12 +778,13 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
 mod tests {
   #![allow(clippy::unwrap_used, reason = "Tests can unwrap")]
 
+  use ndg::config::assets::AssetsConfig;
   use tempfile::tempdir;
 
   use super::*;
 
-  fn processed(output_path: &str) -> utils::markdown::ProcessedMarkdown {
-    utils::markdown::ProcessedMarkdown {
+  fn processed(output_path: &str) -> ProcessedMarkdown {
+    ProcessedMarkdown {
       html_content: String::new(),
       headers:      Vec::new(),
       title:        None,
@@ -778,9 +817,9 @@ mod tests {
     fs::write(assets_dir.join("guide/index.html"), "asset").unwrap();
     let mut config = Config {
       assets_dir: Some(assets_dir),
-      assets: Some(config::assets::AssetsConfig {
+      assets: Some(AssetsConfig {
         max_depth: Some(1),
-        ..config::assets::AssetsConfig::default()
+        ..AssetsConfig::default()
       }),
       ..Config::default()
     };
