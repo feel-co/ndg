@@ -122,64 +122,8 @@ impl InlineTracker {
   where
     I: Iterator<Item = char> + Clone,
   {
-    fn inner(this: &InlineTracker, count: usize) -> (InlineTracker, usize) {
-      if count >= 3 {
-        // This is a code fence
-        if !this.in_code_block {
-          // Starting a code block
-          (
-            InlineTracker {
-              in_code_block:  true,
-              in_inline_code: false, // clear inline code when entering block
-              fence_char:     Some('`'),
-              fence_count:    count,
-            },
-            count,
-          )
-        } else if this.fence_char == Some('`') && count >= this.fence_count {
-          // Ending a code block
-          (
-            InlineTracker {
-              in_code_block:  false,
-              in_inline_code: false,
-              fence_char:     None,
-              fence_count:    0,
-            },
-            count,
-          )
-        } else {
-          // Inside a different fence type, no state change
-          (*this, count)
-        }
-      } else if count == 1 && !this.in_code_block {
-        // Single backtick - inline code toggle
-        (
-          InlineTracker {
-            in_inline_code: !this.in_inline_code,
-            ..*this
-          },
-          count,
-        )
-      } else {
-        // Multiple backticks but less than 3, or inside code block
-        (*this, count)
-      }
-    }
-
-    let mut tick_count = 1; // we've already seen the first backtick
-    let mut temp_chars = chars.clone();
-
-    // Count consecutive backticks
-    while temp_chars.next() == Some('`') {
-      tick_count += 1;
-    }
-
-    // Actually consume the backticks from the iterator
-    for _ in 1..tick_count {
-      chars.next();
-    }
-
-    inner(self, tick_count)
+    let count = count_consecutive(chars, '`');
+    (self.process_fence('`', count), count)
   }
 
   /// Process tildes and update state.
@@ -190,54 +134,37 @@ impl InlineTracker {
   where
     I: Iterator<Item = char> + Clone,
   {
-    fn inner(this: &InlineTracker, count: usize) -> (InlineTracker, usize) {
-      if count >= 3 {
-        if !this.in_code_block {
-          // Starting a tilde code block
-          (
-            InlineTracker {
-              in_code_block:  true,
-              in_inline_code: false, // clear inline code when entering block
-              fence_char:     Some('~'),
-              fence_count:    count,
-            },
-            count,
-          )
-        } else if this.fence_char == Some('~') && count >= this.fence_count {
-          // Ending a tilde code block
-          (
-            InlineTracker {
-              in_code_block:  false,
-              in_inline_code: false,
-              fence_char:     None,
-              fence_count:    0,
-            },
-            count,
-          )
-        } else {
-          // Inside a different fence type, no state change
-          (*this, count)
-        }
-      } else {
-        // Less than 3 tildes, no state change
-        (*this, count)
+    let count = count_consecutive(chars, '~');
+    (self.process_fence('~', count), count)
+  }
+
+  fn process_fence(&self, fence_char: char, count: usize) -> Self {
+    if count >= 3 {
+      if !self.in_code_block {
+        return Self {
+          in_code_block:  true,
+          in_inline_code: false,
+          fence_char:     Some(fence_char),
+          fence_count:    count,
+        };
       }
+
+      if self.fence_char == Some(fence_char) && count >= self.fence_count {
+        return Self {
+          in_code_block:  false,
+          in_inline_code: false,
+          fence_char:     None,
+          fence_count:    0,
+        };
+      }
+    } else if fence_char == '`' && count == 1 && !self.in_code_block {
+      return Self {
+        in_inline_code: !self.in_inline_code,
+        ..*self
+      };
     }
 
-    let mut tilde_count = 1; // we've already seen the first tilde
-    let mut temp_chars = chars.clone();
-
-    // Count consecutive tildes
-    while temp_chars.next() == Some('~') {
-      tilde_count += 1;
-    }
-
-    // Actually consume the tildes from the iterator
-    for _ in 1..tilde_count {
-      chars.next();
-    }
-
-    inner(self, tilde_count)
+    *self
   }
 
   /// Process a newline and update state.
@@ -252,6 +179,24 @@ impl InlineTracker {
   }
 }
 
+fn count_consecutive<I>(chars: &mut I, expected: char) -> usize
+where
+  I: Iterator<Item = char> + Clone,
+{
+  let mut count = 1;
+  let mut remaining = chars.clone();
+
+  while remaining.next() == Some(expected) {
+    count += 1;
+  }
+
+  for _ in 1..count {
+    chars.next();
+  }
+
+  count
+}
+
 #[cfg(test)]
 mod tests {
   use super::*;
@@ -261,76 +206,48 @@ mod tests {
     let tracker = FenceTracker::new();
     assert!(!tracker.in_code_block());
 
-    // Opening fence
     let tracker = tracker.process_line("```rust");
     assert!(tracker.in_code_block());
-
-    // Inside code block
     let tracker = tracker.process_line("fn main() {}");
     assert!(tracker.in_code_block());
-
-    // Closing fence
     let tracker = tracker.process_line("```");
     assert!(!tracker.in_code_block());
   }
 
   #[test]
   fn test_fence_tracker_tilde() {
-    let tracker = FenceTracker::new();
-
-    // Tilde fence
-    let tracker = tracker.process_line("~~~");
+    let tracker = FenceTracker::new().process_line("~~~");
     assert!(tracker.in_code_block());
-
     let tracker = tracker.process_line("code");
     assert!(tracker.in_code_block());
-
     let tracker = tracker.process_line("~~~");
     assert!(!tracker.in_code_block());
   }
 
   #[test]
   fn test_fence_tracker_mismatched() {
-    let tracker = FenceTracker::new();
-
-    // Backtick fence
-    let tracker = tracker.process_line("```");
+    let tracker = FenceTracker::new().process_line("```");
     assert!(tracker.in_code_block());
-
-    // Tilde doesn't close backtick fence
     let tracker = tracker.process_line("~~~");
     assert!(tracker.in_code_block());
-
-    // Backtick closes
     let tracker = tracker.process_line("```");
     assert!(!tracker.in_code_block());
   }
 
   #[test]
   fn test_fence_tracker_count() {
-    let tracker = FenceTracker::new();
-
-    // 4 backticks
-    let tracker = tracker.process_line("````");
+    let tracker = FenceTracker::new().process_line("````");
     assert!(tracker.in_code_block());
-
-    // 3 backticks don't close 4-backtick fence
     let tracker = tracker.process_line("```");
     assert!(tracker.in_code_block());
-
-    // 4+ backticks close
     let tracker = tracker.process_line("````");
     assert!(!tracker.in_code_block());
   }
 
   #[test]
   fn test_fence_tracker_indented() {
-    let tracker = FenceTracker::new();
-
-    // Indented fence (trim_start handles this)
-    let tracker = tracker.process_line("    ```");
+    let tracker = FenceTracker::new().process_line("    ```");
     assert!(tracker.in_code_block());
-
     let tracker = tracker.process_line("    ```");
     assert!(!tracker.in_code_block());
   }
@@ -339,15 +256,11 @@ mod tests {
   fn test_inline_code_tracker_basic() {
     let tracker = InlineTracker::new();
     assert!(!tracker.in_any_code());
-
-    // Single backtick - start inline code
     let mut chars = "rest".chars();
     let (tracker, count) = tracker.process_backticks(&mut chars);
     assert_eq!(count, 1);
     assert!(tracker.in_inline_code());
     assert!(tracker.in_any_code());
-
-    // Another single backtick - end inline code
     let mut chars = "rest".chars();
     let (tracker, count) = tracker.process_backticks(&mut chars);
     assert_eq!(count, 1);
@@ -358,21 +271,15 @@ mod tests {
   #[test]
   fn test_inline_code_tracker_fence() {
     let tracker = InlineTracker::new();
-
-    // Three backticks - code fence
     let mut chars = "``rust".chars();
     let (tracker, count) = tracker.process_backticks(&mut chars);
     assert_eq!(count, 3);
     assert!(tracker.in_code_block());
     assert!(!tracker.in_inline_code());
-
-    // Single backtick inside fence - no inline code
     let mut chars = "rest".chars();
     let (tracker, _) = tracker.process_backticks(&mut chars);
     assert!(tracker.in_code_block());
     assert!(!tracker.in_inline_code());
-
-    // Three backticks - close fence
     let mut chars = "``".chars();
     let (tracker, count) = tracker.process_backticks(&mut chars);
     assert_eq!(count, 3);
@@ -383,14 +290,10 @@ mod tests {
   #[test]
   fn test_inline_code_tracker_tildes() {
     let tracker = InlineTracker::new();
-
-    // Three tildes - code fence
     let mut chars = "~~".chars();
     let (tracker, count) = tracker.process_tildes(&mut chars);
     assert_eq!(count, 3);
     assert!(tracker.in_code_block());
-
-    // Close with tildes
     let mut chars = "~~".chars();
     let (tracker, count) = tracker.process_tildes(&mut chars);
     assert_eq!(count, 3);
@@ -400,13 +303,9 @@ mod tests {
   #[test]
   fn test_inline_code_tracker_newline() {
     let tracker = InlineTracker::new();
-
-    // Start inline code
     let mut chars = "rest".chars();
     let (tracker, _) = tracker.process_backticks(&mut chars);
     assert!(tracker.in_inline_code());
-
-    // Newline ends inline code
     let tracker = tracker.process_newline();
     assert!(!tracker.in_inline_code());
   }
