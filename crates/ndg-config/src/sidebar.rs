@@ -605,15 +605,9 @@ impl OptionsMatch {
   ///
   /// Returns an error if any regex pattern is invalid.
   pub fn compile_regexes(&mut self) -> Result<(), String> {
-    if let Some(ref mut name_match) = self.name
-      && let Some(ref pattern) = name_match.regex
-    {
-      name_match.compiled_regex = Some(
-        Regex::new(pattern)
-          .map_err(|e| format!("Invalid name regex '{pattern}': {e}"))?,
-      );
+    if let Some(name_match) = &mut self.name {
+      name_match.compile_regex()?;
     }
-
     Ok(())
   }
 
@@ -628,37 +622,10 @@ impl OptionsMatch {
   /// always be validated/compiled via `OptionsConfig::validate()`.
   #[must_use]
   pub fn matches(&self, option_name: &str) -> bool {
-    // A rule with no conditions matches nothing.
-    if self.name.is_none() {
-      return false;
-    }
-
-    // Check name matching
-    if let Some(ref name_match) = self.name {
-      // Check exact name match
-      if let Some(ref exact_name) = name_match.exact
-        && option_name != exact_name
-      {
-        return false;
-      }
-
-      // Check regex name match
-      if let Some(ref _pattern) = name_match.regex {
-        #[expect(
-          clippy::expect_used,
-          reason = "invariant guaranteed during SidebarEntry construction"
-        )]
-        let re = name_match
-          .compiled_regex
-          .as_ref()
-          .expect("internal error: invalid regex configuration");
-        if !re.is_match(option_name) {
-          return false;
-        }
-      }
-    }
-
-    true
+    self
+      .name
+      .as_ref()
+      .is_some_and(|name_match| name_match.matches(option_name))
   }
 
   /// Get the custom display name for this option, if set.

@@ -128,6 +128,40 @@ impl MatchField for OptionNameMatch {
 }
 
 impl OptionNameMatch {
+  pub(crate) fn compile_regex(&mut self) -> Result<(), String> {
+    if let Some(pattern) = &self.regex {
+      self.compiled_regex = Some(
+        Regex::new(pattern)
+          .map_err(|e| format!("Invalid name regex '{pattern}': {e}"))?,
+      );
+    }
+    Ok(())
+  }
+
+  #[must_use]
+  pub(crate) fn matches(&self, option_name: &str) -> bool {
+    if self
+      .exact
+      .as_ref()
+      .is_some_and(|exact| option_name != exact)
+    {
+      return false;
+    }
+
+    if self.regex.is_some() {
+      #[expect(
+        clippy::expect_used,
+        reason = "invariant guaranteed by configuration validation"
+      )]
+      return self
+        .compiled_regex
+        .as_ref()
+        .expect("internal error: invalid regex configuration")
+        .is_match(option_name);
+    }
+
+    true
+  }
   /// Create a new [`OptionNameMatch`] with exact matching.
   #[cfg(test)]
   #[must_use]
