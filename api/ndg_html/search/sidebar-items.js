@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["create_search_page","generate_search_index","tokenize"],"struct":["ProcessedDocument","SearchAnchor","SearchData","SearchDocument","SearchIndex"]};
+window.SIDEBAR_ITEMS = {"fn":["create_search_page","generate_search_index","generate_search_index_with_options","tokenize","write_search_index"],"struct":["ProcessedDocument","SearchAnchor","SearchData","SearchDocument","SearchIndex"]};

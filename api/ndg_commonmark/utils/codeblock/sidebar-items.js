@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"struct":["FenceTracker","InlineTracker"]};
+window.SIDEBAR_ITEMS = {"fn":["count_consecutive"],"struct":["FenceTracker","InlineTracker"]};
