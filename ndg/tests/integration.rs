@@ -41,59 +41,6 @@ fn test_markdown_extensions_from_config() {
 }
 
 #[test]
-fn test_full_document_processing() {
-  let temp_dir = tempdir().expect("Failed to create temp dir in test");
-  let input_dir = temp_dir.path().join("input");
-  let output_dir = temp_dir.path().join("output");
-  fs::create_dir_all(&input_dir).expect("Failed to create dir in test");
-  fs::create_dir_all(&output_dir).expect("Failed to create dir in test");
-
-  // Create a sample markdown file
-  let md_content = r#"# Test Document
-
-This is a test.
-
-## Section 1
-
-Some content here.
-
-```bash
-echo "hello"
-```
-
-## Section 2
-
-More content.
-"#;
-  fs::write(input_dir.join("test.md"), md_content)
-    .expect("Failed to write test.md in test");
-
-  // Create a basic config
-  let config = Config {
-    input_dir: Some(input_dir.clone()),
-    output_dir: output_dir.clone(),
-    ..Default::default()
-  };
-
-  // Test config loading
-  assert_eq!(config.input_dir, Some(input_dir));
-  assert_eq!(config.output_dir, output_dir);
-}
-
-#[test]
-fn test_error_handling_on_invalid_input() {
-  let temp_dir = tempdir().expect("Failed to create temp dir in test");
-  let invalid_input = temp_dir.path().join("nonexistent");
-  let config = Config {
-    input_dir: Some(invalid_input.clone()),
-    ..Default::default()
-  };
-
-  // Test that config handles missing directory gracefully
-  assert_eq!(config.input_dir, Some(invalid_input));
-}
-
-#[test]
 #[expect(
   clippy::disallowed_methods,
   reason = "Regression test must exercise the ndg CLI exit status"
@@ -134,23 +81,6 @@ fn test_html_rejects_invalid_json_inputs() {
       "{option} error did not identify the parse location: {stderr}"
     );
   }
-}
-
-#[test]
-fn test_large_file_processing() {
-  let temp_dir = tempdir().expect("Failed to create temp dir in test");
-  let input_dir = temp_dir.path().join("input");
-  fs::create_dir_all(&input_dir).expect("Failed to create dir in test");
-
-  // Create a large markdown file
-  let large_content = "# Heading\n\n".repeat(1000) + "Some content.";
-  fs::write(input_dir.join("large.md"), large_content)
-    .expect("Failed to write large.md in test");
-
-  // Test that large files can be read without issues
-  let content = fs::read_to_string(input_dir.join("large.md"))
-    .expect("Failed to read large.md in test");
-  assert!(content.len() > 10000);
 }
 
 #[test]
@@ -1093,68 +1023,6 @@ fn test_config_load_no_content_sources_succeeds() {
   assert!(
     config.nixdoc_inputs.is_empty(),
     "nixdoc_inputs should be empty when not provided"
-  );
-}
-
-#[test]
-fn test_config_with_cli_content_sources_succeeds() {
-  let temp_dir = tempdir().expect("Failed to create temp dir in test");
-  let input_dir = temp_dir.path().join("input");
-  let output_dir = temp_dir.path().join("output");
-  fs::create_dir_all(&input_dir).expect("Failed to create input dir in test");
-  fs::create_dir_all(&output_dir).expect("Failed to create output dir in test");
-
-  // Create a sample markdown file
-  fs::write(input_dir.join("test.md"), "# Test\n\nContent.")
-    .expect("Failed to write test.md in test");
-
-  // Load config without content sources (simulating no config file)
-  let mut config = Config::load(&[], &[])
-    .expect("Config::load should succeed even without content sources");
-
-  // Simulate CLI providing input_dir after Config::load
-  config.input_dir = Some(input_dir);
-  config.output_dir = output_dir;
-
-  // Now validation would pass (if we called it here)
-  assert!(
-    config.input_dir.is_some(),
-    "input_dir should be set after CLI merge"
-  );
-  assert!(
-    config.input_dir.as_ref().unwrap().exists(),
-    "input_dir should exist"
-  );
-}
-
-/// Test that `module_options` can be provided via CLI without config file
-#[test]
-fn test_config_with_cli_module_options_succeeds() {
-  let temp_dir = tempdir().expect("Failed to create temp dir in test");
-  let output_dir = temp_dir.path().join("output");
-  let options_file = temp_dir.path().join("options.json");
-  fs::create_dir_all(&output_dir).expect("Failed to create output dir in test");
-
-  // Create a minimal options.json file
-  fs::write(&options_file, r#"{"options": {}}"#)
-    .expect("Failed to write options.json in test");
-
-  // Load config without content sources
-  let mut config = Config::load(&[], &[])
-    .expect("Config::load should succeed even without content sources");
-
-  // Simulate CLI providing module_options after Config::load
-  config.module_options = Some(options_file);
-  config.output_dir = output_dir;
-
-  // Validation would now pass
-  assert!(
-    config.module_options.is_some(),
-    "module_options should be set after CLI merge"
-  );
-  assert!(
-    config.module_options.as_ref().unwrap().exists(),
-    "module_options file should exist"
   );
 }
 
