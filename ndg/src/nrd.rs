@@ -254,7 +254,7 @@ pub fn run() -> Result<()> {
 
   match cli.command {
     NrdCommand::Options(command) => run_options(command),
-    NrdCommand::Manual(command) => run_manual(command),
+    NrdCommand::Manual(command) => run_manual(&command),
   }
 }
 
@@ -262,30 +262,15 @@ fn run_options(command: OptionsCommand) -> Result<()> {
   match command.format {
     OptionsFormat::Commonmark(args) => run_options_commonmark(args),
     OptionsFormat::Manpage(args) => run_options_manpage(args),
-    OptionsFormat::Asciidoc(args) => {
-      let _ = (args.manpage_urls, args.revision, args.infile, args.outfile);
+    OptionsFormat::Asciidoc(_) => {
       bail!("nixos-render-docs options asciidoc is not implemented yet")
     },
   }
 }
 
-fn run_manual(command: ManualCommand) -> Result<()> {
+fn run_manual(command: &ManualCommand) -> Result<()> {
   match command.format {
-    ManualFormat::Html(args) => {
-      let _ = (
-        args.manpage_urls,
-        args.revision,
-        args.generator,
-        args.stylesheet,
-        args.script,
-        args.toc_depth,
-        args.chunk_toc_depth,
-        args.section_toc_depth,
-        args.media_dir,
-        args.redirects,
-        args.infile,
-        args.outfile,
-      );
+    ManualFormat::Html(_) => {
       bail!("nixos-render-docs manual html is not implemented yet")
     },
   }
@@ -542,7 +527,7 @@ impl CommonMarkConverter {
   fn render_decl_def(&self, header: &str, locations: &[Value]) -> Vec<String> {
     let mut lines = vec![format!("*{header}:*")];
     for location in locations {
-      let (href, name) = self.format_decl_def_loc(location);
+      let (href, name) = format_decl_def_loc(location, &self.revision);
       let escaped_name = md_escape(&name);
       if let Some(href) = href {
         lines.push(format!(" - [{escaped_name}]({href})"));
@@ -551,48 +536,6 @@ impl CommonMarkConverter {
       }
     }
     lines
-  }
-
-  fn format_decl_def_loc(&self, location: &Value) -> (Option<String>, String) {
-    match location {
-      Value::String(location) => {
-        if location.starts_with('/') {
-          let name =
-            if location.contains("nixops") && location.contains("/nix/") {
-              let suffix = location
-                .find("/nix/")
-                .map_or(location.as_str(), |index| &location[index + 5..]);
-              format!("<nixops/{suffix}>")
-            } else {
-              location.clone()
-            };
-          (Some(format!("file://{location}")), name)
-        } else {
-          let href = if self.revision == "local" {
-            format!("https://github.com/NixOS/nixpkgs/blob/master/{location}")
-          } else {
-            format!(
-              "https://github.com/NixOS/nixpkgs/blob/{}/{location}",
-              self.revision
-            )
-          };
-          (Some(href), format!("<nixpkgs/{location}>"))
-        }
-      },
-      Value::Object(object) => {
-        let href = object
-          .get("url")
-          .and_then(Value::as_str)
-          .map(ToOwned::to_owned);
-        let name = object
-          .get("name")
-          .and_then(Value::as_str)
-          .unwrap_or("")
-          .to_string();
-        (href, name)
-      },
-      _ => (None, String::new()),
-    }
   }
 
   fn sorted_options(&self) -> Vec<(&String, &RenderedOption)> {
