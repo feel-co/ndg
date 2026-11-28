@@ -23,7 +23,7 @@ pub type AnchorRegistry = FxHashMap<String, AnchorEntry>;
 #[must_use]
 pub fn build_anchor_registry(pages: &[ProcessedMarkdown]) -> AnchorRegistry {
   let mut registry = AnchorRegistry::default();
-  for page in pages {
+  for page in pages.iter().filter(|page| !page.is_included) {
     for header in &page.headers {
       if header.id.is_empty() {
         continue;

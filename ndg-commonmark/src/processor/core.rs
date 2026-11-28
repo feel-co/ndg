@@ -10,7 +10,6 @@ use std::{
   collections::HashMap,
   hash::BuildHasher,
   path::{Component, Path, PathBuf},
-  string::ToString,
   sync::LazyLock,
 };
 
@@ -23,7 +22,7 @@ use comrak::{
 use log::trace;
 use markup5ever::local_name;
 use regex::Regex;
-use rustc_hash::FxHashMap;
+use rustc_hash::{FxHashMap, FxHashSet};
 use walkdir::WalkDir;
 
 use super::{
@@ -1234,14 +1233,14 @@ fn relative_page_path(from_page: &str, to_page: &str) -> String {
 /// Rewrite cross-page anchor links in rendered HTML.
 ///
 /// For every `<a href="#anchor">` element:
-/// - If `anchor` is found in `registry` and its owning page differs from
-///   `current_page`, rewrites the `href` to the relative path to that page plus
-///   the fragment (`other.html#anchor`).
-/// - If the link text is empty, the `{{ANCHOR}}` placeholder, or the
-///   auto-generated humanized slug, replaces it with the registry title.
-/// - Same-page anchors and anchors absent from the registry are left as-is.
+/// - If the fragment already names an `id` in this HTML, leaves the link alone.
+/// - Otherwise, if the registry maps the fragment to a different page, rewrites
+///   `href` to a relative URL such as `other.html#anchor`. Empty link text, the
+///   `{{ANCHOR}}` placeholder, and the auto-generated humanized slug are
+///   replaced with the registry title.
+/// - Other links are left as-is.
 ///
-/// The `registry` maps anchor ID → `(owning_output_page, heading_title)`.
+/// The `registry` maps anchor IDs to `(owning_output_page, heading_title)`.
 #[must_use]
 #[expect(
   clippy::disallowed_types,
@@ -1276,20 +1275,37 @@ pub fn rewrite_anchor_links_with<'a>(
     // Collect modifications first to avoid borrow conflicts.
     let mut modifications: Vec<(kuchikikiki::NodeRef, String, Option<&str>)> =
       Vec::new();
+    let ids = safe_select(document, "[id]")
+      .into_iter()
+      .filter_map(|node| {
+        node
+          .as_element()?
+          .attributes
+          .borrow()
+          .get("id")
+          .map(str::to_owned)
+      })
+      .collect::<FxHashSet<_>>();
 
     for link_node in safe_select(document, "a[href^='#']") {
       let Some(element) = link_node.as_element() else {
         continue;
       };
 
-      let href = element
+      let Some(href) = element
         .attributes
         .borrow()
         .get(local_name!("href"))
-        .map(ToString::to_string);
-      let Some(href_val) = href else { continue };
-
-      let anchor_id = href_val.trim_start_matches('#');
+        .map(str::to_owned)
+      else {
+        continue;
+      };
+      let Some(anchor_id) = href.strip_prefix('#') else {
+        continue;
+      };
+      if ids.contains(anchor_id) {
+        continue;
+      }
       let Some((target_page, target_title)) = target(anchor_id) else {
         continue;
       };
@@ -1302,7 +1318,7 @@ pub fn rewrite_anchor_links_with<'a>(
       let new_href = format!("{rel}#{anchor_id}");
 
       let current_text = link_node.text_contents();
-      let humanized = humanize_anchor(&href_val);
+      let humanized = humanize_anchor(&href);
       let replace_text = current_text.trim().is_empty()
         || current_text.trim() == "{{ANCHOR}}"
         || current_text.trim() == humanized.trim();
