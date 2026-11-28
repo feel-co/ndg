@@ -1,4 +1,4 @@
-use std::fmt::Write;
+use std::{borrow::Cow, fmt::Write};
 
 use html_escape::encode_text;
 use indexmap::IndexMap;
@@ -6,6 +6,8 @@ use misstep::Result;
 use ndg_config::sidebar::{OptionsConfig, OptionsMatch, SidebarOrdering};
 use ndg_manpage::types::NixOption;
 use rustc_hash::FxHashMap;
+use serde::Serialize;
+use tera::Tera;
 
 use crate::{
   template::sanitize_option_id,
@@ -163,85 +165,76 @@ impl<'a> OptionsTocModel<'a> {
   }
 }
 
-pub(crate) trait OptionsTocGenerator {
-  fn generate(&self, model: &OptionsTocModel<'_>) -> Result<String>;
-}
-
-pub(crate) struct NestedOptionsTocGenerator;
-
-impl OptionsTocGenerator for NestedOptionsTocGenerator {
-  fn generate(&self, model: &OptionsTocModel<'_>) -> Result<String> {
-    let (single_options, dropdown_categories): (Vec<_>, Vec<_>) = model
-      .categories()
-      .into_iter()
-      .partition(|(parent, options)| {
-        let child_count = options
-          .iter()
-          .filter(|option| option.name != **parent)
-          .count();
-        child_count == 0
-          || (!model.collapse_singletons
-            && !model.direct_parent_options.contains_key(*parent)
-            && child_count == 1)
-      });
-    let mut html = String::new();
-    html.push_str("<ul class=\"toc-list\">\n");
-    for (parent, options) in
-      single_options.into_iter().chain(dropdown_categories)
+pub(crate) fn generate_nested_toc(model: &OptionsTocModel<'_>) -> String {
+  let (single_options, dropdown_categories): (Vec<_>, Vec<_>) = model
+    .categories()
+    .into_iter()
+    .partition(|(parent, options)| {
+      let child_count = options
+        .iter()
+        .filter(|option| option.name != **parent)
+        .count();
+      child_count == 0
+        || (!model.collapse_singletons
+          && !model.direct_parent_options.contains_key(*parent)
+          && child_count == 1)
+    });
+  let mut html = String::new();
+  html.push_str("<ul class=\"toc-list\">\n");
+  for (parent, options) in single_options.into_iter().chain(dropdown_categories)
+  {
+    let parent_option = model.direct_parent_options.get(parent).copied();
+    let child_options = model.child_options(parent, options);
+    if !model.collapse_singletons
+      && parent_option.is_none()
+      && child_options.len() == 1
     {
-      let parent_option = model.direct_parent_options.get(parent).copied();
-      let child_options = model.child_options(parent, options);
-      if !model.collapse_singletons
-        && parent_option.is_none()
-        && child_options.len() == 1
-      {
-        let option = child_options[0];
-        render_option_toc_link(
-          &mut html,
+      let option = child_options[0];
+      render_option_toc_link(
+        &mut html,
+        option,
+        model
+          .custom_names
+          .get(&option.name)
+          .map_or(&option.name, String::as_str),
+        1,
+      );
+      continue;
+    }
+    let mut tree = TocTree::default();
+    if let Some(option) = parent_option {
+      tree.insert(
+        &[parent_path_part(parent, &model.custom_names)],
+        option_toc_leaf_html(option, &option.name),
+        false,
+      );
+    }
+    for option in child_options {
+      tree.insert(
+        &option_toc_path(
+          parent,
+          option,
+          &model.custom_names,
+          model.nested_depth,
+        ),
+        option_toc_leaf_html(
           option,
           model
             .custom_names
             .get(&option.name)
-            .map_or(&option.name, String::as_str),
-          1,
-        );
-        continue;
-      }
-      let mut tree = TocTree::default();
-      if let Some(option) = parent_option {
-        tree.insert(
-          &[parent_path_part(parent, &model.custom_names)],
-          option_toc_leaf_html(option, &option.name),
-          false,
-        );
-      }
-      for option in child_options {
-        tree.insert(
-          &option_toc_path(
-            parent,
-            option,
-            &model.custom_names,
-            model.nested_depth,
-          ),
-          option_toc_leaf_html(
-            option,
-            model
-              .custom_names
-              .get(&option.name)
-              .map_or_else(
-                || option_leaf_label(parent, option, model.nested_depth),
-                Clone::clone,
-              )
-              .as_str(),
-          ),
-          false,
-        );
-      }
-      append_tree_contents(&mut html, &tree.render(0));
+            .map_or_else(
+              || option_leaf_label(parent, option, model.nested_depth),
+              Clone::clone,
+            )
+            .as_str(),
+        ),
+        false,
+      );
     }
-    html.push_str("</ul>\n");
-    Ok(html)
+    append_tree_contents(&mut html, &tree.render(0));
   }
+  html.push_str("</ul>\n");
+  html
 }
 
 fn compare_positions(
@@ -404,4 +397,96 @@ fn append_tree_contents(html: &mut String, tree_html: &str) {
   if !content.ends_with('\n') {
     html.push('\n');
   }
+}
+
+#[derive(Serialize)]
+struct FlatTocOption<'a> {
+  name:         Cow<'a, str>,
+  id:           String,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  display_name: Option<Cow<'a, str>>,
+  internal:     bool,
+  read_only:    bool,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  position:     Option<usize>,
+}
+
+impl<'a> FlatTocOption<'a> {
+  fn new(
+    option: &'a NixOption,
+    display_name: Option<&'a str>,
+    position: Option<usize>,
+  ) -> Self {
+    Self {
+      name: encode_text(&option.name),
+      id: sanitize_option_id(&option.name),
+      display_name: display_name.map(encode_text),
+      internal: option.internal,
+      read_only: option.read_only,
+      position,
+    }
+  }
+}
+
+#[derive(Serialize)]
+struct FlatTocCategory<'a> {
+  name:          Cow<'a, str>,
+  display_name:  Cow<'a, str>,
+  count:         usize,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  parent_option: Option<FlatTocOption<'a>>,
+  children:      Vec<FlatTocOption<'a>>,
+  #[serde(skip_serializing_if = "Option::is_none")]
+  position:      Option<usize>,
+}
+
+pub(crate) fn generate_flat_options_toc(
+  model: &OptionsTocModel<'_>,
+  tera: &Tera,
+) -> Result<String> {
+  let mut single_options = Vec::new();
+  let mut dropdown_categories = Vec::new();
+  for (name, options) in model.categories() {
+    let parent = model.direct_parent_options.get(name).copied();
+    let display_name = model
+      .custom_names
+      .get(name)
+      .map_or(name.as_str(), String::as_str);
+    let position = model.group_positions.get(name).copied();
+    if let Some(option) = parent
+      && options.len() == 1
+    {
+      single_options.push(FlatTocOption::new(
+        option,
+        Some(display_name),
+        position,
+      ));
+      continue;
+    }
+
+    let prefix = format!("{name}.");
+    let children = model
+      .child_options(name, options)
+      .into_iter()
+      .map(|option| {
+        let display_name =
+          option.name.strip_prefix(&prefix).unwrap_or(&option.name);
+        FlatTocOption::new(option, Some(display_name), None)
+      })
+      .collect();
+    dropdown_categories.push(FlatTocCategory {
+      name: encode_text(name),
+      display_name: encode_text(display_name),
+      count: options.len(),
+      parent_option: parent
+        .map(|option| FlatTocOption::new(option, None, None)),
+      children,
+      position,
+    });
+  }
+
+  let mut context = tera::Context::new();
+  context.insert("single_options", &single_options);
+  context.insert("dropdown_categories", &dropdown_categories);
+  Ok(tera.render("options_toc", &context)?)
 }

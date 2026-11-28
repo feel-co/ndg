@@ -34,10 +34,7 @@ use ndg_utils::{
 };
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
-use serde_json::Value;
 use tera::Tera;
-
-use crate::option_toc::OptionsTocGenerator;
 
 const DEFAULT_TEMPLATE: &str = templates::DEFAULT_TEMPLATE;
 const OPTIONS_TEMPLATE: &str = templates::OPTIONS_TEMPLATE;
@@ -660,7 +657,7 @@ pub(crate) fn render_options_with_order(
   input_order: Option<&FxHashMap<String, usize>>,
   processor: &MarkdownProcessor,
 ) -> Result<String> {
-  let options_html = generate_options_html(options, config, processor);
+  let options_html = generate_options_html(options.values(), config, processor);
   let options_toc =
     render_options_toc_with_order(config, options, input_order)?;
   render_options_body(
@@ -847,228 +844,9 @@ fn generate_options_toc(
     input_order,
   );
   if sidebar_options.is_some_and(|options| options.nested) {
-    crate::option_toc::NestedOptionsTocGenerator.generate(&model)
+    Ok(crate::option_toc::generate_nested_toc(&model))
   } else {
-    FlatOptionsTocGenerator { tera }.generate(&model)
-  }
-}
-
-struct FlatOptionsTocGenerator<'a> {
-  tera: &'a Tera,
-}
-
-impl crate::option_toc::OptionsTocGenerator for FlatOptionsTocGenerator<'_> {
-  fn generate(
-    &self,
-    model: &crate::option_toc::OptionsTocModel<'_>,
-  ) -> Result<String> {
-    let grouped_options = &model.grouped_options;
-    let direct_parent_options = &model.direct_parent_options;
-    let option_custom_names = &model.custom_names;
-    let option_positions = &model.option_positions;
-    let group_positions = &model.group_positions;
-    let input_order = &model.input_order;
-    let group_input_order = &model.group_input_order;
-    let ordering = model.ordering;
-
-    // Separate categories into single options and dropdown categories
-    let mut single_options: Vec<Value> = Vec::new();
-    let mut dropdown_categories: Vec<Value> = Vec::new();
-
-    for (parent, opts) in grouped_options {
-      let has_multiple_options = opts.len() > 1;
-      let has_child_options =
-        opts.len() > usize::from(direct_parent_options.contains_key(parent));
-
-      if !has_multiple_options && !has_child_options {
-        // Single option with no children
-        let option = opts[0];
-
-        // Use custom name if available, otherwise use option name
-        #[expect(
-          clippy::map_unwrap_or,
-          reason = "map().unwrap_or() expresses fallback intent more clearly \
-                    than map_or()"
-        )]
-        let display_name = option_custom_names
-          .get(&option.name)
-          .map(String::as_str)
-          .unwrap_or(&option.name);
-
-        let option_value = serde_json::to_value({
-          let mut map = serde_json::Map::new();
-          // HTML-escape display strings: Tera::default() has no auto-escaping.
-          map.insert(
-            "name".to_string(),
-            serde_json::to_value(encode_text(&option.name).as_ref())?,
-          );
-          map.insert(
-            "id".to_string(),
-            serde_json::to_value(sanitize_option_id(&option.name))?,
-          );
-          map.insert(
-            "display_name".to_string(),
-            serde_json::to_value(encode_text(display_name).as_ref())?,
-          );
-          map.insert(
-            "internal".to_string(),
-            serde_json::to_value(option.internal)?,
-          );
-          map.insert(
-            "read_only".to_string(),
-            serde_json::to_value(option.read_only)?,
-          );
-
-          // Add position if custom position is set
-          if let Some(position) = option_positions.get(&option.name) {
-            map.insert("position".to_string(), serde_json::to_value(position)?);
-          }
-
-          map
-        })?;
-        single_options.push(option_value);
-      } else {
-        // Category with multiple options or child options
-        let mut category = serde_json::Map::new();
-
-        // Use custom name for category if the parent option has one
-        #[expect(
-          clippy::map_unwrap_or,
-          reason = "map().unwrap_or() expresses fallback intent more clearly \
-                    than map_or()"
-        )]
-        let category_display_name = option_custom_names
-          .get(parent)
-          .map(String::as_str)
-          .unwrap_or(parent);
-
-        category.insert(
-          "name".to_string(),
-          serde_json::to_value(encode_text(parent).as_ref())?,
-        );
-        category.insert(
-          "display_name".to_string(),
-          serde_json::to_value(encode_text(category_display_name).as_ref())?,
-        );
-        category.insert("count".to_string(), serde_json::to_value(opts.len())?);
-
-        // Add parent option if it exists
-        if let Some(parent_option) = direct_parent_options.get(parent) {
-          let parent_option_value = serde_json::to_value({
-            let mut map = serde_json::Map::new();
-            map.insert(
-              "name".to_string(),
-              serde_json::to_value(encode_text(&parent_option.name).as_ref())?,
-            );
-            map.insert(
-              "id".to_string(),
-              serde_json::to_value(sanitize_option_id(&parent_option.name))?,
-            );
-            map.insert(
-              "internal".to_string(),
-              serde_json::to_value(parent_option.internal)?,
-            );
-            map.insert(
-              "read_only".to_string(),
-              serde_json::to_value(parent_option.read_only)?,
-            );
-            map
-          })?;
-          category.insert("parent_option".to_string(), parent_option_value);
-        }
-
-        // Add child options
-        let mut children = Vec::new();
-        let parent_prefix = format!("{parent}.");
-        for option in model.child_options(parent, opts) {
-          let display_name = option
-            .name
-            .strip_prefix(&parent_prefix)
-            .unwrap_or(&option.name);
-
-          let child_value = serde_json::to_value({
-            let mut map = serde_json::Map::new();
-            map.insert(
-              "name".to_string(),
-              serde_json::to_value(encode_text(&option.name).as_ref())?,
-            );
-            map.insert(
-              "id".to_string(),
-              serde_json::to_value(sanitize_option_id(&option.name))?,
-            );
-            map.insert(
-              "display_name".to_string(),
-              serde_json::to_value(encode_text(display_name).as_ref())?,
-            );
-            map.insert(
-              "internal".to_string(),
-              serde_json::to_value(option.internal)?,
-            );
-            map.insert(
-              "read_only".to_string(),
-              serde_json::to_value(option.read_only)?,
-            );
-            map
-          })?;
-          children.push(child_value);
-        }
-
-        category
-          .insert("children".to_string(), serde_json::to_value(children)?);
-
-        // Add position if custom position is set for parent
-        if let Some(position) = group_positions.get(parent) {
-          category
-            .insert("position".to_string(), serde_json::to_value(position)?);
-        }
-
-        dropdown_categories.push(serde_json::to_value(category)?);
-      }
-    }
-
-    if matches!(ordering, SidebarOrdering::Filesystem) {
-      single_options.sort_by_key(|option| {
-        option
-          .get("name")
-          .and_then(Value::as_str)
-          .and_then(|name| input_order.get(name))
-      });
-      dropdown_categories.sort_by_key(|category| {
-        category
-          .get("name")
-          .and_then(Value::as_str)
-          .and_then(|name| group_input_order.get(name))
-      });
-    } else {
-      let sort_entries = |a: &Value, b: &Value| {
-        let a_name = a.get("name").and_then(|v| v.as_str()).unwrap_or("");
-        let b_name = b.get("name").and_then(|v| v.as_str()).unwrap_or("");
-        if matches!(ordering, SidebarOrdering::Custom) {
-          match (
-            a.get("position").and_then(Value::as_u64),
-            b.get("position").and_then(Value::as_u64),
-          ) {
-            (Some(a_pos), Some(b_pos)) => a_pos.cmp(&b_pos),
-            (Some(_), None) => std::cmp::Ordering::Less,
-            (None, Some(_)) => std::cmp::Ordering::Greater,
-            (None, None) => a_name.cmp(b_name),
-          }
-        } else {
-          a_name.cmp(b_name)
-        }
-      };
-      single_options.sort_by(sort_entries);
-      dropdown_categories.sort_by(sort_entries);
-    }
-
-    let mut tera_context = tera::Context::new();
-    tera_context.insert("single_options", &single_options);
-    tera_context.insert("dropdown_categories", &dropdown_categories);
-
-    // Render the template
-    let rendered = self.tera.render("options_toc", &tera_context)?;
-
-    Ok(rendered)
+    crate::option_toc::generate_flat_options_toc(&model, tera)
   }
 }
 
@@ -1946,8 +1724,8 @@ fn sanitize_option_id_legacy(name: &str) -> String {
 }
 
 /// Generate the options HTML content
-pub(crate) fn generate_options_html(
-  options: &IndexMap<String, NixOption>,
+pub(crate) fn generate_options_html<'a>(
+  options: impl ExactSizeIterator<Item = &'a NixOption>,
   config: &Config,
   processor: &MarkdownProcessor,
 ) -> String {
@@ -1955,7 +1733,7 @@ pub(crate) fn generate_options_html(
   let mut options_html = String::with_capacity(options.len() * 500); // rough capacity estimate, average ~500 bytes per option
 
   // Iterate in the order established by process_options, i.e., priority sort.
-  for option in options.values() {
+  for option in options {
     let option_id = sanitize_option_id(&option.name);
 
     // Open option container with ID for direct linking.

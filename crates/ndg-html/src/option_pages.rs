@@ -1,3 +1,5 @@
+use std::borrow::Borrow;
+
 use indexmap::IndexMap;
 use ndg_config::Config;
 use ndg_manpage::types::NixOption;
@@ -54,26 +56,36 @@ pub fn build_option_pages(
   config: &Config,
   options: &IndexMap<String, NixOption>,
 ) -> OptionPageSet {
+  build_routed_option_pages(
+    options
+      .values()
+      .map(|option| (option.clone(), option_route(config, &option.name))),
+  )
+}
+
+pub(crate) fn build_routed_option_pages<R: Borrow<OptionRoute>>(
+  options: impl IntoIterator<Item = (NixOption, Option<R>)>,
+) -> OptionPageSet {
   let mut pages: IndexMap<String, OptionPage> = IndexMap::new();
   let mut root_options = IndexMap::new();
 
-  for option in options.values() {
-    let Some(route) = option_route(config, &option.name) else {
-      root_options.insert(option.name.clone(), option.clone());
+  for (option, route) in options {
+    let Some(route) = route.as_ref().map(Borrow::borrow) else {
+      root_options.insert(option.name.clone(), option);
       continue;
     };
 
     let page = pages.entry(route.path.clone()).or_insert_with(|| {
       OptionPage {
-        prefix:   route.prefix,
-        title:    route.title,
-        path:     route.path,
+        prefix:   route.prefix.clone(),
+        title:    route.title.clone(),
+        path:     route.path.clone(),
         position: route.position,
         options:  IndexMap::new(),
       }
     });
 
-    page.options.insert(option.name.clone(), option.clone());
+    page.options.insert(option.name.clone(), option);
   }
 
   let mut pages: Vec<_> = pages.into_values().collect();
@@ -92,14 +104,17 @@ pub fn build_option_pages(
 }
 
 #[derive(Debug, Clone)]
-struct OptionRoute {
-  prefix:   String,
-  title:    String,
-  path:     String,
-  position: Option<usize>,
+pub(crate) struct OptionRoute {
+  prefix:          String,
+  title:           String,
+  pub(crate) path: String,
+  position:        Option<usize>,
 }
 
-fn option_route(config: &Config, option_name: &str) -> Option<OptionRoute> {
+pub(crate) fn option_route(
+  config: &Config,
+  option_name: &str,
+) -> Option<OptionRoute> {
   let pages = config
     .options
     .as_ref()

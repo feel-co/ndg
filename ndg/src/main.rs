@@ -575,7 +575,7 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
   let options = config
     .module_options
     .as_deref()
-    .map(|path| html::options::prepare_options(config, path))
+    .map(|path| html::options::OptionsSnapshot::read(config, path))
     .transpose()?;
   #[cfg(feature = "nixdoc")]
   let nixdoc = html::nixdoc::prepare_nixdoc(config)?;
@@ -656,12 +656,12 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
     .collect();
 
   // Process options if provided
-  let options_processed = if let Some(options) = options {
-    options.write(config, &pretty_pages)?;
-    true
+  let options = if let Some(options) = options {
+    options.write_html_with_pages(config, &pretty_pages)?;
+    config.is_search_enabled().then_some(options)
   } else {
     info!("Module options were not set, skipping options processing");
-    false
+    None
   };
 
   #[cfg(feature = "nixdoc")]
@@ -676,7 +676,9 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
   if !index_path.exists()
     && !has_homepage
     && config.generate_fallback_index()
-    && (options_processed || nixdoc_processed || !markdown_files.is_empty())
+    && (config.module_options.is_some()
+      || nixdoc_processed
+      || !markdown_files.is_empty())
   {
     info!("Creating fallback index.html");
     let fallback_content =
@@ -717,7 +719,11 @@ fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
         .chain(nixdoc_doc)
         .collect();
 
-    html::search::generate_search_index(config, &searchable_docs)?;
+    html::search::generate_search_index_with_options(
+      config,
+      &searchable_docs,
+      options.as_ref(),
+    )?;
   }
 
   // Copy assets

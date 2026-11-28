@@ -19,7 +19,13 @@ use ndg_utils::{
     rewrite_pretty_content_urls,
   },
   markdown::create_processor,
-  options::{OptionLocation, compare_option_locs, parse_options_json},
+  options::{
+    DocumentationText,
+    NixOptionDocument,
+    OptionLocation,
+    compare_option_locs,
+    read_options_json,
+  },
   postprocess,
 };
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -32,6 +38,167 @@ const OPTIONS_PER_CHUNK: usize = 100;
 #[derive(Serialize)]
 struct OptionsChunkManifest {
   option_chunks: IndexMap<String, usize>,
+}
+
+/// Module options for one HTML build, in input order.
+pub struct OptionsSnapshot {
+  pub(crate) entries: IndexMap<String, SelectedOption>,
+  excluded_names:     Vec<String>,
+}
+
+pub(crate) struct SelectedOption {
+  pub(crate) data:  NixOptionDocument,
+  pub(crate) route: Option<option_pages::OptionRoute>,
+}
+
+impl OptionsSnapshot {
+  /// Load the options and apply the configured filter and page rules.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error if a read or parse operation fails.
+  pub fn read(config: &Config, path: &Path) -> Result<Self> {
+    let document = read_options_json(path)?;
+    let filter = config
+      .options
+      .as_ref()
+      .and_then(|options| options.filter.as_ref());
+    let mut entries = IndexMap::with_capacity(document.len());
+    let mut excluded_names = Vec::new();
+    for (name, data) in document {
+      let description = data
+        .description
+        .as_ref()
+        .map_or("", DocumentationText::text);
+      if filter.is_some_and(|filter| {
+        !filter.matches(
+          &name,
+          &data.type_name,
+          description,
+          data.default.is_some(),
+          !description.trim().is_empty(),
+          data.is_hidden(),
+        )
+      }) {
+        excluded_names.push(name);
+      } else {
+        let route = option_pages::option_route(config, &name);
+        entries.insert(name, SelectedOption { data, route });
+      }
+    }
+    Ok(Self {
+      entries,
+      excluded_names,
+    })
+  }
+
+  /// Return the logical HTML destinations for the selected options.
+  #[must_use]
+  pub fn logical_pages(&self, config: &Config) -> Vec<PathBuf> {
+    let mut paths = IndexSet::new();
+    paths.insert(PathBuf::from("options.html"));
+    if option_pages::pages_enabled(config) {
+      paths.extend(
+        self
+          .entries
+          .values()
+          .filter_map(|entry| entry.route.as_ref())
+          .map(|route| PathBuf::from(&route.path)),
+      );
+    } else if self.entries.len() > OPTIONS_PER_CHUNK {
+      paths.insert(PathBuf::from("options-full.html"));
+    }
+    paths.into_iter().collect()
+  }
+
+  /// Return the relative paths of deferred option fragments.
+  pub fn chunk_paths(&self, config: &Config) -> impl Iterator<Item = PathBuf> {
+    let count = if option_pages::pages_enabled(config) {
+      0
+    } else {
+      self.entries.len().div_ceil(OPTIONS_PER_CHUNK)
+    };
+    (1..count).map(|index| PathBuf::from(chunk_path(index)))
+  }
+
+  /// Render and write the option pages for this snapshot.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error if rendering or writing a page fails.
+  pub fn write_html(&self, config: &Config) -> Result<()> {
+    let pretty_pages = if config.pretty_urls {
+      self.logical_pages(config).into_iter().collect()
+    } else {
+      FxHashSet::default()
+    };
+    self.write_html_with_pages(config, &pretty_pages)
+  }
+
+  /// Render and write the option pages with the site's logical page set.
+  ///
+  /// # Errors
+  ///
+  /// Returns an error if rendering or writing a page fails.
+  pub fn write_html_with_pages(
+    &self,
+    config: &Config,
+    pretty_pages: &FxHashSet<PathBuf>,
+  ) -> Result<()> {
+    let valid_options: FxHashSet<_> = self
+      .entries
+      .keys()
+      .chain(&self.excluded_names)
+      .cloned()
+      .collect();
+    let processor = create_processor(config, Some(valid_options))?;
+    let mut options: IndexMap<_, _> = self
+      .entries
+      .iter()
+      .map(|(name, entry)| {
+        (
+          name.clone(),
+          render_option(name, &entry.data, config, &processor),
+        )
+      })
+      .collect();
+    let input_order = options
+      .keys()
+      .enumerate()
+      .map(|(index, name)| (name.clone(), index))
+      .collect();
+    options.sort_by(|name_a, option_a, name_b, option_b| {
+      compare_option_locs(&option_a.loc, &option_b.loc)
+        .then_with(|| name_a.cmp(name_b))
+    });
+
+    if option_pages::pages_enabled(config) {
+      let pages = option_pages::build_routed_option_pages(
+        options.into_iter().map(|(name, option)| {
+          let route = self
+            .entries
+            .get(&name)
+            .and_then(|entry| entry.route.as_ref());
+          (option, route)
+        }),
+      );
+      write_split_options(
+        config,
+        &pages,
+        &input_order,
+        &processor,
+        pretty_pages,
+      )
+    } else {
+      write_chunked_options(
+        config,
+        &options,
+        &input_order,
+        &processor,
+        pretty_pages,
+      )
+    }
+  }
 }
 
 /// Process options from a JSON file and generate the options documentation
@@ -50,222 +217,81 @@ struct OptionsChunkManifest {
 ///
 /// Returns an error if the file cannot be read, parsed, or written.
 pub fn process_options(config: &Config, options_path: &Path) -> Result<()> {
-  let prepared = prepare_options(config, options_path)?;
-  let pretty_pages = if config.pretty_urls {
-    prepared.logical_pages(config).into_iter().collect()
-  } else {
-    FxHashSet::default()
-  };
-  prepared.write(config, &pretty_pages)
+  OptionsSnapshot::read(config, options_path)?.write_html(config)
 }
 
-/// Parsed and sorted options ready to be written with the site's page paths.
-pub struct PreparedOptions {
-  options:     IndexMap<String, NixOption>,
-  input_order: FxHashMap<String, usize>,
-  processor:   MarkdownProcessor,
-}
-
-impl PreparedOptions {
-  /// Return the logical destinations for the generated pages, excluding assets.
-  #[must_use]
-  pub fn logical_pages(&self, config: &Config) -> Vec<PathBuf> {
-    let root = PathBuf::from("options.html");
-    if option_pages::pages_enabled(config) {
-      let mut paths = IndexSet::new();
-      paths.insert(root);
-      paths.extend(self.options.values().map(|option| {
-        PathBuf::from(option_pages::option_page_path(config, &option.name))
-      }));
-      return paths.into_iter().collect();
-    }
-    let mut paths = vec![root];
-    if self.options.len() > OPTIONS_PER_CHUNK {
-      paths.push(PathBuf::from("options-full.html"));
-    }
-    paths
-  }
-
-  /// Return the physical paths of deferred option fragments.
-  pub fn chunk_paths(&self, config: &Config) -> impl Iterator<Item = PathBuf> {
-    let count = if option_pages::pages_enabled(config) {
-      0
-    } else {
-      self.options.len().div_ceil(OPTIONS_PER_CHUNK)
-    };
-    (1..count).map(|index| PathBuf::from(chunk_path(index)))
-  }
-
-  /// Render and write the generated option pages and assets.
-  ///
-  /// # Errors
-  ///
-  /// Returns an error if rendering or writing fails.
-  pub fn write(
-    self,
-    config: &Config,
-    pretty_pages: &FxHashSet<PathBuf>,
-  ) -> Result<()> {
-    if option_pages::pages_enabled(config) {
-      let page_set = option_pages::build_option_pages(config, &self.options);
-      write_split_options(
-        config,
-        &page_set,
-        &self.input_order,
-        &self.processor,
-        pretty_pages,
-      )
-    } else {
-      write_chunked_options(
-        config,
-        self.options,
-        &self.input_order,
-        &self.processor,
-        pretty_pages,
-      )
-    }
-  }
-}
-
-/// Read, filter, and sort options without writing output files.
-///
-/// # Errors
-///
-/// Returns an error if the options file or Markdown processor cannot be loaded.
-pub fn prepare_options(
+fn render_option(
+  key: &str,
+  option_data: &NixOptionDocument,
   config: &Config,
-  options_path: &Path,
-) -> Result<PreparedOptions> {
-  // Read options JSON
-  let json_content = fs::read_to_string(options_path).with_context(|| {
-    format!("Failed to read options file: {}", options_path.display())
-  })?;
-
-  let options_data = parse_options_json(&json_content).with_context(|| {
-    format!(
-      "Failed to validate options JSON at {}",
-      options_path.display()
-    )
-  })?;
-
-  // First pass: collect all option names for validation
-  let mut valid_options = FxHashSet::default();
-  for key in options_data.keys() {
-    valid_options.insert(key.clone());
-  }
-
-  // Create processor once with validation enabled
-  let processor = create_processor(config, Some(valid_options))?;
-
-  // Extract options
-  let mut options: IndexMap<String, NixOption> = IndexMap::default();
-
-  for (key, option_data) in options_data {
-    let description_text = option_data
+  processor: &MarkdownProcessor,
+) -> NixOption {
+  let description =
+    option_data
       .description
       .as_ref()
-      .map_or_else(String::new, |text| text.text().to_string());
-    let description = option_data.description.as_ref().map_or_else(
-      String::new,
-      |description| {
-        let markdown = if description.is_markdown_documentation() {
-          description.text().to_string()
+      .map_or_else(String::new, |description| {
+        if description.is_markdown_documentation() {
+          processor.render(description.text()).html
         } else {
-          escape_html_in_markdown(description.text())
-        };
-        processor.render(&markdown).html
-      },
-    );
-    let related_packages = option_data
-      .related_packages
-      .as_ref()
-      .map(|text| processor.render(text).html);
+          processor
+            .render(&escape_html_in_markdown(description.text()))
+            .html
+        }
+      });
+  let related_packages = option_data
+    .related_packages
+    .as_ref()
+    .map(|text| processor.render(text).html);
 
-    let internal = option_data.is_hidden();
-    let read_only = option_data.read_only;
-    let mut option = NixOption {
-      name: key.clone(),
-      type_name: option_data.type_name,
-      description,
-      default: option_data.default,
-      example: option_data.example,
-      loc: option_data.loc.clone(),
-      declared_in_url: option_data.declaration_url,
-      related_packages,
-      internal,
-      read_only,
-      ..Default::default()
-    };
+  let internal = option_data.is_hidden();
+  let read_only = option_data.read_only;
+  let mut option = NixOption {
+    name: key.to_owned(),
+    type_name: option_data.type_name.clone(),
+    description,
+    default: option_data.default.clone(),
+    example: option_data.example.clone(),
+    loc: option_data.loc.clone(),
+    declared_in_url: option_data.declaration_url.clone(),
+    related_packages,
+    internal,
+    read_only,
+    ..Default::default()
+  };
 
-    if let Some(declaration) = option_data.declarations.first() {
-      let (display, url) = format_location(declaration, &config.revision);
-      option.declared_in = display;
-      if url.is_some() {
-        option.declared_in_url = url;
-      }
+  if let Some(declaration) = option_data.declarations.first() {
+    let (display, url) = format_location(declaration, &config.revision);
+    option.declared_in = display;
+    if url.is_some() {
+      option.declared_in_url = url;
     }
-
-    for definition in &option_data.definitions {
-      let (display, url) = format_location(definition, &config.revision);
-      if let Some(display) = display {
-        option.defined_in.push((display, url));
-      }
-    }
-
-    let has_default = option.default.is_some();
-    let has_description = !description_text.trim().is_empty();
-    if let Some(filter) = config
-      .options
-      .as_ref()
-      .and_then(|options| options.filter.as_ref())
-      && !filter.matches(
-        &option.name,
-        &option.type_name,
-        &description_text,
-        has_default,
-        has_description,
-        option.internal,
-      )
-    {
-      continue;
-    }
-
-    if option.declared_in.is_none() && !option_data.loc.is_empty() {
-      let location = option_data.loc.join(".");
-      debug!("Set declared_in from loc: {location}");
-      option.declared_in = Some(location);
-    }
-
-    if option.declared_in.is_none() {
-      option.declared_in = Some("configuration.nix".to_string());
-      debug!("Using fallback declared_in for {key}");
-    }
-
-    options.insert(key, option);
   }
 
-  let input_order = options
-    .keys()
-    .enumerate()
-    .map(|(index, name)| (name.clone(), index))
-    .collect();
+  for definition in &option_data.definitions {
+    let (display, url) = format_location(definition, &config.revision);
+    if let Some(display) = display {
+      option.defined_in.push((display, url));
+    }
+  }
 
-  // Match nixos-render-docs' component-wise option ordering.
-  let mut sorted: Vec<_> = options.into_iter().collect();
-  sorted.sort_by(|(name_a, option_a), (name_b, option_b)| {
-    compare_option_locs(&option_a.loc, &option_b.loc)
-      .then_with(|| name_a.cmp(name_b))
-  });
-  Ok(PreparedOptions {
-    options: sorted.into_iter().collect(),
-    input_order,
-    processor,
-  })
+  if option.declared_in.is_none() && !option_data.loc.is_empty() {
+    let location = option_data.loc.join(".");
+    debug!("Set declared_in from loc: {location}");
+    option.declared_in = Some(location);
+  }
+
+  if option.declared_in.is_none() {
+    option.declared_in = Some("configuration.nix".to_string());
+    debug!("Using fallback declared_in for {key}");
+  }
+
+  option
 }
 
 fn write_chunked_options(
   config: &Config,
-  options: IndexMap<String, NixOption>,
+  options: &IndexMap<String, NixOption>,
   input_order: &FxHashMap<String, usize>,
   processor: &MarkdownProcessor,
   pretty_pages: &FxHashSet<PathBuf>,
@@ -273,7 +299,7 @@ fn write_chunked_options(
   let logical = Path::new("options.html");
   let options_toc = template::render_options_toc_with_order(
     config,
-    &options,
+    options,
     Some(input_order),
   )?;
   let heading = format!("{} Options", config.title);
@@ -281,7 +307,7 @@ fn write_chunked_options(
     let options_html = render_options_content(
       config,
       logical,
-      &options,
+      options.values(),
       processor,
       pretty_pages,
     );
@@ -298,19 +324,19 @@ fn write_chunked_options(
   }
 
   let chunk_count = options.len().div_ceil(OPTIONS_PER_CHUNK);
-  let mut options = options.into_iter();
+
   let mut full_options_html = String::new();
   let mut rendered_chunks = Vec::with_capacity(chunk_count);
   let mut option_chunks = IndexMap::new();
 
-  // Deferred fragments are inserted into the initial page. The full fallback
-  // also shares its logical parent and output depth.
-  for chunk_index in 0..chunk_count {
-    let chunk_options = options.by_ref().take(OPTIONS_PER_CHUNK).collect();
+  for (chunk_index, start) in
+    (0..options.len()).step_by(OPTIONS_PER_CHUNK).enumerate()
+  {
+    let chunk = options.iter().skip(start).take(OPTIONS_PER_CHUNK);
     let chunk_html = render_options_content(
       config,
       logical,
-      &chunk_options,
+      chunk.clone().map(|(_, option)| option),
       processor,
       pretty_pages,
     );
@@ -322,7 +348,7 @@ fn write_chunked_options(
     }
 
     let path = chunk_path(chunk_index);
-    for name in chunk_options.keys() {
+    for (name, _) in chunk {
       option_chunks.insert(template::sanitize_option_id(name), chunk_index - 1);
     }
     write_options_file(config, Path::new(&path), chunk_html)?;
@@ -366,10 +392,10 @@ fn chunk_path(index: usize) -> String {
   format!("assets/options-chunk-{index:04}.html")
 }
 
-pub(crate) fn render_options_content(
+pub(crate) fn render_options_content<'a>(
   config: &Config,
   logical: &Path,
-  options: &IndexMap<String, NixOption>,
+  options: impl ExactSizeIterator<Item = &'a NixOption>,
   processor: &MarkdownProcessor,
   pretty_pages: &FxHashSet<PathBuf>,
 ) -> String {

@@ -61,7 +61,7 @@ pub fn render_option_page(
   options_html.push_str(&render_options_content(
     config,
     root_path,
-    &page.options,
+    page.options.values(),
     processor,
     pretty_pages,
   ));
@@ -109,7 +109,7 @@ pub fn render_options_index(
     options_html.push_str(&render_options_content(
       config,
       root_path,
-      &page_set.root_options,
+      page_set.root_options.values(),
       processor,
       pretty_pages,
     ));

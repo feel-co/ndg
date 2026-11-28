@@ -1,15 +1,15 @@
-use std::{fs, path::PathBuf, sync::OnceLock};
+use std::{borrow::Borrow, fs, path::PathBuf, sync::OnceLock};
 
 use log::info;
 use misstep::{Result, ResultExt};
 use ndg_config::Config;
-use ndg_utils::{html, options::parse_options_json, postprocess};
+use ndg_utils::{html, options::DocumentationText, postprocess};
 use rayon::prelude::*;
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
 
-use crate::{option_pages, template, template::sanitize_option_id};
+use crate::{options::OptionsSnapshot, template, template::sanitize_option_id};
 
 /// Represents a searchable anchor/heading within a document
 #[derive(Debug, Serialize, Deserialize)]
@@ -135,6 +135,33 @@ pub fn generate_search_index(
   config: &Config,
   processed_docs: &[ProcessedDocument],
 ) -> Result<()> {
+  write_search_index(config, processed_docs, || {
+    config
+      .module_options
+      .as_deref()
+      .map(|path| OptionsSnapshot::read(config, path))
+      .transpose()
+  })
+}
+
+/// Write the search index with the options from the current build.
+///
+/// # Errors
+///
+/// Returns an error if rendering or writing the search output fails.
+pub fn generate_search_index_with_options(
+  config: &Config,
+  processed_docs: &[ProcessedDocument],
+  options: Option<&OptionsSnapshot>,
+) -> Result<()> {
+  write_search_index(config, processed_docs, || Ok(options))
+}
+
+fn write_search_index<S: Borrow<OptionsSnapshot>>(
+  config: &Config,
+  processed_docs: &[ProcessedDocument],
+  load_options: impl FnOnce() -> Result<Option<S>>,
+) -> Result<()> {
   if !config.is_search_enabled() {
     return Ok(());
   }
@@ -218,45 +245,14 @@ pub fn generate_search_index(
 
   // Process options if available
   let mut options_count = 0;
-  if let Some(options_path) = &config.module_options {
-    let options_content =
-      fs::read_to_string(options_path).with_context(|| {
-        format!("Failed to read options file: {}", options_path.display())
-      })?;
-    let options_data =
-      parse_options_json(&options_content).with_context(|| {
-        format!(
-          "Failed to validate options JSON at {}",
-          options_path.display()
-        )
-      })?;
-
-    for (key, option_value) in options_data {
-      let raw_description = option_value
+  if let Some(options) = load_options()? {
+    for (key, option) in &options.borrow().entries {
+      let description = option
+        .data
         .description
         .as_ref()
-        .map_or_else(String::new, |text| text.text().to_string());
-      let has_default = option_value.default.is_some();
-      let has_description = !raw_description.trim().is_empty();
-      let internal = option_value.is_hidden();
-
-      if let Some(filter) = config
-        .options
-        .as_ref()
-        .and_then(|options| options.filter.as_ref())
-        && !filter.matches(
-          &key,
-          &option_value.type_name,
-          &raw_description,
-          has_default,
-          has_description,
-          internal,
-        )
-      {
-        continue;
-      }
-
-      let plain_description = html::content_to_plaintext(&raw_description);
+        .map_or("", DocumentationText::text);
+      let plain_description = html::content_to_plaintext(description);
 
       let title = format!("Option: {key}");
       let tokens = tokenize(&plain_description);
@@ -269,8 +265,11 @@ pub fn generate_search_index(
         path: html::page_href(
           &format!(
             "{}#{}",
-            option_pages::option_page_path(config, &key),
-            sanitize_option_id(&key)
+            option
+              .route
+              .as_ref()
+              .map_or("options.html", |route| route.path.as_str()),
+            sanitize_option_id(key)
           ),
           config.pretty_urls,
         ),

@@ -14,8 +14,12 @@ use ndg_config::{
   },
 };
 use ndg_html::{
-  options::process_options,
-  search::{SearchData, generate_search_index},
+  options::{OptionsSnapshot, process_options},
+  search::{
+    SearchData,
+    generate_search_index,
+    generate_search_index_with_options,
+  },
 };
 use serde_json::json;
 use tempfile::TempDir;
@@ -233,10 +237,12 @@ fn test_split_options_pages_update_html_and_search_paths() {
     .validate()
     .expect("options pages config should validate");
 
-  process_options(&config, &options_file)
-    .expect("Failed to process split options");
-  generate_search_index(&config, &[])
-    .expect("Failed to generate split search index");
+  let options = OptionsSnapshot::read(&config, &options_file)
+    .expect("load split options snapshot");
+  options.write_html(&config).expect("write split options");
+  fs::remove_file(options_file).expect("remove original options file");
+  generate_search_index_with_options(&config, &[], Some(&options))
+    .expect("generate search from the same options snapshot");
 
   let index_html = fs::read_to_string(output_dir.join("options.html"))
     .expect("Failed to read split options index");

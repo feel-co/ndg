@@ -515,6 +515,39 @@ fn flat_filesystem_option_order_keeps_child_links_in_input_order() {
 }
 
 #[test]
+fn flat_filesystem_option_order_sorts_raw_names_before_escaping() {
+  let mut config = minimal_config();
+  config.module_options = Some("dummy.json".into());
+  config.sidebar = Some(SidebarConfig {
+    options: Some(OptionsConfig {
+      depth: 2,
+      ordering: SidebarOrdering::Filesystem,
+      ..Default::default()
+    }),
+    ..Default::default()
+  });
+  let mut options = IndexMap::new();
+  options.insert(
+    "services.demo".to_string(),
+    create_basic_option("services.demo", "desc"),
+  );
+  options.insert(
+    "services.<name>".to_string(),
+    create_basic_option("services.<name>", "desc"),
+  );
+
+  let html =
+    template::render_options(&config, &options).expect("render filesystem TOC");
+  let demo = html
+    .find("href='#option-services.demo'")
+    .expect("demo option link");
+  let placeholder = html
+    .find("href='#option-services._name_'")
+    .expect("placeholder option link");
+  assert!(demo < placeholder);
+}
+
+#[test]
 fn render_page_with_syntax_highlighting() {
   let mut config = minimal_config();
   config.highlight_code = true;
