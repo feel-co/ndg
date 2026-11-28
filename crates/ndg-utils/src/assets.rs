@@ -1,4 +1,4 @@
-use std::{ffi::OsStr, fs, path::Path};
+use std::{borrow::Cow, ffi::OsStr, fs, path::Path};
 
 use log::debug;
 use misstep::{Result, ResultExt, report};
@@ -155,37 +155,34 @@ fn copy_template_asset(
   filename: &str,
   fallback_content: &str,
 ) -> Result<()> {
-  let content = if let Some(path) = config.get_template_file(filename) {
-    if path.exists() {
-      fs::read_to_string(&path).context({
-        format!("Failed to read {} from: {}", filename, path.display())
-      })?
-    } else {
-      fallback_content.to_string()
-    }
-  } else {
-    fallback_content.to_string()
+  let content = match config
+    .get_template_file(filename)
+    .filter(|path| path.exists())
+  {
+    Some(path) => {
+      Cow::Owned(fs::read_to_string(&path).with_context(|| {
+        format!("Failed to read {filename} from: {}", path.display())
+      })?)
+    },
+    None => Cow::Borrowed(fallback_content),
   };
 
   // Apply postprocessing based on file type
-  let processed_content = if let Some(ref postprocess) = config.postprocess {
-    if std::path::Path::new(filename)
+  let processed_content = if let Some(postprocess) = &config.postprocess
+    && Path::new(filename)
       .extension()
       .is_some_and(|ext| ext.eq_ignore_ascii_case("js"))
-    {
-      postprocess::process_js(&content, postprocess)?
-    } else {
-      content
-    }
+  {
+    Cow::Owned(postprocess::process_js(&content, postprocess)?)
   } else {
     content
   };
 
-  Ok(
-    fs::write(assets_dir.join(filename), processed_content).with_context(
-      || format!("Failed to write {filename} to assets directory"),
-    )?,
-  )
+  fs::write(assets_dir.join(filename), processed_content.as_bytes())
+    .with_context(|| {
+      format!("Failed to write {filename} to assets directory")
+    })?;
+  Ok(())
 }
 
 /// Copies custom assets from the configured assets directory, if any, into the
@@ -235,24 +232,26 @@ fn visit_custom_assets(
 
   debug!("Scanning custom assets in {}", custom_assets_dir.display());
 
-  let assets_opts = config.assets.clone().unwrap_or_default();
+  let assets_opts = config.assets.as_ref();
 
-  let mut walker =
-    WalkDir::new(custom_assets_dir).follow_links(assets_opts.follow_symlinks);
+  let mut walker = WalkDir::new(custom_assets_dir)
+    .follow_links(assets_opts.is_some_and(|options| options.follow_symlinks));
 
-  if let Some(depth) = assets_opts.max_depth {
+  if let Some(depth) = assets_opts.and_then(|options| options.max_depth) {
     walker = walker.max_depth(depth);
   }
 
-  let iter = walker.into_iter().filter_entry(|entry| {
-    !assets_opts.skip_hidden
-      || entry
-        .file_name()
-        .to_str()
-        .is_none_or(|s| !s.starts_with('.'))
-  });
-
-  for entry in iter.filter_map(std::result::Result::ok) {
+  for entry in walker
+    .into_iter()
+    .filter_entry(|entry| {
+      !assets_opts.is_none_or(|options| options.skip_hidden)
+        || entry
+          .file_name()
+          .to_str()
+          .is_none_or(|name| !name.starts_with('.'))
+    })
+    .filter_map(std::result::Result::ok)
+  {
     let path = entry.path();
 
     // Skip the root directory itself
