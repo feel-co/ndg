@@ -52,6 +52,8 @@ several features such as:
   - **Multi-threading support** for fast generation of large documentation sets
 - **Local development server** (optional `serve` feature) with automatic
   rebuilds and browser reloads in watch mode
+- **Authoring diagnostics** and optional local link checks for documentation
+  builds
 
 [^1]: It is worth noting that Markdown -> Manpage conversion is sometimes
     fragile, and Nixpkgs additions may break occasionally. Please open an issue
@@ -182,13 +184,13 @@ nonstandard location, you may specify a path to the configuration file using the
 $ ndg html
 
 # Run with explicitly specified config
-$ ndg html --config-file nested/path/to/ndg.toml
+$ ndg --config-file nested/path/to/ndg.toml html
 
 # Run with multiple config files (merged in order)
-$ ndg html --config-file base.toml --config-file overrides.toml
+$ ndg --config-file base.toml --config-file overrides.toml html
 
 # Override specific config values without editing files
-$ ndg html --config search.enable=false --config sidebar.options.depth=3
+$ ndg --config search.max_heading_level=2 --config link_validation=warn html
 ```
 
 > [!TIP]
@@ -264,9 +266,11 @@ search and code highlighting. Examples accepted by `ndg html`:
   HTTP server after generation to preview the output in your browser. Defaults
   to port `3000`; override with `--serve-port <PORT>`.
 - `--watch`: _(requires the `serve` feature at compile time)_ Starts a local
-  preview, rebuilds after input changes, and reloads the browser. A failed
-  rebuild leaves the last successful output available. Use a dedicated output
-  directory; watch mode replaces its contents on a successful build.
+  preview, rebuilds after input changes, and reloads the browser. It uses port
+  `3000` by default; override it with `--serve-port <PORT>`. A failed rebuild
+  leaves the last successful output available. Use a dedicated output directory:
+  watch mode replaces its contents on a successful build. Changing `output_dir`
+  requires restarting the preview.
 
 Example usage:
 
@@ -282,23 +286,49 @@ the correct title in the site's navbar.
 Those flags will **override** the relevant values in the ndg configuration,
 e.g., `ndg.toml` if provided. If you do not need a full configuration, you may
 simply use the flags above to generate a complete documentation site without
-ever needing to create your configuration. Do note, however, that some
-configuration options are ONLY available in `ndg.toml`, and will not be
-available to override from the CLI.
+ever needing to create your configuration. Some settings, such as
+`link_validation`, have no dedicated flag; use `--config KEY=VALUE` or set them
+in the configuration file.
 
 #### Checking documentation before a build
 
 Run `ndg diagnose` to check the current project's configuration, configured
 paths, Markdown frontmatter, and duplicate anchors without writing generated
 files or a Markdown cache. Use `ndg --config-file <FILE> diagnose --json` for
-machine-readable output. Diagnostics with severity `error` cause exit status
-1; warnings alone do not fail the command.
+machine-readable output. Diagnostics with severity `error` cause exit status 1;
+warnings alone do not fail the command.
 
 The JSON object contains a `diagnostics` array. Each entry has `severity`
 (`error` or `warning`), `message`, `path`, `code` (a machine-readable category),
 and `line` and `column` (one-based integers, or `null` if unavailable). For
 errors without a source file, `path` describes the source of the configuration
 instead, for example `<command line>`.
+
+#### Checking local links and assets
+
+One can set `link_validation` in `ndg.toml` to check references authored in
+Markdown or inline HTML. With this optio set, NDG checks local page URLs,
+fragments, and copied assets. It reports missing or ambiguous targets _and_
+invalid paths at the referring source location. To check links in CI without
+generating a site, us
+
+- `"off"` (default): Skip local link checks.
+- `"warn"`: Report link problems without failing the command on those findings.
+- `"error"`: Fail on link problems. An HTML build leaves existing output intact.
+
+> [!NOTE]
+> An include-only file is not a link target unless it has its own published
+> page. NDG does not fetch external URLs or check links added by site templates.
+
+```bash
+ndg --config link_validation=error diagnose --json
+```
+
+To check links as part of an HTML build, use:
+
+```bash
+ndg --config link_validation=error html
+```
 
 #### Configuration Files
 
@@ -350,14 +380,18 @@ Below is a comprehensive list of configuration options available in `ndg.toml`:
 **Feature Toggles:**
 
 - `search.enable` - Enable search functionality (default: `true`)
-- `search.max_heading_level` - Maximum heading level to index (default: `6`)
+- `search.max_heading_level` - Maximum heading level to index (default: `3`)
 - `highlight_code` - Enable syntax highlighting (default: `true`)
 - `generate_anchors` - Generate heading anchors (default: `true`)
 - `pretty_urls` - Use links like `guide/setup/` over `guide/setup.html`
   (default: `false`). Also drops `.html` for pages like options and search.
-  Each old `.html` path gets a small page that redirects to the new URL.
+  Moved pages get a redirect at their old `.html` path. NDG checks for output
+  path collisions before writing pages.
 - `watch` - Start watch mode when running `ndg html` with a `serve`-enabled
   build (default: `false`).
+- `link_validation` -
+  [Check local links and assets](#checking-local-links-and-assets) with `"off"`,
+  `"warn"`, or `"error"` (default: `"off"`).
 - `markdown.extensions` - Additional Comrak extensions to enable (default:
   `[]`).
 

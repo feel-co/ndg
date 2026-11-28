@@ -15,7 +15,9 @@ its noteworthy features are:
 - Included: Nixpkgs-flavored CommonMark rendering, fuzzy search, automatic
   tables of contents, heading anchors, per-page frontmatter, customizable
   templates, multi-threaded builds, extensible configuration, user-styling.
-- Optional local dev server (serve feature).
+- Optional local preview server with automatic rebuilds (`serve` feature).
+- [Authoring diagnostics](./ndg/README.md#checking-documentation-before-a-build)
+  and [local link checks](./ndg/README.md#checking-local-links-and-assets).
 - Packaging: Nix, with or without flakes.
 
 [issues]: https://github.com/feel-co/ndg/issues
@@ -267,6 +269,13 @@ $ cargo nt
 
 # Alternatively, you can run tests for a specific crate
 $ cargo nextest run -p <crate>
+```
+
+Do not use `--all-features`: Giallo and Syntastica cannot be compiled together.
+To test the non-default backend, run:
+
+```sh
+cargo nextest run -p ndg-commonmark --no-default-features --features ndg-flavored,syntastica
 ```
 
 New additions must have appropriate test cases.

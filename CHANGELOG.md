@@ -37,11 +37,21 @@ changes.
 
 ### Added
 
+- `ndg html --watch` rebuilds a local preview when inputs change and reloads the
+  browser after a successful build. A failed rebuild leaves the last successful
+  output available. Requires the `serve` build feature.
+- `ndg diagnose` checks configuration, configured paths, Markdown frontmatter,
+  and duplicate anchors without writing output. Use `--json` for CI or editors.
+- `link_validation` checks local links, anchors, and asset references in
+  Markdown and inline HTML. It defaults to `"off"`; `"warn"` reports problems
+  without blocking a build, and `"error"` stops publication when a check fails.
+
 - Add `smart` to `markdown.extensions`, to turn on the typographic punctuation
   of Comrak: `--`/`---` become en/em dashes, `...` an ellipsis.
 
-- The `pretty_urls` option (default `false`) uses URLs like `<name>/` over
-  `<name>.html`. Redirects links the `.html` URLs to the prettified ones
+- The `pretty_urls` option (default `false`) uses URLs like `<name>/` instead of
+  `<name>.html`, with redirects from the old paths. NDG checks for output path
+  collisions before writing pages
   ([#326](https://github.com/feel-co/ndg/pull/326)).
 - Document sidebars now support explicit sub-chapters through `parent` in
   `[[sidebar.matches]]`. Parents remain clickable, integer positions order
@@ -51,8 +61,8 @@ changes.
   ([#290](https://github.com/feel-co/ndg/issues/290)).
 
 - `sidebar.collapsible` folds the sub-chapters of the document sidebar. Each
-  page with children is a `<details>` element, and only the chain to the
-  current page is open.
+  page with children is a `<details>` element, and only the chain to the current
+  page is open.
 
 - A theme toggle in the page header. A click selects the light or the dark
   theme, and the page keeps the selection in `localStorage`. When the selected
@@ -86,6 +96,10 @@ changes.
   issues, but please do open issues if you notice anything.
 
 ### Fixed
+
+- Fragment links that already resolve on the current page stay on that page.
+  Cross-page anchor links no longer target Markdown files that are only included
+  in other pages and have no published page of their own.
 
 - The search index includes the body text of each page, which includes the text
   of included files and of code blocks. Before, the index held only the titles
@@ -699,6 +713,7 @@ documentation using the old hyphen-based format will need to be updated**.
   opengraph = { "og:title" = "..." }
   tags = { description = "..." }
   ```
+
 - **Deprecated** `generate_search` boolean in favor of `search.enable`
   - Old: `generate_search = true`
   - New: `search.enable = true` (or `search = { enable = true }`)
