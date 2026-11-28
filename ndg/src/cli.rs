@@ -169,6 +169,13 @@ pub enum Commands {
     open: bool,
   },
 
+  /// Check documentation sources without writing output.
+  Diagnose {
+    /// Print diagnostics as JSON.
+    #[arg(long)]
+    json: bool,
+  },
+
   /// Generate manpage from options.
   #[command(alias = "manpage")]
   Man {

@@ -39,6 +39,7 @@ ndg-html.workspace       = true
 ndg-manpage.workspace    = true
 ndg-pdf.workspace        = true
 ndg-utils.workspace      = true
+ndg-commonmark.workspace = true
 clap.workspace                = true
 clap-verbosity-flag.workspace = true
 comrak.workspace              = true
@@ -62,9 +63,8 @@ tempfile   = { workspace = true, optional = true }
 walkdir    = { workspace = true, optional = true }
 
 [dev-dependencies]
-criterion.workspace      = true
-ndg-commonmark.workspace = true
-tempfile.workspace       = true
+criterion.workspace = true
+tempfile.workspace  = true
 
 [[bench]]
 harness = false

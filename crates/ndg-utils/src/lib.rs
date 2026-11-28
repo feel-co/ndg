@@ -9,7 +9,9 @@ pub mod xref;
 // Re-export commonly used utilities
 pub use assets::copy_assets;
 pub use markdown::{
+  FrontmatterParseError,
   create_processor,
+  parse_page_frontmatter,
   process_markdown_files,
   process_markdown_files_with_cache,
 };

@@ -1,6 +1,7 @@
-Warning: Deprecated user-level config: git.sign-on-push is updated to revsets.git-sign-on-push = "~signed() & mine()"
 use std::{
+  env,
   fs,
+  mem,
   path::{Path, PathBuf},
 };
 
@@ -19,6 +20,7 @@ use crate::{
   postprocess,
   search,
   sidebar,
+  templates,
 };
 
 /// Default output directory for generated documentation.
@@ -155,6 +157,10 @@ pub struct Config {
   #[serde(skip)]
   pub included_output_files: FxHashMap<PathBuf, PathBuf>,
 
+  #[doc(hidden)]
+  #[serde(skip)]
+  pub path_origins: FxHashMap<String, PathBuf>,
+
   /// How to handle hard tabs in code blocks.
   #[config(key = "tab_style")]
   pub tab_style: String,
@@ -242,6 +248,7 @@ impl Default for Config {
       revision:              DEFAULT_REVISION.to_string(),
       included_files:        FxHashMap::default(),
       included_output_files: FxHashMap::default(),
+      path_origins:          FxHashMap::default(),
       tab_style:             DEFAULT_TAB_STYLE.to_string(),
       meta:                  None,
       sidebar:               None,
@@ -421,7 +428,6 @@ impl Config {
           });
         },
       };
-
       config
         .validate_from(format!("configuration file '{}'", path.display()))?;
       Ok(config)
@@ -446,14 +452,47 @@ impl Config {
     config_files: &[PathBuf],
     config_overrides: &[String],
   ) -> Result<Self, ConfigError> {
+    Self::load_inner(config_files, config_overrides, false)
+  }
+
+  /// Load configuration and record the source of each configured path.
+  ///
+  /// # Errors
+  ///
+  /// Returns the same errors as [`Self::load`].
+  ///
+  /// ```
+  /// let config = ndg_config::Config::load_with_path_origins(&[], &[])?;
+  /// let source = config.path_origin("input_dir");
+  /// # Ok::<(), ndg_config::ConfigError>(())
+  /// ```
+  pub fn load_with_path_origins(
+    config_files: &[PathBuf],
+    config_overrides: &[String],
+  ) -> Result<Self, ConfigError> {
+    Self::load_inner(config_files, config_overrides, true)
+  }
+
+  fn load_inner(
+    config_files: &[PathBuf],
+    config_overrides: &[String],
+    track_paths: bool,
+  ) -> Result<Self, ConfigError> {
+    let read = |path: &Path| -> Result<Self, ConfigError> {
+      let mut config = Self::from_file(path)?;
+      if track_paths {
+        config.record_path_origins(path);
+      }
+      Ok(config)
+    };
     let mut config = if !config_files.is_empty() {
       // Config file(s) explicitly specified via CLI
       // Load and merge them in order
-      let mut merged_config = Self::from_file(&config_files[0])?;
+      let mut merged_config = read(&config_files[0])?;
 
       // Merge additional config files if provided
       for config_path in &config_files[1..] {
-        let additional_config = Self::from_file(config_path)?;
+        let additional_config = read(config_path)?;
         merged_config.merge(additional_config);
       }
 
@@ -468,7 +507,7 @@ impl Config {
         "Using discovered config file: {}",
         discovered_config.display()
       );
-      Self::from_file(&discovered_config)?
+      read(&discovered_config)?
     } else {
       Self::default()
     };
@@ -476,6 +515,16 @@ impl Config {
     // Apply config overrides from --config KEY=VALUE flags
     if !config_overrides.is_empty() {
       config.apply_overrides(config_overrides)?;
+      if track_paths {
+        for key in config_overrides
+          .iter()
+          .filter_map(|value| value.split_once('=').map(|(key, _)| key.trim()))
+        {
+          if let Some(source) = config.path_origins.get_mut(key) {
+            *source = PathBuf::from("<command line>");
+          }
+        }
+      }
     }
 
     let origin = if config_overrides.is_empty() {
@@ -547,30 +596,49 @@ impl Config {
     Ok(())
   }
 
-  /// Merge another config into this one, with the other config's values taking
-  /// precedence.
-  ///
-  /// This method is used when loading multiple config files - each successive
-  /// config file is merged into the accumulated config, overriding values.
-  ///
-  /// # Merge Rules
-  ///
-  /// - [`Option<T>`] fields: Other's [`Some`] value replaces this config's
-  ///   value
-  /// - [`Vec<T>`] fields: Other's vec is appended to this config's vec
-  /// - Plain fields (String, bool, etc.): Other's value always replaces
-  /// - [`HashMap`] fields: Other's entries are merged in (can override
-  ///   individual keys)
-  ///
-  /// # Arguments
-  ///
-  /// * `other` - The config to merge in (takes precedence)
-  pub fn merge(&mut self, other: Self) {
-    // Use the generated merge method for most fields
-    self.merge_fields(other);
+  /// Return the source of a configured path, if source tracking is active.
+  #[must_use]
+  pub fn path_origin(&self, key: &str) -> Option<&Path> {
+    self.path_origins.get(key).map(PathBuf::as_path)
+  }
 
-    // XXX: excluded_files is runtime-only (#[serde(skip)]), so we don't merge
-    // it
+  fn record_path_origins(&mut self, source: &Path) {
+    let origins = self
+      .configured_paths()
+      .into_iter()
+      .map(|(key, ..)| (key, source.to_path_buf()))
+      .collect();
+    self.path_origins = origins;
+  }
+
+  pub fn merge(&mut self, other: Self) {
+    let mut other = other;
+    if other.meta.is_some() {
+      self
+        .path_origins
+        .retain(|key, _| !key.starts_with("meta.favicon."));
+    }
+    let mut origins = mem::take(&mut self.path_origins);
+    for (key, source) in mem::take(&mut other.path_origins) {
+      let mut shifted = None;
+      for (field, offset) in [
+        ("stylesheet_paths.", self.stylesheet_paths.len()),
+        ("script_paths.", self.script_paths.len()),
+        ("nixdoc_inputs.", self.nixdoc_inputs.len()),
+      ] {
+        if offset != 0
+          && let Some(index) = key
+            .strip_prefix(field)
+            .and_then(|index| index.parse::<usize>().ok())
+        {
+          shifted = Some(format!("{field}{}", offset + index));
+          break;
+        }
+      }
+      origins.insert(shifted.unwrap_or(key), source);
+    }
+    self.merge_fields(other);
+    self.path_origins = origins;
   }
 
   /// Get the template directory path, if available.
@@ -644,7 +712,7 @@ impl Config {
       ".config/ndg.json",
     ];
 
-    let current_dir = std::env::current_dir().ok()?;
+    let current_dir = env::current_dir().ok()?;
     for filename in &config_filenames {
       let config_path = current_dir.join(filename);
       if config_path.exists() {
@@ -652,7 +720,7 @@ impl Config {
       }
     }
 
-    if let Ok(xdg_config_home) = std::env::var("XDG_CONFIG_HOME") {
+    if let Ok(xdg_config_home) = env::var("XDG_CONFIG_HOME") {
       let xdg_config_dir = PathBuf::from(xdg_config_home).join("ndg");
       for filename in &["config.toml", "config.json"] {
         let config_path = xdg_config_dir.join(filename);
@@ -662,7 +730,7 @@ impl Config {
       }
     }
 
-    if let Ok(home) = std::env::var("HOME") {
+    if let Ok(home) = env::var("HOME") {
       let home_config_dir = PathBuf::from(home).join(".config").join("ndg");
       for filename in &["config.toml", "config.json"] {
         let config_path = home_config_dir.join(filename);
@@ -693,25 +761,47 @@ impl Config {
   /// # Ok::<(), ndg_config::ConfigError>(())
   /// ```
   pub fn validate_script_destinations(&self) -> Result<(), ConfigError> {
+    self
+      .script_destination_error()
+      .map_or(Ok(()), |(_, message)| Err(ConfigError::Config(message)))
+  }
+
+  /// Return the index and message of the first script destination error.
+  ///
+  /// ```
+  /// assert!(
+  ///   ndg_config::Config::default()
+  ///     .script_destination_error()
+  ///     .is_none()
+  /// );
+  /// ```
+  #[must_use]
+  pub fn script_destination_error(&self) -> Option<(usize, String)> {
     let mut destinations = FxHashMap::default();
-    for script_path in &self.script_paths {
-      let filename = script_path.file_name().ok_or_else(|| {
-        ConfigError::Config(format!(
-          "Invalid script_paths entry '{}': expected a path with a filename",
-          script_path.display()
-        ))
-      })?;
+    for (index, script_path) in self.script_paths.iter().enumerate() {
+      let Some(filename) = script_path.file_name() else {
+        return Some((
+          index,
+          format!(
+            "Invalid script_paths entry '{}': expected a path with a filename",
+            script_path.display()
+          ),
+        ));
+      };
       if let Some(previous) = destinations.insert(filename, script_path) {
-        return Err(ConfigError::Config(format!(
-          "script_paths entries '{}' and '{}' both copy to 'assets/{}'; \
-           script filenames must be unique",
-          previous.display(),
-          script_path.display(),
-          filename.to_string_lossy()
-        )));
+        return Some((
+          index,
+          format!(
+            "script_paths entries '{}' and '{}' both copy to 'assets/{}'; \
+             script filenames must be unique",
+            previous.display(),
+            script_path.display(),
+            filename.to_string_lossy()
+          ),
+        ));
       }
     }
-    Ok(())
+    None
   }
 
   /// Validate all paths specified in the configuration
@@ -721,165 +811,89 @@ impl Config {
   /// Returns an error if any configured path does not exist or is invalid.
   pub fn validate_paths(&self) -> Result<(), ConfigError> {
     self.validate_script_destinations()?;
-    let mut errors = Vec::new();
+    let errors: Vec<_> = self
+      .configured_path_errors()
+      .into_iter()
+      .filter(|(key, _)| key != "input_dir")
+      .map(|(_, message)| message)
+      .collect();
+    if errors.is_empty() {
+      Ok(())
+    } else {
+      Err(ConfigError::Config(format!(
+        "Configuration path validation errors:\n{}",
+        errors.join("\n")
+      )))
+    }
+  }
 
-    // Module options file should exist if specified
-    if let Some(ref module_options) = self.module_options {
-      if !module_options.exists() {
-        errors.push(format!(
-          "Module options file does not exist: {}",
-          module_options.display()
-        ));
-      } else if !module_options.is_file() {
-        errors.push(format!(
-          "Module options path is not a file: {}",
-          module_options.display()
-        ));
+  /// Return invalid paths as configuration keys and error messages.
+  ///
+  /// ```
+  /// let config = ndg_config::Config::default();
+  /// assert!(config.configured_path_errors().is_empty());
+  /// ```
+  #[must_use]
+  pub fn configured_path_errors(&self) -> Vec<(String, String)> {
+    self
+      .configured_paths()
+      .into_iter()
+      .filter_map(|(key, path, expected)| {
+        let problem = match (path.metadata(), expected) {
+          (Err(error), _) => error.to_string(),
+          (Ok(meta), Some("file")) if !meta.is_file() => {
+            "expected a file".to_owned()
+          },
+          (Ok(meta), Some("directory")) if !meta.is_dir() => {
+            "expected a directory".to_owned()
+          },
+          _ => return None,
+        };
+        let message =
+          format!("Invalid {key} path '{}': {problem}", path.display());
+        Some((key, message))
+      })
+      .collect()
+  }
+
+  fn configured_paths(&self) -> Vec<(String, &Path, Option<&'static str>)> {
+    let mut paths = Vec::new();
+    for (key, path, expected) in [
+      ("input_dir", &self.input_dir, Some("directory")),
+      ("module_options", &self.module_options, Some("file")),
+      ("template_path", &self.template_path, None),
+      ("template_dir", &self.template_dir, Some("directory")),
+      ("assets_dir", &self.assets_dir, Some("directory")),
+      ("manpage_urls_path", &self.manpage_urls_path, Some("file")),
+      (
+        "syntax_queries_path",
+        &self.syntax_queries_path,
+        Some("directory"),
+      ),
+    ] {
+      if let Some(path) = path {
+        paths.push((key.to_owned(), path.as_path(), expected));
       }
     }
-
-    // Template file should exist if specified
-    if let Some(ref template_path) = self.template_path
-      && !template_path.exists()
-    {
-      errors.push(format!(
-        "Template file does not exist: {}",
-        template_path.display()
-      ));
+    for (key, values, expected) in [
+      ("stylesheet_paths", &self.stylesheet_paths, Some("file")),
+      ("script_paths", &self.script_paths, Some("file")),
+      ("nixdoc_inputs", &self.nixdoc_inputs, None),
+    ] {
+      paths.extend(values.iter().enumerate().map(|(index, path)| {
+        (format!("{key}.{index}"), path.as_path(), expected)
+      }));
     }
-
-    // Template directory should exist if specified
-    if let Some(ref template_dir) = self.template_dir {
-      if !template_dir.exists() {
-        errors.push(format!(
-          "Template directory does not exist: {}",
-          template_dir.display()
-        ));
-      } else if !template_dir.is_dir() {
-        errors.push(format!(
-          "Template directory path is not a directory: {}",
-          template_dir.display()
-        ));
-      }
+    if let Some(meta) = &self.meta {
+      paths.extend(meta.favicon.iter().enumerate().map(|(index, entry)| {
+        (
+          format!("meta.favicon.{index}.href"),
+          entry.href.as_path(),
+          Some("file"),
+        )
+      }));
     }
-
-    // Stylesheet files should exist if specified
-    for (index, stylesheet_path) in self.stylesheet_paths.iter().enumerate() {
-      if !stylesheet_path.exists() {
-        errors.push(format!(
-          "Stylesheet file {} does not exist: {}",
-          index + 1,
-          stylesheet_path.display()
-        ));
-      } else if !stylesheet_path.is_file() {
-        errors.push(format!(
-          "Stylesheet path {} is not a file: {}",
-          index + 1,
-          stylesheet_path.display()
-        ));
-      }
-    }
-
-    // Favicon files should exist if specified
-    if let Some(ref meta) = self.meta {
-      for (index, entry) in meta.favicon.iter().enumerate() {
-        if !entry.href.exists() {
-          errors.push(format!(
-            "Favicon entry {} file does not exist: {}",
-            index + 1,
-            entry.href.display()
-          ));
-        } else if !entry.href.is_file() {
-          errors.push(format!(
-            "Favicon entry {} path is not a file: {}",
-            index + 1,
-            entry.href.display()
-          ));
-        }
-      }
-    }
-
-    // Assets directory should exist if specified
-    if let Some(ref assets_dir) = self.assets_dir {
-      if !assets_dir.exists() {
-        errors.push(format!(
-          "Assets directory does not exist: {}",
-          assets_dir.display()
-        ));
-      } else if !assets_dir.is_dir() {
-        errors.push(format!(
-          "Assets directory path is not a directory: {}",
-          assets_dir.display()
-        ));
-      }
-    }
-
-    // Manpage URLs file should exist if specified
-    if let Some(ref manpage_urls_path) = self.manpage_urls_path {
-      if !manpage_urls_path.exists() {
-        errors.push(format!(
-          "Manpage URLs file does not exist: {}",
-          manpage_urls_path.display()
-        ));
-      } else if !manpage_urls_path.is_file() {
-        errors.push(format!(
-          "Manpage URLs path is not a file: {}",
-          manpage_urls_path.display()
-        ));
-      }
-    }
-
-    if let Some(ref syntax_queries_path) = self.syntax_queries_path {
-      if !syntax_queries_path.exists() {
-        errors.push(format!(
-          "Syntax queries path does not exist: {}",
-          syntax_queries_path.display()
-        ));
-      } else if !syntax_queries_path.is_dir() {
-        errors.push(format!(
-          "Syntax queries path is not a directory: {}",
-          syntax_queries_path.display()
-        ));
-      }
-    }
-
-    // Script files should exist if specified
-    for (index, script_path) in self.script_paths.iter().enumerate() {
-      if !script_path.exists() {
-        errors.push(format!(
-          "Script file {} does not exist: {}",
-          index + 1,
-          script_path.display()
-        ));
-      } else if !script_path.is_file() {
-        errors.push(format!(
-          "Script path {} is not a file: {}",
-          index + 1,
-          script_path.display()
-        ));
-      }
-    }
-
-    // Nixdoc input paths should exist if specified
-    for (index, nixdoc_input) in self.nixdoc_inputs.iter().enumerate() {
-      if !nixdoc_input.exists() {
-        errors.push(format!(
-          "Nixdoc input {} does not exist: {}",
-          index + 1,
-          nixdoc_input.display()
-        ));
-      }
-    }
-
-    // Return error if we found any issues
-    if !errors.is_empty() {
-      let error_message = errors.join("\n");
-      return Err(ConfigError::Config(format!(
-        "Configuration path validation errors:\n{error_message}"
-      )));
-    }
-
-    Ok(())
+    paths
   }
 
   /// Generate a default configuration file with commented explanations
@@ -892,7 +906,7 @@ impl Config {
     format: &str,
     path: &Path,
   ) -> Result<(), ConfigError> {
-    let config_content = crate::templates::get_template(format)
+    let config_content = templates::get_template(format)
       .map_err(|e| ConfigError::Template(e.to_string()))?;
 
     fs::write(path, config_content).map_err(|e| {
@@ -1274,7 +1288,7 @@ mod tests {
     assert!(config.search.is_none());
 
     let other = Config {
-      search: Some(crate::search::SearchConfig {
+      search: Some(search::SearchConfig {
         enable: false,
         ..Default::default()
       }),

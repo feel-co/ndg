@@ -1,7 +1,9 @@
 use std::{
   fs,
   path::{Path, PathBuf},
+  process,
   sync::Mutex,
+  time::Duration,
 };
 
 use indicatif::{ParallelProgressIterator, ProgressBar, ProgressStyle};
@@ -14,12 +16,16 @@ use ndg_commonmark::{
   collect_markdown_files,
   deduplicate_anchor_ids,
   processor::types::TabStyle,
+  utils::{extract_markdown_title_and_id, load_manpage_urls},
   validate_rendered_anchor_ids,
 };
 use ndg_config::{Config, anchor::DuplicateAnchorPolicy};
 use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
+use toml::de::Error as TomlDeError;
+
+use crate::output::output_path;
 
 /// TOML frontmatter parsed from the `+++` delimited block at the start of a
 /// markdown document.
@@ -55,54 +61,77 @@ pub struct PageFrontmatter {
   pub extra: Option<toml::Table>,
 }
 
-/// Strips TOML frontmatter from the start of a markdown document.
-///
-/// Frontmatter must begin at the very first byte of the file, delimited by
-/// `+++` on its own line. The closing `+++` must also be on its own line.
-/// Returns the parsed [`PageFrontmatter`] (if present and valid) and the
-/// remaining markdown content with the frontmatter block removed.
-///
-/// Malformed TOML inside a valid `+++` block is logged as a warning and
-/// treated as absent; the full original content is returned unchanged.
-fn strip_frontmatter(content: &str) -> (Option<PageFrontmatter>, String) {
-  const DELIM: &str = "+++";
+/// Error from parsing a page frontmatter block.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FrontmatterParseError {
+  /// Error message from the TOML parser.
+  pub message: String,
+  /// One-based line in the source file.
+  pub line:    Option<usize>,
+  /// One-based column in the source file.
+  pub column:  Option<usize>,
+}
 
-  // Normalize CRLF to LF so that Windows-style line endings are handled.
-  let lf_content;
-  let content: &str = if content.contains("\r\n") {
-    lf_content = content.replace("\r\n", "\n");
-    &lf_content
+/// Read the frontmatter and return the remaining Markdown.
+///
+/// # Errors
+///
+/// Returns an error if the frontmatter is not valid TOML or has no end marker.
+///
+/// ```
+/// let (_, body) = ndg_utils::parse_page_frontmatter("# Introduction")?;
+/// assert_eq!(body, "# Introduction");
+/// # Ok::<(), ndg_utils::markdown::FrontmatterParseError>(())
+/// ```
+pub fn parse_page_frontmatter(
+  content: &str,
+) -> Result<(Option<PageFrontmatter>, String), FrontmatterParseError> {
+  let normalized;
+  let content = if content.contains("\r\n") {
+    normalized = content.replace("\r\n", "\n");
+    normalized.as_str()
   } else {
     content
   };
-
-  // The opening delimiter must be the very first thing in the file.
-  let Some(after_open) = content.strip_prefix(DELIM) else {
-    return (None, content.to_owned());
+  let Some(after_open) = content.strip_prefix("+++\n") else {
+    return Ok((None, content.to_owned()));
   };
-  // Must be immediately followed by a newline.
-  let Some(after_open) = after_open.strip_prefix('\n') else {
-    return (None, content.to_owned());
-  };
+  let (frontmatter, body) =
+    if after_open == "+++" || after_open.starts_with("+++\n") {
+      ("", &after_open[3..])
+    } else {
+      after_open.split_once("\n+++").ok_or_else(|| {
+        FrontmatterParseError {
+          message: "Frontmatter has no closing +++ marker".to_owned(),
+          line:    Some(1),
+          column:  Some(1),
+        }
+      })?
+    };
+  let parsed = toml::from_str(frontmatter).map_err(|error: TomlDeError| {
+    let location = error.span().and_then(|span| frontmatter.get(..span.start));
+    FrontmatterParseError {
+      line:    location.map(|prefix| prefix.split('\n').count() + 1),
+      column:  location.map(|prefix| {
+        prefix
+          .rsplit('\n')
+          .next()
+          .map_or(1, |line| line.chars().count() + 1)
+      }),
+      message: error.message().to_owned(),
+    }
+  })?;
+  Ok((
+    Some(parsed),
+    body.strip_prefix('\n').unwrap_or(body).to_owned(),
+  ))
+}
 
-  // Find the closing delimiter.
-  let needle = format!("\n{DELIM}");
-  let Some(end_idx) = after_open.find(needle.as_str()) else {
-    return (None, content.to_owned());
-  };
-
-  let toml_str = &after_open[..end_idx];
-  let after_close = &after_open[end_idx + needle.len()..];
-  // Strip the single newline that follows the closing delimiter, if present.
-  let remaining = after_close.strip_prefix('\n').unwrap_or(after_close);
-
-  match toml::from_str::<PageFrontmatter>(toml_str) {
-    Ok(fm) => (Some(fm), remaining.to_owned()),
-    Err(e) => {
-      warn!("Failed to parse frontmatter: {e}");
-      (None, content.to_owned())
-    },
-  }
+fn strip_frontmatter(content: &str) -> (Option<PageFrontmatter>, String) {
+  parse_page_frontmatter(content).unwrap_or_else(|error| {
+    warn!("Failed to parse frontmatter: {}", error.message);
+    (None, content.replace("\r\n", "\n"))
+  })
 }
 
 /// Output entry for processed markdown files
@@ -244,7 +273,7 @@ fn process_markdown_files_impl(
       .progress_chars("#>-");
     progress.set_style(style);
     progress.set_message("Processing markdown");
-    progress.enable_steady_tick(std::time::Duration::from_millis(100));
+    progress.enable_steady_tick(Duration::from_millis(100));
 
     let rendered: Result<Vec<_>> = files
       .par_iter()
@@ -308,13 +337,14 @@ fn process_markdown_files_impl(
           let inc_path = base_dir.join(&inc.path);
           if let Ok(inc_rel) = inc_path.strip_prefix(input_dir) {
             let custom_output = Path::new(custom_output);
-            crate::output::output_path(&config.output_dir, custom_output)
-              .with_context(|| {
+            output_path(&config.output_dir, custom_output).with_context(
+              || {
                 format!(
                   "Invalid html:into-file output path: {}",
                   custom_output.display()
                 )
-              })?;
+              },
+            )?;
             let normalized_output = custom_output.to_path_buf();
             pending_custom_outputs
               .entry(inc_rel.to_path_buf())
@@ -625,7 +655,7 @@ fn write_cache(
     return;
   }
   let path = cache_path(cache_dir, source);
-  let temp = path.with_extension(format!("{}.tmp", std::process::id()));
+  let temp = path.with_extension(format!("{}.tmp", process::id()));
   if fs::write(&temp, data).is_ok() {
     let _ = fs::rename(temp, path);
   }
@@ -667,13 +697,12 @@ pub fn create_processor(
     .tab_style(tab_style);
 
   if let Some(mappings_path) = &config.manpage_urls_path {
-    let mappings = ndg_commonmark::utils::load_manpage_urls(mappings_path)
-      .with_context(|| {
-        format!(
-          "Failed to load manpage URL mappings from {}",
-          mappings_path.display()
-        )
-      })?;
+    let mappings = load_manpage_urls(mappings_path).with_context(|| {
+      format!(
+        "Failed to load manpage URL mappings from {}",
+        mappings_path.display()
+      )
+    })?;
     builder = builder.manpage_urls(Some(mappings));
   }
 
@@ -712,7 +741,7 @@ pub fn extract_page_title(file_path: &Path, html_path: &Path) -> String {
 
   match fs::read_to_string(file_path) {
     Ok(content) => {
-      ndg_commonmark::utils::extract_markdown_title_and_id(&content)
+      extract_markdown_title_and_id(&content)
         .map_or(default_title, |(title, _)| title)
     },
     Err(e) => {
@@ -731,6 +760,7 @@ mod tests {
   #![allow(clippy::unwrap_used, reason = "Tests can unwrap")]
 
   use ndg_commonmark::{IncludedFile, MarkdownResult};
+  use ndg_config::sidebar::{SidebarConfig, SidebarTocConfig, TitleMatch};
   use tempfile::TempDir;
 
   use super::*;
@@ -954,14 +984,15 @@ mod tests {
   }
 
   fn config_with_toc_exclude(policy: DuplicateAnchorPolicy) -> Config {
-    use ndg_config::{anchor::AnchorConfig, sidebar::SidebarTocConfig};
-    let mut sidebar = ndg_config::sidebar::SidebarConfig::default();
-    sidebar.toc = SidebarTocConfig {
-      exclude: vec![ndg_config::sidebar::TitleMatch {
-        exact:          None,
-        regex:          Some("^(Inputs|Type|Examples)$".to_string()),
-        compiled_regex: None,
-      }],
+    use ndg_config::anchor::AnchorConfig;
+    let mut sidebar = SidebarConfig {
+      toc: SidebarTocConfig {
+        exclude: vec![TitleMatch {
+          regex: Some("^(Inputs|Type|Examples)$".to_string()),
+          ..Default::default()
+        }],
+      },
+      ..Default::default()
     };
     sidebar.validate().unwrap();
     Config {
@@ -1032,14 +1063,14 @@ mod tests {
         ..Config::default()
       };
       if exclude {
-        use ndg_config::sidebar::SidebarTocConfig;
-        let mut sidebar = ndg_config::sidebar::SidebarConfig::default();
-        sidebar.toc = SidebarTocConfig {
-          exclude: vec![ndg_config::sidebar::TitleMatch {
-            exact:          None,
-            regex:          Some("^(Inputs|Type|Examples)$".to_string()),
-            compiled_regex: None,
-          }],
+        let mut sidebar = SidebarConfig {
+          toc: SidebarTocConfig {
+            exclude: vec![TitleMatch {
+              regex: Some("^(Inputs|Type|Examples)$".to_string()),
+              ..Default::default()
+            }],
+          },
+          ..Default::default()
         };
         sidebar.validate().unwrap();
         config.sidebar = Some(sidebar);

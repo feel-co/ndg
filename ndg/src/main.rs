@@ -33,6 +33,7 @@ use rustc_hash::{FxHashMap, FxHashSet};
 
 mod cli;
 use cli::{Cli, Commands};
+mod diagnostics;
 use config::{
   Config,
   options::{FilterConfig, OptionsConfig},
@@ -153,6 +154,8 @@ fn run() -> Result<ExitCode> {
         )
         .map(|()| ExitCode::SUCCESS);
       },
+
+      Commands::Diagnose { json } => return diagnostics::run(&cli, *json),
 
       // HTML and "all outputs" modes are handled below.
       Commands::Html { .. } => {},
@@ -289,7 +292,8 @@ const fn output_mode(command: Option<&Commands>) -> OutputMode {
     Some(
       Commands::Html { .. }
       | Commands::Init { .. }
-      | Commands::Export { .. },
+      | Commands::Export { .. }
+      | Commands::Diagnose { .. },
     ) => OutputMode::Html,
     Some(Commands::Man { .. }) => OutputMode::Man,
     Some(Commands::Pdf { .. }) => OutputMode::Pdf,

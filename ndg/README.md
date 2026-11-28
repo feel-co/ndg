@@ -98,6 +98,7 @@ Commands:
   init      Initialize a new NDG configuration file
   export    Export default templates to a directory for customization
   html      Process documentation and generate HTML
+  diagnose  Check documentation sources without writing output
   man       Generate manpage from options
   pdf       Generate PDF from options
   help      Print this message or the help of the given subcommand(s)
@@ -284,6 +285,20 @@ simply use the flags above to generate a complete documentation site without
 ever needing to create your configuration. Do note, however, that some
 configuration options are ONLY available in `ndg.toml`, and will not be
 available to override from the CLI.
+
+#### Checking documentation before a build
+
+Run `ndg diagnose` to check the current project's configuration, configured
+paths, Markdown frontmatter, and duplicate anchors without writing generated
+files or a Markdown cache. Use `ndg --config-file <FILE> diagnose --json` for
+machine-readable output. Diagnostics with severity `error` cause exit status
+1; warnings alone do not fail the command.
+
+The JSON object contains a `diagnostics` array. Each entry has `severity`
+(`error` or `warning`), `message`, `path`, `code` (a machine-readable category),
+and `line` and `column` (one-based integers, or `null` if unavailable). For
+errors without a source file, `path` describes the source of the configuration
+instead, for example `<command line>`.
 
 #### Configuration Files
 
