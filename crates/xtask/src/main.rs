@@ -54,12 +54,10 @@ fn run() -> Result<()> {
       completions_only,
       manpage_only,
     } => {
-      if completions_only {
+      if !manpage_only {
         generate_completions(&output_dir)?;
-      } else if manpage_only {
-        generate_manpage(&output_dir)?;
-      } else {
-        generate_completions(&output_dir)?;
+      }
+      if !completions_only {
         generate_manpage(&output_dir)?;
       }
     },
