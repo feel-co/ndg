@@ -1,8 +1,9 @@
 //! Typed representation of the JSON emitted by `nixosOptionsDoc`.
 
-use std::cmp::Ordering;
+use std::{cmp::Ordering, fs, path::Path};
 
 use indexmap::IndexMap;
+use misstep::ResultExt;
 use serde::{Deserialize, Deserializer};
 use thiserror::Error;
 
@@ -256,6 +257,21 @@ pub fn parse_options_json(
   let document = serde_path_to_error::deserialize(&mut deserializer)
     .map_err(OptionsParseError::Schema)?;
   deserializer.end().map_err(OptionsParseError::Trailing)?;
+  Ok(document)
+}
+
+/// Read and validate a `nixosOptionsDoc` JSON file.
+///
+/// # Errors
+///
+/// Returns the file path and cause if a read or parse operation fails.
+pub fn read_options_json(path: &Path) -> misstep::Result<NixOptionsDocument> {
+  let json = fs::read_to_string(path).with_context(|| {
+    format!("Failed to read options file: {}", path.display())
+  })?;
+  let document = parse_options_json(&json).with_context(|| {
+    format!("Failed to validate options JSON at {}", path.display())
+  })?;
   Ok(document)
 }
 

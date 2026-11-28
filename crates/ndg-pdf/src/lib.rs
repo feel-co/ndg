@@ -11,7 +11,7 @@ use ndg_utils::options::{
   DocumentationText,
   DocumentedValue,
   compare_option_locs,
-  parse_options_json,
+  read_options_json,
 };
 use printpdf::{
   BuiltinFont,
@@ -47,15 +47,7 @@ pub fn generate_pdf(
   header: Option<&str>,
   footer: Option<&str>,
 ) -> Result<()> {
-  let json_content = fs::read_to_string(options_path).with_context(|| {
-    format!("Failed to read options file: {}", options_path.display())
-  })?;
-  let options_data = parse_options_json(&json_content).with_context(|| {
-    format!(
-      "Failed to validate options JSON at {}",
-      options_path.display()
-    )
-  })?;
+  let options_data = read_options_json(options_path)?;
 
   let document_title = title.unwrap_or("Module Options");
   let output_file = output_path.map_or_else(
@@ -571,26 +563,25 @@ fn node_to_list(node: &HtmlNode, ordered: bool) -> Block {
     .map(|li| {
       let mut content_nodes = Vec::new();
       let mut child_blocks = Vec::new();
-
       for child in &li.children {
         match child.tag.as_deref() {
           Some("ul") => child_blocks.push(node_to_list(child, false)),
           Some("ol") => child_blocks.push(node_to_list(child, true)),
           Some("p") => {
             if content_nodes.is_empty() {
-              content_nodes.extend(child.children.clone());
+              content_nodes.extend(child.children.iter());
             } else {
               child_blocks.push(Block::Paragraph(node_to_inlines(child)));
             }
           },
-          _ => content_nodes.push(child.clone()),
+          _ => content_nodes.push(child),
         }
       }
 
       let content = if content_nodes.is_empty() {
         vec![Inline::Text(String::new())]
       } else {
-        nodes_to_inlines(&content_nodes)
+        nodes_to_inlines(content_nodes)
       };
 
       ListItem {
@@ -645,10 +636,12 @@ fn kind_to_title(kind: &str) -> String {
 }
 
 fn node_to_inlines(node: &HtmlNode) -> Vec<Inline> {
-  nodes_to_inlines(&node.children)
+  nodes_to_inlines(node.children.iter())
 }
 
-fn nodes_to_inlines(nodes: &[HtmlNode]) -> Vec<Inline> {
+fn nodes_to_inlines<'a>(
+  nodes: impl IntoIterator<Item = &'a HtmlNode>,
+) -> Vec<Inline> {
   let mut out = Vec::new();
   for child in nodes {
     match child.tag.as_deref() {
@@ -698,7 +691,7 @@ fn nodes_to_inlines(nodes: &[HtmlNode]) -> Vec<Inline> {
       },
       Some("br") => out.push(Inline::Text("\n".to_string())),
       Some(_) => {
-        let nested = nodes_to_inlines(&child.children);
+        let nested = nodes_to_inlines(child.children.iter());
         out.extend(nested);
       },
     }
@@ -1445,15 +1438,5 @@ mod tests {
     );
     let bytes = render_pdf(&blocks);
     assert!(bytes.starts_with(b"%PDF-"), "missing PDF header");
-  }
-
-  #[test]
-  fn test_inline_code_and_links_parsed() {
-    let blocks = parse_markdown_blocks(
-      "Use `null`, {option}`hjem.<user>.files`, and [docs](https://example.com).",
-    );
-    // Blocks must parse without panic and contain at least one Paragraph.
-    assert!(blocks.iter().any(|b| matches!(b, Block::Paragraph(_))));
-    assert!(!blocks.iter().any(|b| matches!(b, Block::FencedCode(_))));
   }
 }

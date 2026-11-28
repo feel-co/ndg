@@ -2288,7 +2288,6 @@ dependencies = [
  "misstep",
  "ndg-commonmark",
  "ndg-utils",
- "rayon",
  "regex",
  "rustc-hash",
  "serde_json",

@@ -14,25 +14,21 @@ use ndg_commonmark::{
   utils::never_matching_regex,
 };
 use ndg_utils::options::{
+  DocumentationText,
   DocumentedValue,
-  NixOptionDocument,
   OptionLocation,
   compare_option_locs,
-  parse_options_json,
+  read_options_json,
 };
-use rayon::prelude::*;
 use regex::Regex;
 
-use crate::{
-  escape::{
-    ROFF_ESCAPES,
-    TROFF_ESCAPE,
-    TROFF_FORMATTING,
-    escape_leading_dot,
-    escape_non_macro_lines,
-    man_escape,
-  },
-  types::NixOption,
+use crate::escape::{
+  ROFF_ESCAPES,
+  TROFF_ESCAPE,
+  TROFF_FORMATTING,
+  escape_leading_dot,
+  escape_non_macro_lines,
+  man_escape,
 };
 
 // Shared processor instance for manpage generation
@@ -43,82 +39,30 @@ thread_local! {
   };
 }
 
-// HTML tags
-static HTML_TAGS: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"</?[a-zA-Z][^>]*>").unwrap_or_else(|e| {
-    error!("Failed to compile HTML_TAGS regex: {e}");
-    never_matching_regex().unwrap_or_else(|_| {
-      #[expect(
-        clippy::expect_used,
-        reason = "This pattern is guaranteed to be valid"
-      )]
-      Regex::new(r"[^\s\S]")
-        .expect("regex pattern [^\\s\\S] should always compile")
-    })
-  })
-});
-
-// Admonition patterns for pre-processed content
+static HTML_TAGS: LazyLock<Regex> =
+  LazyLock::new(|| renderer_regex("HTML_TAGS", r"</?[a-zA-Z][^>]*>"));
 static ADMONITION_START: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"\.ADMONITION_START\s+(\w+)(.*)").unwrap_or_else(|e| {
-    error!("Failed to compile ADMONITION_START regex: {e}");
-    never_matching_regex().unwrap_or_else(|_| {
-      #[expect(
-        clippy::expect_used,
-        reason = "This pattern is guaranteed to be valid"
-      )]
-      Regex::new(r"[^\s\S]")
-        .expect("regex pattern [^\\s\\S] should always compile")
-    })
-  })
+  renderer_regex("ADMONITION_START", r"\.ADMONITION_START\s+(\w+)(.*)")
 });
-// Don't use regex for simple string matching with ADMONITION_END
-
-// Markdown list items
-static LIST_ITEM: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"^\s*[-*+]\s+(.+)$").unwrap_or_else(|e| {
-    error!("Failed to compile LIST_ITEM regex: {e}");
-    never_matching_regex().unwrap_or_else(|_| {
-      #[expect(
-        clippy::expect_used,
-        reason = "This pattern is guaranteed to be valid"
-      )]
-      Regex::new(r"[^\s\S]")
-        .expect("regex pattern [^\\s\\S] should always compile")
-    })
-  })
-});
-
+static LIST_ITEM: LazyLock<Regex> =
+  LazyLock::new(|| renderer_regex("LIST_ITEM", r"^\s*[-*+]\s+(.+)$"));
 static NUMBERED_LIST_ITEM: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"^\s*(\d+)\.\s+(.+)$").unwrap_or_else(|e| {
-    error!("Failed to compile NUMBERED_LIST_ITEM regex: {e}");
+  renderer_regex("NUMBERED_LIST_ITEM", r"^\s*(\d+)\.\s+(.+)$")
+});
+static MARKDOWN_LINK: LazyLock<Regex> =
+  LazyLock::new(|| renderer_regex("MARKDOWN_LINK", r"\[([^\]]+)\]\(([^)]+)\)"));
+
+fn renderer_regex(name: &str, pattern: &str) -> Regex {
+  Regex::new(pattern).unwrap_or_else(|e| {
+    error!("Failed to compile {name} regex: {e}");
     never_matching_regex().unwrap_or_else(|_| {
-      #[expect(
-        clippy::expect_used,
-        reason = "This pattern is guaranteed to be valid"
-      )]
+      #[expect(clippy::expect_used, reason = "This pattern is always valid")]
       Regex::new(r"[^\s\S]")
         .expect("regex pattern [^\\s\\S] should always compile")
     })
   })
-});
+}
 
-// Markdown links
-static MARKDOWN_LINK: LazyLock<Regex> = LazyLock::new(|| {
-  Regex::new(r"\[([^\]]+)\]\(([^)]+)\)").unwrap_or_else(|e| {
-    error!("Failed to compile MARKDOWN_LINK regex: {e}");
-    never_matching_regex().unwrap_or_else(|_| {
-      #[expect(
-        clippy::expect_used,
-        reason = "This pattern is guaranteed to be valid"
-      )]
-      Regex::new(r"[^\s\S]")
-        .expect("regex pattern [^\\s\\S] should always compile")
-    })
-  })
-});
-
-/// Generate a manpage from options JSON
 /// Generate a manpage from options JSON
 ///
 /// # Errors
@@ -132,33 +76,10 @@ pub fn generate_manpage(
   footer: Option<&str>,
   section: u8,
 ) -> Result<()> {
-  // Read options JSON
-  let json_content = fs::read_to_string(options_path).with_context(|| {
-    format!("Failed to read options file: {}", options_path.display())
-  })?;
-
-  let options_data = parse_options_json(&json_content).with_context(|| {
-    format!(
-      "Failed to validate options JSON at {}",
-      options_path.display()
-    )
-  })?;
-
-  // Extract options
-  let mut options = Vec::new();
-
-  // Process options in parallel for large option sets
-  let options_vec: Vec<_> = options_data.into_iter().collect();
-  options.extend(
-    options_vec
-      .par_iter()
-      .map(|(key, option)| parse_option(key, option))
-      .collect::<Vec<_>>(),
-  );
-
-  options.sort_by(|left, right| {
+  let mut options = read_options_json(options_path)?;
+  options.sort_by(|left_name, left, right_name, right| {
     compare_option_locs(&left.loc, &right.loc)
-      .then_with(|| left.name.cmp(&right.name))
+      .then_with(|| left_name.cmp(right_name))
   });
 
   // Generate the manpage
@@ -206,19 +127,22 @@ pub fn generate_manpage(
   // Write options section
   writeln!(file, ".SH OPTIONS")?;
 
-  for option in options {
-    // Skip internal options
-    if option.internal {
+  for (name, option) in options {
+    if option.is_hidden() {
       continue;
     }
 
     // Option name with bold formatting
     writeln!(file, ".PP")?;
-    writeln!(file, "\\fB{}\\fR", man_escape(&option.name))?;
+    writeln!(file, "\\fB{}\\fR", man_escape(&name))?;
     writeln!(file, ".RS 4")?;
 
     // Description
-    writeln!(file, "{}", process_description(&option.description))?;
+    let description = option
+      .description
+      .as_ref()
+      .map_or("", DocumentationText::text);
+    writeln!(file, "{}", process_description(description))?;
 
     // Type
     writeln!(file, ".sp")?;
@@ -237,11 +161,18 @@ pub fn generate_manpage(
     }
 
     // Declaration source if available
-    if let Some(declared_in) = &option.declared_in {
+    let (declared_in, url) = match option.declarations.first() {
+      Some(OptionLocation::Path(path)) => (Some(path.as_str()), None),
+      Some(OptionLocation::Link { name, url }) => {
+        (name.as_deref(), url.as_deref())
+      },
+      None => (None, None),
+    };
+    if let Some(declared_in) = declared_in {
       writeln!(file, ".sp")?;
       writeln!(file, "\\fIDeclared by:\\fP")?;
       writeln!(file, ".RS 4")?;
-      if let Some(url) = &option.declared_in_url {
+      if let Some(url) = url.or(option.declaration_url.as_deref()) {
         writeln!(
           file,
           "\\fB<{}>\\fP (\\fI{}\\fP)",
@@ -271,12 +202,6 @@ pub fn generate_manpage(
   }
 
   // Add SEE ALSO section
-  // Extract base name without extension to use in see also
-  let _file_base_name = options_path
-    .file_stem()
-    .and_then(|s| s.to_str())
-    .unwrap_or("configuration");
-
   writeln!(file, ".SH SEE ALSO")?;
 
   info!("Generated manpage: {}", output_file.display());
@@ -325,46 +250,6 @@ fn write_documented_value(
 
 fn process_literal_expression(text: &str) -> String {
   escape_leading_dots(&man_escape(text))
-}
-
-/// Parse a single option from JSON data
-fn parse_option(key: &str, option_data: &NixOptionDocument) -> NixOption {
-  let mut option = NixOption {
-    name:             key.to_string(),
-    type_name:        option_data.type_name.clone(),
-    description:      option_data
-      .description
-      .as_ref()
-      .map_or_else(String::new, |text| text.text().to_string()),
-    default:          option_data.default.clone(),
-    example:          option_data.example.clone(),
-    loc:              option_data.loc.clone(),
-    declared_in:      None,
-    declared_in_url:  option_data.declaration_url.clone(),
-    defined_in:       Vec::new(),
-    related_packages: option_data.related_packages.clone(),
-    internal:         option_data.is_hidden(),
-    read_only:        option_data.read_only,
-  };
-
-  if let Some(location) = option_data.declarations.first() {
-    let (display, url) = option_location(location);
-    option.declared_in = display;
-    if url.is_some() {
-      option.declared_in_url = url;
-    }
-  }
-
-  option
-}
-
-fn option_location(
-  location: &OptionLocation,
-) -> (Option<String>, Option<String>) {
-  match location {
-    OptionLocation::Path(path) => (Some(path.clone()), None),
-    OptionLocation::Link { name, url } => (name.clone(), url.clone()),
-  }
 }
 
 /// Process description text for troff format
@@ -600,11 +485,9 @@ fn process_repl_prompts(text: &str) -> String {
 /// Process admonition blocks (:::)
 fn process_admonitions(text: &str) -> String {
   let mut result = String::new();
-  let mut _in_admonition = false;
 
   for line in text.lines() {
     if let Some(caps) = ADMONITION_START.captures(line) {
-      _in_admonition = true;
       let adm_type = &caps[1];
       let title = match adm_type.to_lowercase().as_str() {
         "note" => "Note",
@@ -628,10 +511,8 @@ fn process_admonitions(text: &str) -> String {
       }
       result.push('\n');
     } else if line.contains(".ADMONITION_END") {
-      _in_admonition = false;
       result.push_str(".RE\n");
     } else {
-      // Handle both in_admonition and normal lines the same way
       result.push_str(line);
       result.push('\n');
     }

@@ -23,7 +23,6 @@ ndg-utils.workspace      = true
 jiff.workspace       = true
 log.workspace        = true
 misstep.workspace    = true
-rayon.workspace      = true
 regex.workspace      = true
 rustc-hash.workspace = true
 
