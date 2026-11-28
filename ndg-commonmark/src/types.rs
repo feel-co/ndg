@@ -1,4 +1,10 @@
 //! Types for ndg-commonmark public API and internal use.
+use std::{
+  collections::VecDeque,
+  error::Error,
+  fmt::{Display, Formatter, Result as FmtResult},
+};
+
 use serde::{Deserialize, Serialize};
 
 /// Represents a header in a Markdown document.
@@ -36,8 +42,8 @@ pub struct DuplicateAnchor {
   pub second_level: u8,
 }
 
-impl std::fmt::Display for DuplicateAnchor {
-  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for DuplicateAnchor {
+  fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
     write!(
       f,
       "Duplicate anchor ID '{}' found: '{}' (h{}) and '{}' (h{})",
@@ -57,8 +63,8 @@ pub struct DuplicateAnchorError {
   pub duplicates: Vec<DuplicateAnchor>,
 }
 
-impl std::fmt::Display for DuplicateAnchorError {
-  fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+impl Display for DuplicateAnchorError {
+  fn fmt(&self, f: &mut Formatter<'_>) -> FmtResult {
     writeln!(f, "Found {} duplicate anchor ID(s):", self.duplicates.len())?;
     for dup in &self.duplicates {
       writeln!(f, "  {dup}")?;
@@ -67,7 +73,7 @@ impl std::fmt::Display for DuplicateAnchorError {
   }
 }
 
-impl std::error::Error for DuplicateAnchorError {}
+impl Error for DuplicateAnchorError {}
 
 /// Make all rendered anchor IDs unique with deterministic `-1`, `-2`, etc.
 /// suffixes, updating matching heading metadata for navigation and search.
@@ -81,8 +87,6 @@ pub fn deduplicate_anchor_ids(
   headers: &mut [Header],
   html: &mut String,
 ) -> Vec<(String, String)> {
-  use std::collections::VecDeque;
-
   use rustc_hash::{FxHashMap, FxHashSet};
 
   let mut reserved = FxHashSet::default();

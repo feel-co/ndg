@@ -23,7 +23,7 @@ pub mod error;
 mod extractor;
 mod types;
 
-use std::path::Path;
+use std::{fs, path::Path};
 
 pub use error::NixdocError;
 pub use types::{
@@ -46,7 +46,7 @@ pub fn extract_from_file(
   path: impl AsRef<Path>,
 ) -> Result<Vec<NixDocEntry>, NixdocError> {
   let path = path.as_ref();
-  let src = std::fs::read_to_string(path).map_err(|source| {
+  let src = fs::read_to_string(path).map_err(|source| {
     NixdocError::ReadFile {
       path: path.to_path_buf(),
       source,

@@ -1,6 +1,6 @@
 //! Core types and traits for syntax highlighting.
 
-use std::sync::Arc;
+use std::{path::Path, sync::Arc};
 
 use rustc_hash::FxHashMap;
 
@@ -64,7 +64,7 @@ pub trait SyntaxHighlighter: Send + Sync {
 
   /// Detect language from a filename
   fn language_from_filename(&self, filename: &str) -> Option<String> {
-    std::path::Path::new(filename)
+    Path::new(filename)
       .extension()
       .and_then(|ext| ext.to_str())
       .and_then(|ext| self.language_from_extension(ext))

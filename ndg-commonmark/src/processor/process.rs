@@ -2,6 +2,7 @@
 use std::{
   fs,
   io::Error,
+  panic::{AssertUnwindSafe, catch_unwind},
   path::{Path, PathBuf},
 };
 
@@ -28,9 +29,7 @@ pub fn process_with_recovery(
   processor: &MarkdownProcessor,
   content: &str,
 ) -> MarkdownResult {
-  match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-    processor.render(content)
-  })) {
+  match catch_unwind(AssertUnwindSafe(|| processor.render(content))) {
     Ok(result) => result,
     Err(panic_err) => {
       error!("Panic during markdown processing: {panic_err:?}");
@@ -72,9 +71,7 @@ where
   }
 
   // Catch any potential panics caused by malformed input or processing errors
-  let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-    processor_fn(content)
-  }));
+  let result = catch_unwind(AssertUnwindSafe(|| processor_fn(content)));
 
   match result {
     Ok(processed_text) => processed_text,
@@ -290,7 +287,7 @@ pub fn process_markdown_file_with_basedir(
 
 #[cfg(test)]
 mod tests {
-  use std::path::Path;
+  use std::{io::ErrorKind, path::Path};
 
   use super::*;
 
@@ -340,22 +337,17 @@ mod tests {
     });
     let paths = vec![Path::new("test1.md"), Path::new("test2.md")];
 
-    let read_fn = |path: &Path| -> Result<String, std::io::Error> {
+    let read_fn = |path: &Path| -> Result<String, Error> {
       match path.file_name().and_then(|n| n.to_str()) {
         Some("test1.md") => Ok("# Test 1".to_string()),
         Some("test2.md") => Ok("# Test 2".to_string()),
-        _ => {
-          Err(std::io::Error::new(
-            std::io::ErrorKind::NotFound,
-            "File not found",
-          ))
-        },
+        _ => Err(Error::new(ErrorKind::NotFound, "File not found")),
       }
     };
 
     let results = process_batch(
       &processor,
-      paths.into_iter().map(std::path::Path::to_path_buf),
+      paths.into_iter().map(Path::to_path_buf),
       read_fn,
     );
     assert_eq!(results.len(), 2);

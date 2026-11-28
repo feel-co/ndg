@@ -1,3 +1,9 @@
+use std::string::ToString;
+
+use lightningcss::{
+  stylesheet::{ParserFlags, ParserOptions, PrinterOptions, StyleSheet},
+  targets::Targets,
+};
 use misstep::{Result, report};
 use ndg_config::postprocess::PostprocessConfig;
 use oxc_allocator::Allocator;
@@ -68,24 +74,23 @@ pub fn process_css(
 
   let css_opts = config.css_options();
 
-  let parser_opts = lightningcss::stylesheet::ParserOptions {
+  let parser_opts = ParserOptions {
     filename:       String::new(),
     css_modules:    None,
     source_index:   0,
     error_recovery: false,
     warnings:       None,
-    flags:          lightningcss::stylesheet::ParserFlags::empty(),
+    flags:          ParserFlags::empty(),
   };
 
-  let stylesheet =
-    lightningcss::stylesheet::StyleSheet::parse(content, parser_opts)
-      .map_err(|e| report!("Failed to parse CSS: {e}"))?;
+  let stylesheet = StyleSheet::parse(content, parser_opts)
+    .map_err(|e| report!("Failed to parse CSS: {e}"))?;
 
-  let printer_opts = lightningcss::stylesheet::PrinterOptions {
+  let printer_opts = PrinterOptions {
     minify:               css_opts.minify,
     source_map:           None,
     project_root:         css_opts.project_root.as_deref(),
-    targets:              lightningcss::targets::Targets::default(),
+    targets:              Targets::default(),
     analyze_dependencies: None,
     pseudo_classes:       None,
   };
@@ -130,7 +135,7 @@ pub fn process_js(content: &str, config: &PostprocessConfig) -> Result<String> {
       ret
         .diagnostics
         .iter()
-        .map(std::string::ToString::to_string)
+        .map(ToString::to_string)
         .collect::<Vec<_>>()
         .join(", ")
     ));
@@ -166,6 +171,12 @@ pub fn process_js(content: &str, config: &PostprocessConfig) -> Result<String> {
 #[cfg(test)]
 mod tests {
   #![allow(clippy::unwrap_used, reason = "Tests can unwrap")]
+
+  use ndg_config::postprocess::{
+    CssMinifyOptions,
+    HtmlMinifyOptions,
+    JsMinifyOptions,
+  };
 
   use super::*;
 
@@ -208,7 +219,7 @@ mod tests {
   fn test_html_remove_comments_option() {
     let config = PostprocessConfig {
       minify_html: true,
-      html: Some(ndg_config::postprocess::HtmlMinifyOptions {
+      html: Some(HtmlMinifyOptions {
         remove_comments: false,
       }),
       ..Default::default()
@@ -262,7 +273,7 @@ body {
     let css = "body {\n  color: red;\n}";
     let config_minify = PostprocessConfig {
       minify_css: true,
-      css: Some(ndg_config::postprocess::CssMinifyOptions {
+      css: Some(CssMinifyOptions {
         minify:       true,
         project_root: None,
       }),
@@ -275,7 +286,7 @@ body {
 
     let config_no_minify = PostprocessConfig {
       minify_css: true,
-      css: Some(ndg_config::postprocess::CssMinifyOptions {
+      css: Some(CssMinifyOptions {
         minify:       false,
         project_root: None,
       }),
@@ -343,7 +354,7 @@ window.addEventListener('load', function() {
     let js = "const unused = 1; const x = 5 + 10; console.log(x);";
     let config_compress = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: true,
         mangle:   false,
       }),
@@ -356,7 +367,7 @@ window.addEventListener('load', function() {
 
     let config_no_compress = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),
@@ -373,7 +384,7 @@ window.addEventListener('load', function() {
     let js = "function test() { const localVar = 1; return localVar + 1; }";
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   true,
       }),
@@ -422,7 +433,7 @@ window.addEventListener('load', function() {
   fn test_js_commonjs_syntax() {
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),
@@ -446,7 +457,7 @@ module.exports = { processFile };
   fn test_js_es_module_syntax() {
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),
@@ -470,7 +481,7 @@ export default { processFile };
   fn test_js_browser_apis() {
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),
@@ -491,7 +502,7 @@ document.addEventListener('click', function(e) {
   fn test_js_modern_syntax() {
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),
@@ -514,7 +525,7 @@ async function getData() {
   fn test_js_template_literals() {
     let config = PostprocessConfig {
       minify_js: true,
-      js: Some(ndg_config::postprocess::JsMinifyOptions {
+      js: Some(JsMinifyOptions {
         compress: false,
         mangle:   false,
       }),

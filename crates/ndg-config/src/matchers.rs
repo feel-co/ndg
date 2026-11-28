@@ -1,3 +1,5 @@
+use std::{fmt, marker::PhantomData};
+
 use ndg_macros::ConfigTemplate;
 use regex::Regex;
 use serde::{
@@ -22,16 +24,13 @@ where
 {
   struct GenericMatchVisitor<T> {
     field_name: &'static str,
-    _phantom:   std::marker::PhantomData<T>,
+    _phantom:   PhantomData<T>,
   }
 
   impl<'de, T: MatchField> Visitor<'de> for GenericMatchVisitor<T> {
     type Value = T;
 
-    fn expecting(
-      &self,
-      formatter: &mut std::fmt::Formatter,
-    ) -> std::fmt::Result {
+    fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
       write!(
         formatter,
         "a string or a map with 'exact' and/or 'regex' fields for {}",
@@ -79,7 +78,7 @@ where
 
   deserializer.deserialize_any(GenericMatchVisitor {
     field_name,
-    _phantom: std::marker::PhantomData,
+    _phantom: PhantomData,
   })
 }
 

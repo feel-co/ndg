@@ -1,4 +1,4 @@
-use std::borrow::Borrow;
+use std::{borrow::Borrow, cmp::Ordering};
 
 use indexmap::IndexMap;
 use ndg_config::Config;
@@ -92,8 +92,8 @@ pub(crate) fn build_routed_option_pages<R: Borrow<OptionRoute>>(
   pages.sort_by(|a, b| {
     match (a.position, b.position) {
       (Some(a_pos), Some(b_pos)) => a_pos.cmp(&b_pos),
-      (Some(_), None) => std::cmp::Ordering::Less,
-      (None, Some(_)) => std::cmp::Ordering::Greater,
+      (Some(_), None) => Ordering::Less,
+      (None, Some(_)) => Ordering::Greater,
       (None, None) => a.prefix.cmp(&b.prefix),
     }
   });

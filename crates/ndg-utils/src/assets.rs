@@ -1,4 +1,10 @@
-use std::{borrow::Cow, ffi::OsStr, fs, path::Path};
+use std::{
+  borrow::Cow,
+  ffi::OsStr,
+  fs,
+  path::Path,
+  result::Result as StdResult,
+};
 
 use log::debug;
 use misstep::{Result, ResultExt, report};
@@ -250,7 +256,7 @@ fn visit_custom_assets(
           .to_str()
           .is_none_or(|name| !name.starts_with('.'))
     })
-    .filter_map(std::result::Result::ok)
+    .filter_map(StdResult::ok)
   {
     let path = entry.path();
 

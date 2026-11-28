@@ -1,6 +1,7 @@
 use std::{io, path::PathBuf};
 
 use thiserror::Error;
+use toml::de::Error as TomlError;
 
 /// Error type for ndg-config operations
 #[derive(Debug, Error)]
@@ -45,7 +46,7 @@ pub enum ConfigError {
 
     /// TOML parse error, including source span information.
     #[source]
-    source: toml::de::Error,
+    source: TomlError,
   },
 
   #[error("Invalid configuration from {origin}: {message}")]
@@ -89,5 +90,5 @@ pub enum ConfigError {
   Serde(#[from] serde_json::Error),
 
   #[error("TOML error: {0}")]
-  Toml(#[from] toml::de::Error),
+  Toml(#[from] TomlError),
 }

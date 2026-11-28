@@ -36,7 +36,7 @@ pub fn test_input_config(input_dir: &Path, output_dir: &Path) -> Config {
 /// testing
 pub fn files_to_processed_docs(
   files: &[PathBuf],
-  input_dir: &std::path::Path,
+  input_dir: &Path,
   processor: &MarkdownProcessor,
 ) -> Vec<ProcessedDocument> {
   files

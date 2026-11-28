@@ -1,4 +1,3 @@
-Warning: Deprecated user-level config: git.sign-on-push is updated to revsets.git-sign-on-push = "~signed() & mine()"
 #[expect(
   clippy::disallowed_types,
   reason = "Borrow caller-owned sets without constraining their hasher"
@@ -11,7 +10,7 @@ use std::{
   fs,
   hash::BuildHasher,
   path::{Path, PathBuf},
-  sync::{Arc, LazyLock, RwLock},
+  sync::{Arc, LazyLock, PoisonError, RwLock},
 };
 
 use html_escape::{encode_double_quoted_attribute, encode_text};
@@ -30,12 +29,20 @@ use ndg_utils::{
     page_href,
     rewrite_pretty_content_urls,
   },
-  markdown::{PageFrontmatter, create_processor},
+  markdown::{
+    PageFrontmatter,
+    ProcessedMarkdown,
+    create_processor,
+    extract_page_title,
+  },
   options::DocumentedValue,
+  output_path,
 };
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use tera::Tera;
+
+use crate::option_toc;
 
 const DEFAULT_TEMPLATE: &str = templates::DEFAULT_TEMPLATE;
 const OPTIONS_TEMPLATE: &str = templates::OPTIONS_TEMPLATE;
@@ -166,11 +173,11 @@ static TERA_CACHE: LazyLock<RwLock<FxHashMap<String, Tera>>> =
 pub fn clear_template_caches() {
   TEMPLATE_CONTENT_CACHE
     .write()
-    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .unwrap_or_else(PoisonError::into_inner)
     .clear();
   TERA_CACHE
     .write()
-    .unwrap_or_else(std::sync::PoisonError::into_inner)
+    .unwrap_or_else(PoisonError::into_inner)
     .clear();
 }
 
@@ -714,9 +721,7 @@ pub(crate) fn render_options_toc_with_order(
       .map_or_else(|| "default".to_string(), |p| p.display().to_string())
   );
   {
-    let mut cache = TERA_CACHE
-      .write()
-      .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let mut cache = TERA_CACHE.write().unwrap_or_else(PoisonError::into_inner);
     cache.insert(cache_key, tera.clone());
   }
 
@@ -858,15 +863,12 @@ fn generate_options_toc(
 ) -> Result<String> {
   let sidebar_options =
     config.sidebar.as_ref().and_then(|s| s.options.as_ref());
-  let model = crate::option_toc::OptionsTocModel::new(
-    options,
-    sidebar_options,
-    input_order,
-  );
+  let model =
+    option_toc::OptionsTocModel::new(options, sidebar_options, input_order);
   if sidebar_options.is_some_and(|options| options.nested) {
-    Ok(crate::option_toc::generate_nested_toc(&model))
+    Ok(option_toc::generate_nested_toc(&model))
   } else {
-    crate::option_toc::generate_flat_options_toc(&model, tera)
+    option_toc::generate_flat_options_toc(&model, tera)
   }
 }
 
@@ -912,12 +914,8 @@ pub fn render_search(
   };
 
   // Generate asset and navigation paths
-  let asset_paths =
-    ndg_utils::html::generate_asset_paths(root_path, config.pretty_urls);
-  let root_prefix = ndg_utils::html::calculate_root_relative_path(
-    root_path,
-    config.pretty_urls,
-  );
+  let asset_paths = generate_asset_paths(root_path, config.pretty_urls);
+  let root_prefix = calculate_root_relative_path(root_path, config.pretty_urls);
 
   // Render navbar and footer using helper
   let (navbar_html, footer_html) =
@@ -1398,8 +1396,7 @@ fn generate_doc_nav(
         || Cow::Owned(source.with_extension("html")),
         |output| Cow::Borrowed(output.as_path()),
       );
-      let page_title =
-        ndg_utils::markdown::extract_page_title(path, &html_path);
+      let page_title = extract_page_title(path, &html_path);
       let matched_rule = sidebar
         .and_then(|s| s.find_match(&source.to_string_lossy(), &page_title));
       let title = matched_rule
@@ -1611,10 +1608,8 @@ fn generate_custom_scripts(
 ) -> Result<String> {
   config.validate_script_destinations()?;
   let mut custom_scripts = String::new();
-  let root_prefix = ndg_utils::html::calculate_root_relative_path(
-    current_file_rel_path,
-    config.pretty_urls,
-  );
+  let root_prefix =
+    calculate_root_relative_path(current_file_rel_path, config.pretty_urls);
 
   // Add any user scripts from script_paths. This is additive, not replacing. To
   // replace default content, the user should specify `--template-dir` or
@@ -1971,17 +1966,17 @@ fn build_opengraph_html(config: &Config, root_prefix: &str) -> String {
             && !v.starts_with("https://")
           {
             // Local file path: copy to assets/ and use relative path
-            let image_path = std::path::Path::new(v.as_str());
+            let image_path = Path::new(v.as_str());
             let assets_dir = config.output_dir.join("assets");
             let file_name = image_path
               .file_name()
               .and_then(|f| f.to_str())
               .unwrap_or(v.as_str());
             let dest_path = assets_dir.join(file_name);
-            if let Err(e) = std::fs::create_dir_all(&assets_dir) {
+            if let Err(e) = fs::create_dir_all(&assets_dir) {
               log::error!("Failed to create assets dir for og:image: {e}");
             }
-            if let Err(e) = std::fs::copy(image_path, &dest_path) {
+            if let Err(e) = fs::copy(image_path, &dest_path) {
               log::error!(
                 "Failed to copy og:image from {} to {}: {e}",
                 v,
@@ -2027,16 +2022,14 @@ fn build_opengraph_html(config: &Config, root_prefix: &str) -> String {
 )]
 pub fn render_and_write(
   config: &Config,
-  item: &ndg_utils::markdown::ProcessedMarkdown,
+  item: &ProcessedMarkdown,
   pretty_pages: &HashSet<PathBuf, impl BuildHasher>,
 ) -> Result<()> {
   use ndg_utils::postprocess;
 
-  let rel_path = std::path::Path::new(&item.output_path);
-  let output_path = ndg_utils::output_path(
-    &config.output_dir,
-    &page_file(rel_path, config.pretty_urls),
-  )?;
+  let rel_path = Path::new(&item.output_path);
+  let output_path =
+    output_path(&config.output_dir, &page_file(rel_path, config.pretty_urls))?;
 
   let html = render_page(
     config,

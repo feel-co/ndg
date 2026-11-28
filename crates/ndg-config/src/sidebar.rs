@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 use ndg_macros::{ConfigTemplate, Configurable};
 use regex::Regex;
 use serde::{Deserialize, Deserializer, Serialize};
@@ -162,7 +164,7 @@ pub enum SidebarOrdering {
   Custom,
 }
 
-impl std::str::FromStr for SidebarOrdering {
+impl FromStr for SidebarOrdering {
   type Err = String;
 
   fn from_str(s: &str) -> Result<Self, Self::Err> {

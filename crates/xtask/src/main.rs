@@ -9,6 +9,7 @@ use clap::{CommandFactory, Parser, Subcommand};
 use clap_complete::{generate_to, shells};
 use clap_mangen::Man;
 use misstep::{Result, ResultExt};
+use ndg::cli::Cli;
 
 #[derive(Parser)]
 #[command(author, version, about)]
@@ -22,7 +23,12 @@ enum Commands {
   /// Build distribution artifacts for the ndg CLI
   Dist {
     /// Output directory for generated files.
-    #[arg(short, long, default_value = "dist", value_parser = clap::value_parser!(std::path::PathBuf))]
+    #[arg(
+      short,
+      long,
+      default_value = "dist",
+      value_parser = clap::value_parser!(PathBuf)
+    )]
     output_dir: PathBuf,
 
     /// Only generate shell completions.
@@ -70,7 +76,7 @@ fn run() -> Result<()> {
 fn generate_completions(output_dir: &Path) -> Result<()> {
   let completions_dir = output_dir.join("completions");
   fs::create_dir_all(&completions_dir)?;
-  let mut cmd = ndg::cli::Cli::command();
+  let mut cmd = Cli::command();
   generate_to(shells::Bash, &mut cmd, "ndg", &completions_dir)?;
   generate_to(shells::Zsh, &mut cmd, "ndg", &completions_dir)?;
   generate_to(shells::Fish, &mut cmd, "ndg", &completions_dir)?;
@@ -87,7 +93,7 @@ fn generate_completions(output_dir: &Path) -> Result<()> {
 fn generate_manpage(output_dir: &Path) -> Result<()> {
   let man_dir = output_dir.join("man");
   fs::create_dir_all(&man_dir)?;
-  let cmd = ndg::cli::Cli::command();
+  let cmd = Cli::command();
   let man = Man::new(cmd);
   let file_path = man_dir.join("ndg.1");
   let mut file = fs::File::create(&file_path).with_context(|| {

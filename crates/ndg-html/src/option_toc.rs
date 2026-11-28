@@ -1,4 +1,4 @@
-use std::{borrow::Cow, fmt::Write};
+use std::{borrow::Cow, cmp::Ordering, fmt::Write};
 
 use html_escape::encode_text;
 use indexmap::IndexMap;
@@ -242,11 +242,11 @@ fn compare_positions(
   right_position: Option<&usize>,
   left_name: &str,
   right_name: &str,
-) -> std::cmp::Ordering {
+) -> Ordering {
   match (left_position, right_position) {
     (Some(left), Some(right)) => left.cmp(right),
-    (Some(_), None) => std::cmp::Ordering::Less,
-    (None, Some(_)) => std::cmp::Ordering::Greater,
+    (Some(_), None) => Ordering::Less,
+    (None, Some(_)) => Ordering::Greater,
     (None, None) => left_name.cmp(right_name),
   }
 }

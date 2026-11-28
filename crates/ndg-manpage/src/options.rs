@@ -93,7 +93,7 @@ pub fn generate_manpage(
         .replace(|c: char| !c.is_alphanumeric(), "-");
       Path::new(&format!("{safe_title}.{section}")).to_path_buf()
     },
-    std::path::Path::to_path_buf,
+    Path::to_path_buf,
   );
 
   // Create output file

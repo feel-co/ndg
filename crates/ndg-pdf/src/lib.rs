@@ -1,5 +1,6 @@
 use std::{
   fs,
+  mem,
   path::{Path, PathBuf},
   sync::OnceLock,
 };
@@ -940,7 +941,7 @@ fn wrap_words(words: &[Word], max_w: f32, size: f32) -> Vec<Vec<usize>> {
     let w = text_width_pt(&word.text, word.font, size);
     let gap = if line.is_empty() { 0.0 } else { space };
     if !line.is_empty() && line_w + gap + w > max_w {
-      lines.push(std::mem::take(&mut line));
+      lines.push(mem::take(&mut line));
       line_w = 0.0;
     }
     line_w += (if line.is_empty() { 0.0 } else { space }) + w;
@@ -989,7 +990,7 @@ impl PdfBuilder {
 
   fn flush_page(&mut self) {
     if !self.page_ops.is_empty() {
-      let ops = std::mem::take(&mut self.page_ops);
+      let ops = mem::take(&mut self.page_ops);
       self
         .doc
         .with_pages(vec![PdfPage::new(Mm(210.0), Mm(297.0), ops)]);

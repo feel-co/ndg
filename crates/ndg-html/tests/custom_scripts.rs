@@ -1,5 +1,6 @@
 #![allow(clippy::expect_used, reason = "Fine in tests")]
 use std::{
+  env,
   fs,
   path::{Path, PathBuf},
 };
@@ -14,7 +15,7 @@ use tempfile::{TempDir, tempdir_in};
 #[test]
 fn test_custom_script_links_to_copied_asset() {
   let sources = TempDir::new().expect("Failed to create script sources");
-  let cwd = std::env::current_dir().expect("Failed to resolve test directory");
+  let cwd = env::current_dir().expect("Failed to resolve test directory");
   let relative_sources =
     tempdir_in(&cwd).expect("Failed to create relative sources");
   let output = TempDir::new().expect("Failed to create output");

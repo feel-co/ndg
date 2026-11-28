@@ -2,14 +2,21 @@ use std::{
   cmp::Ordering,
   collections::HashMap,
   env,
+  ffi::OsStr,
   fs,
   path::PathBuf,
   sync::LazyLock,
 };
 
 use clap::{Args, Parser, Subcommand};
-use comrak::{Arena, Options, nodes::NodeValue, parse_document};
+use comrak::{
+  Arena,
+  Options,
+  nodes::{AstNode, ListType, NodeHtmlBlock, NodeValue},
+  parse_document,
+};
 use misstep::{Result, ResultExt, bail, report};
+use rayon::ThreadPoolBuilder;
 use regex::Regex;
 use serde_json::{Map, Value};
 
@@ -238,7 +245,7 @@ pub fn invoked_as_nrd() -> bool {
   let path = PathBuf::from(arg0);
   path
     .file_name()
-    .and_then(std::ffi::OsStr::to_str)
+    .and_then(OsStr::to_str)
     .is_some_and(|name| NRD_BIN_NAMES.contains(&name))
 }
 
@@ -246,7 +253,7 @@ pub fn run() -> Result<()> {
   let cli = NrdCli::parse();
 
   if let Some(jobs) = cli.jobs {
-    rayon::ThreadPoolBuilder::new()
+    ThreadPoolBuilder::new()
       .num_threads(jobs)
       .build_global()
       .context("failed to configure nrd worker pool")?;
@@ -874,10 +881,7 @@ impl CommonMarkRenderer {
     }
   }
 
-  fn render<'ast>(
-    &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
-  ) -> Result<String> {
+  fn render<'ast>(&mut self, node: &'ast AstNode<'ast>) -> Result<String> {
     let value = node.data.borrow().value.clone();
     match value {
       NodeValue::Document => self.render_children(node),
@@ -914,8 +918,7 @@ impl CommonMarkRenderer {
       },
       NodeValue::List(list) => {
         self.list_stack.push(ListState {
-          next_idx:        if list.list_type == comrak::nodes::ListType::Ordered
-          {
+          next_idx:        if list.list_type == ListType::Ordered {
             Some(list.start)
           } else {
             None
@@ -969,10 +972,7 @@ impl CommonMarkRenderer {
       },
       NodeValue::Heading(_) => bail!("md token not supported in options doc"),
       NodeValue::HtmlInline(html)
-      | NodeValue::HtmlBlock(comrak::nodes::NodeHtmlBlock {
-        literal: html,
-        ..
-      }) => {
+      | NodeValue::HtmlBlock(NodeHtmlBlock { literal: html, .. }) => {
         self.current_paragraph().continuing = true;
         Ok(self.indent_raw(&md_escape(&html)))
       },
@@ -988,7 +988,7 @@ impl CommonMarkRenderer {
 
   fn render_children<'ast>(
     &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
+    node: &'ast AstNode<'ast>,
   ) -> Result<String> {
     let mut rendered = String::new();
     for child in node.children() {
@@ -1077,19 +1077,13 @@ impl ManpageRenderer {
     self.render(root)
   }
 
-  fn render<'ast>(
-    &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
-  ) -> Result<String> {
+  fn render<'ast>(&mut self, node: &'ast AstNode<'ast>) -> Result<String> {
     self.do_parbreak_stack = vec![false];
     self.font_stack = vec!["\\fR"];
     self.render_node(node)
   }
 
-  fn render_node<'ast>(
-    &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
-  ) -> Result<String> {
+  fn render_node<'ast>(&mut self, node: &'ast AstNode<'ast>) -> Result<String> {
     let value = node.data.borrow().value.clone();
     match value {
       NodeValue::Document | NodeValue::DescriptionItem(_) => {
@@ -1173,7 +1167,7 @@ impl ManpageRenderer {
             matches!(child.data.borrow().value, NodeValue::Item(_))
           })
           .count();
-        let width = if list.list_type == comrak::nodes::ListType::Ordered {
+        let width = if list.list_type == ListType::Ordered {
           3 + (list.start + item_count.saturating_sub(1))
             .to_string()
             .len()
@@ -1182,7 +1176,7 @@ impl ManpageRenderer {
         };
         self.list_stack.push(ManpageListState {
           width,
-          next_idx: if list.list_type == comrak::nodes::ListType::Ordered {
+          next_idx: if list.list_type == ListType::Ordered {
             Some(list.start)
           } else {
             None
@@ -1251,10 +1245,9 @@ impl ManpageRenderer {
       },
       NodeValue::Heading(_) => bail!("md token not supported in manpages"),
       NodeValue::HtmlInline(html)
-      | NodeValue::HtmlBlock(comrak::nodes::NodeHtmlBlock {
-        literal: html,
-        ..
-      }) => Self::render_text(&html),
+      | NodeValue::HtmlBlock(NodeHtmlBlock { literal: html, .. }) => {
+        Self::render_text(&html)
+      },
       NodeValue::Raw(raw) => Ok(raw),
       NodeValue::ThematicBreak => {
         Ok(format!("{}\n---", self.maybe_paragraph_break("")))
@@ -1267,7 +1260,7 @@ impl ManpageRenderer {
 
   fn render_block_children<'ast>(
     &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
+    node: &'ast AstNode<'ast>,
   ) -> Result<String> {
     let mut rendered = Vec::new();
     for child in node.children() {
@@ -1281,7 +1274,7 @@ impl ManpageRenderer {
 
   fn render_inline_children<'ast>(
     &mut self,
-    node: &'ast comrak::nodes::AstNode<'ast>,
+    node: &'ast AstNode<'ast>,
   ) -> Result<String> {
     let mut rendered = String::new();
     for child in node.children() {

@@ -1,9 +1,19 @@
-use std::{borrow::Borrow, fs, path::PathBuf, sync::OnceLock};
+use std::{
+  borrow::Borrow,
+  fs,
+  path::{Path, PathBuf},
+  sync::OnceLock,
+};
 
 use log::info;
 use misstep::{Result, ResultExt};
-use ndg_config::Config;
-use ndg_utils::{html, options::DocumentationText, postprocess};
+use ndg_config::{Config, search::SearchConfig};
+use ndg_utils::{
+  html,
+  options::DocumentationText,
+  postprocess,
+  write_legacy_redirect,
+};
 use rayon::prelude::*;
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
@@ -285,10 +295,8 @@ fn write_search_index<S: Borrow<OptionsSnapshot>>(
   }
 
   // Write search index as JSON with config
-  let search_config = config
-    .search
-    .as_ref()
-    .map_or_else(ndg_config::search::SearchConfig::default, Clone::clone);
+  let default_search_config = SearchConfig::default();
+  let search_config = config.search.as_ref().unwrap_or(&default_search_config);
 
   let search_data = SearchData {
     documents:       search_index.documents,
@@ -344,10 +352,10 @@ pub fn create_search_page(config: &Config) -> Result<()> {
     html
   };
 
-  let search_page_path = config.output_dir.join(html::page_file(
-    std::path::Path::new("search.html"),
-    config.pretty_urls,
-  ));
+  let logical_path = Path::new("search.html");
+  let search_page_path = config
+    .output_dir
+    .join(html::page_file(logical_path, config.pretty_urls));
   if let Some(parent) = search_page_path.parent() {
     fs::create_dir_all(parent).with_context(|| {
       format!("Failed to create search directory: {}", parent.display())
@@ -360,5 +368,5 @@ pub fn create_search_page(config: &Config) -> Result<()> {
     )
   })?;
 
-  ndg_utils::write_legacy_redirect(config, std::path::Path::new("search.html"))
+  write_legacy_redirect(config, logical_path)
 }

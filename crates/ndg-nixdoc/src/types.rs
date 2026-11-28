@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 /// Internal representation of a located attribute binding with its raw
 /// comment string, before doc-comment parsing is applied.
@@ -107,7 +107,7 @@ pub fn into_entry(raw: RawEntry) -> NixDocEntry {
 /// being returned. Parse errors are logged and cause `None` to be returned.
 fn parse_doc_comment(
   raw: &str,
-  file_path: &std::path::Path,
+  file_path: &Path,
   attr_path: &[String],
 ) -> Option<ParsedDoc> {
   let parsed = match nixdoc::DocComment::parse(raw) {

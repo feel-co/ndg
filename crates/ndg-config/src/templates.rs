@@ -4,6 +4,7 @@ use std::{borrow::Cow, path::PathBuf};
 
 use serde::Serialize;
 use thiserror::Error;
+use toml::ser::Error as TomlError;
 
 use crate::Config;
 
@@ -15,7 +16,7 @@ pub enum TemplateError {
   UnsupportedFormat(String),
   /// A configuration value cannot be represented as TOML.
   #[error("Failed to serialize TOML configuration: {0}")]
-  Toml(#[from] toml::ser::Error),
+  Toml(#[from] TomlError),
   /// A configuration value cannot be represented as JSON.
   #[error("Failed to serialize JSON configuration: {0}")]
   Json(#[from] serde_json::Error),

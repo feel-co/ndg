@@ -1,12 +1,14 @@
 #![expect(clippy::print_stdout, reason = "This is an example file")]
 
+use std::error::Error;
+
 use ndg_commonmark::{
   MarkdownOptions,
   MarkdownProcessor,
   syntax::create_default_manager,
 };
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn Error>> {
   println!("=== NDG CommonMark Syntax Highlighting ===\n");
 
   // 1. Basic usage with MarkdownProcessor
@@ -109,7 +111,7 @@ with lib;
   println!("Headers: {:?}\n", result.headers);
 }
 
-fn demo_syntax_manager() -> Result<(), Box<dyn std::error::Error>> {
+fn demo_syntax_manager() -> Result<(), Box<dyn Error>> {
   println!("2. Direct Syntax Manager Usage\n");
 
   let manager = create_default_manager(None)?;
@@ -154,7 +156,7 @@ impl Default for Config {
   Ok(())
 }
 
-fn demo_multiple_languages() -> Result<(), Box<dyn std::error::Error>> {
+fn demo_multiple_languages() -> Result<(), Box<dyn Error>> {
   println!("3. Multiple Language Support\n");
 
   let manager = create_default_manager(None)?;
@@ -206,7 +208,7 @@ fn demo_multiple_languages() -> Result<(), Box<dyn std::error::Error>> {
   Ok(())
 }
 
-fn demo_themes() -> Result<(), Box<dyn std::error::Error>> {
+fn demo_themes() -> Result<(), Box<dyn Error>> {
   println!("4. Theme Showcase\n");
 
   let manager = create_default_manager(None)?;
@@ -237,7 +239,7 @@ fn demo_themes() -> Result<(), Box<dyn std::error::Error>> {
   Ok(())
 }
 
-fn demo_language_detection() -> Result<(), Box<dyn std::error::Error>> {
+fn demo_language_detection() -> Result<(), Box<dyn Error>> {
   println!("5. Language Detection from Filenames\n");
 
   let manager = create_default_manager(None)?;

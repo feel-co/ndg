@@ -1,9 +1,10 @@
 #![expect(clippy::expect_used, clippy::unwrap_used, reason = "Fine in tests")]
+#[cfg(feature = "nixdoc")] use std::path::Path;
 use std::{fs, process::Command};
 
 use ndg::{
-  config::{Config, postprocess::PostprocessConfig},
-  utils::assets::copy_assets,
+  config::{Config, index::IndexConfig, postprocess::PostprocessConfig},
+  utils::{assets::copy_assets, create_processor, process_markdown_files},
 };
 use ndg_commonmark::MarkdownExtension;
 use tempfile::tempdir;
@@ -31,7 +32,7 @@ fn test_markdown_extensions_from_config() {
     ]
   );
 
-  let html = ndg::utils::create_processor(&config, None)
+  let html = create_processor(&config, None)
     .expect("create processor")
     .render("$x$ $`y`$ \\(z\\)")
     .html;
@@ -1048,7 +1049,7 @@ fn test_readme_as_homepage_enabled() {
     input_dir: Some(input_dir),
     output_dir,
     highlight_code: false,
-    index: Some(ndg::config::index::IndexConfig {
+    index: Some(IndexConfig {
       use_readme: true,
       ..Default::default()
     }),
@@ -1056,11 +1057,9 @@ fn test_readme_as_homepage_enabled() {
   };
 
   // Process markdown files
-  let processor =
-    ndg::utils::create_processor(&config, None).expect("create processor");
-  let processed =
-    ndg::utils::process_markdown_files(&mut config, Some(&processor))
-      .expect("Failed to process markdown files");
+  let processor = create_processor(&config, None).expect("create processor");
+  let processed = process_markdown_files(&mut config, Some(&processor))
+    .expect("Failed to process markdown files");
 
   // Verify README.md was output as index.html
   assert_eq!(processed.len(), 1, "Expected exactly one processed file");
@@ -1092,7 +1091,7 @@ fn test_readme_as_homepage_disabled() {
     input_dir: Some(input_dir),
     output_dir,
     highlight_code: false,
-    index: Some(ndg::config::index::IndexConfig {
+    index: Some(IndexConfig {
       use_readme: false,
       ..Default::default()
     }),
@@ -1100,11 +1099,9 @@ fn test_readme_as_homepage_disabled() {
   };
 
   // Process markdown files
-  let processor =
-    ndg::utils::create_processor(&config, None).expect("create processor");
-  let processed =
-    ndg::utils::process_markdown_files(&mut config, Some(&processor))
-      .expect("Failed to process markdown files");
+  let processor = create_processor(&config, None).expect("create processor");
+  let processed = process_markdown_files(&mut config, Some(&processor))
+    .expect("Failed to process markdown files");
 
   // Verify README.md was output as README.html, not index.html
   assert_eq!(processed.len(), 1, "Expected exactly one processed file");
@@ -1348,7 +1345,7 @@ fn pretty_urls_nixdoc_collision() {
   let config = site.path().join("ndg.toml");
   fs::write(&config, "nixdoc_inputs = ['lib.nix']\n").expect("write config");
 
-  let generate_site = |nix_source: &str, output_dir: &std::path::Path| {
+  let generate_site = |nix_source: &str, output_dir: &Path| {
     fs::write(&nix_input, nix_source).expect("write library fixture");
     Command::new(env!("CARGO_BIN_EXE_ndg"))
       .current_dir(site.path())

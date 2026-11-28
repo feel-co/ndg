@@ -1,5 +1,6 @@
 use std::{
   fmt::Write,
+  fs,
   path::{Component, Path, PathBuf},
 };
 
@@ -43,11 +44,11 @@ pub fn write_legacy_redirect(config: &Config, logical: &Path) -> Result<()> {
   };
   let path = output_path(&config.output_dir, logical)?;
   if let Some(parent) = path.parent() {
-    std::fs::create_dir_all(parent).with_context(|| {
+    fs::create_dir_all(parent).with_context(|| {
       format!("Failed to create redirect directory: {}", parent.display())
     })?;
   }
-  std::fs::write(&path, html).with_context(|| {
+  fs::write(&path, html).with_context(|| {
     format!("Failed to write redirect page: {}", path.display())
   })?;
   Ok(())

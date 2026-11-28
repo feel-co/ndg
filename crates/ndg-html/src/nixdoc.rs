@@ -1,9 +1,13 @@
-use std::{fs, path::PathBuf};
+use std::{
+  fs,
+  path::{Path, PathBuf},
+};
 
 use log::info;
 use misstep::{Result, ResultExt, bail};
 use ndg_config::Config;
 use ndg_nixdoc::NixDocEntry;
+use ndg_utils::{html::page_file, write_legacy_redirect};
 
 use crate::{libdoc, search, template};
 
@@ -70,10 +74,9 @@ impl PreparedNixdoc {
     let lib_html = template::render_lib(config, &entries_html, &toc_html)
       .context("Failed to render lib page")?;
 
-    let lib_path = config.output_dir.join(ndg_utils::html::page_file(
-      std::path::Path::new("lib.html"),
-      config.pretty_urls,
-    ));
+    let lib_path = config
+      .output_dir
+      .join(page_file(Path::new("lib.html"), config.pretty_urls));
     if let Some(parent) = lib_path.parent() {
       fs::create_dir_all(parent).with_context(|| {
         format!("Failed to create lib directory: {}", parent.display())
@@ -82,7 +85,7 @@ impl PreparedNixdoc {
     fs::write(&lib_path, &lib_html).with_context(|| {
       format!("Failed to write lib.html to {}", lib_path.display())
     })?;
-    ndg_utils::write_legacy_redirect(config, std::path::Path::new("lib.html"))?;
+    write_legacy_redirect(config, Path::new("lib.html"))?;
 
     info!("Generated lib.html with {} entries", self.0.len());
 

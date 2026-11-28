@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{io::Error as IoError, path::PathBuf};
 
 use thiserror::Error;
 
@@ -10,6 +10,6 @@ pub enum NixdocError {
   ReadFile {
     path:   PathBuf,
     #[source]
-    source: std::io::Error,
+    source: IoError,
   },
 }

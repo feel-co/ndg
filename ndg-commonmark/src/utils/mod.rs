@@ -1,6 +1,8 @@
 use std::{
+  fs,
+  io::Error,
   path::{Path, PathBuf},
-  sync::{LazyLock, OnceLock, RwLock},
+  sync::{LazyLock, OnceLock, PoisonError, RwLock},
 };
 
 use rustc_hash::FxHashMap;
@@ -32,9 +34,7 @@ pub fn slugify(text: &str) -> String {
     LazyLock::new(|| RwLock::new(FxHashMap::default()));
 
   {
-    let cache = CACHE
-      .read()
-      .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let cache = CACHE.read().unwrap_or_else(PoisonError::into_inner);
     if let Some(cached) = cache.get(text) {
       return cached.clone();
     }
@@ -46,9 +46,7 @@ pub fn slugify(text: &str) -> String {
     .trim_matches('-')
     .to_string();
 
-  let mut cache = CACHE
-    .write()
-    .unwrap_or_else(std::sync::PoisonError::into_inner);
+  let mut cache = CACHE.write().unwrap_or_else(PoisonError::into_inner);
   if cache.len() < 2048 {
     cache.insert(text.to_string(), result.clone());
   }
@@ -318,7 +316,7 @@ pub enum ManpageUrlsError {
     path:   PathBuf,
     /// Underlying filesystem error.
     #[source]
-    source: std::io::Error,
+    source: Error,
   },
   /// The mappings file was not valid JSON.
   #[error("failed to parse manpage URL mappings from {path}")]
@@ -340,7 +338,7 @@ pub fn load_manpage_urls(
   path: impl AsRef<Path>,
 ) -> Result<FxHashMap<String, String>, ManpageUrlsError> {
   let path = path.as_ref();
-  let content = std::fs::read_to_string(path).map_err(|source| {
+  let content = fs::read_to_string(path).map_err(|source| {
     ManpageUrlsError::Read {
       path: path.to_path_buf(),
       source,

@@ -6,9 +6,11 @@
   clippy::disallowed_types,
   reason = "Required for generic hasher abstraction"
 )]
-use std::collections::HashMap;
 use std::{
+  collections::HashMap,
+  hash::BuildHasher,
   path::{Component, Path, PathBuf},
+  string::ToString,
   sync::LazyLock,
 };
 
@@ -37,7 +39,13 @@ use super::{
 };
 use crate::{
   syntax::create_default_manager,
-  types::{Header, MarkdownResult},
+  types::{
+    DuplicateAnchorError,
+    Header,
+    IncludedFile,
+    MarkdownResult,
+    validate_rendered_anchor_ids,
+  },
   utils,
 };
 
@@ -92,10 +100,7 @@ impl MarkdownProcessor {
 
     let syntax_manager = if options.highlight_code {
       match create_default_manager(
-        options
-          .syntax_queries_path
-          .as_deref()
-          .map(std::path::Path::new),
+        options.syntax_queries_path.as_deref().map(Path::new),
       ) {
         Ok(manager) => {
           log::info!("Syntax highlighting initialized successfully");
@@ -118,7 +123,7 @@ impl MarkdownProcessor {
       options,
       manpage_urls,
       syntax_manager,
-      base_dir: std::path::PathBuf::from("."),
+      base_dir: PathBuf::from("."),
     }
   }
 
@@ -130,7 +135,7 @@ impl MarkdownProcessor {
 
   /// Set the base directory for resolving relative file paths.
   #[must_use]
-  pub fn with_base_dir(mut self, base_dir: &std::path::Path) -> Self {
+  pub fn with_base_dir(mut self, base_dir: &Path) -> Self {
     self.base_dir = base_dir.to_path_buf();
     self
   }
@@ -284,9 +289,9 @@ impl MarkdownProcessor {
   pub fn render_checked(
     &self,
     markdown: &str,
-  ) -> Result<MarkdownResult, crate::types::DuplicateAnchorError> {
+  ) -> Result<MarkdownResult, DuplicateAnchorError> {
     let result = self.render(markdown);
-    crate::types::validate_rendered_anchor_ids(&result.headers, &result.html)?;
+    validate_rendered_anchor_ids(&result.headers, &result.html)?;
     Ok(result)
   }
 
@@ -320,10 +325,7 @@ impl MarkdownProcessor {
   }
 
   /// Preprocess the markdown content with all enabled transformations.
-  fn preprocess(
-    &self,
-    content: &str,
-  ) -> (String, Vec<crate::types::IncludedFile>) {
+  fn preprocess(&self, content: &str) -> (String, Vec<IncludedFile>) {
     let mut processed = super::extensions::process_myst_autolinks(content);
     let mut included_files = Vec::new();
 
@@ -359,7 +361,7 @@ impl MarkdownProcessor {
   fn apply_nixpkgs_preprocessing(
     &self,
     content: &str,
-  ) -> (String, Vec<crate::types::IncludedFile>) {
+  ) -> (String, Vec<IncludedFile>) {
     let (with_includes, included_files) =
       match super::extensions::process_file_includes(content, &self.base_dir, 0)
       {
@@ -382,7 +384,7 @@ impl MarkdownProcessor {
   fn apply_nixpkgs_preprocessing(
     &self,
     content: &str,
-  ) -> (String, Vec<crate::types::IncludedFile>) {
+  ) -> (String, Vec<IncludedFile>) {
     (content.to_string(), Vec::new())
   }
 
@@ -1043,7 +1045,7 @@ impl MarkdownProcessor {
           .attributes
           .borrow()
           .get(local_name!("href"))
-          .map(std::string::ToString::to_string);
+          .map(ToString::to_string);
         let text_content = link_element.text_contents();
         // An element such as an image is content, although it has no text
         let has_element = link_element
@@ -1081,7 +1083,7 @@ impl MarkdownProcessor {
           .attributes
           .borrow()
           .get(local_name!("href"))
-          .map(std::string::ToString::to_string);
+          .map(ToString::to_string);
         let text_content = link_element.text_contents();
 
         if let Some(href_value) = href
@@ -1134,7 +1136,7 @@ impl MarkdownProcessor {
           .attributes
           .borrow()
           .get(local_name!("href"))
-          .map(std::string::ToString::to_string);
+          .map(ToString::to_string);
 
         if let Some(href_value) = href {
           // Only process relative links ending in .md (not absolute URLs, not
@@ -1151,7 +1153,7 @@ impl MarkdownProcessor {
                 href_value.split_at(idx)
               });
 
-            if std::path::Path::new(path_part)
+            if Path::new(path_part)
               .extension()
               .is_some_and(|ext| ext.eq_ignore_ascii_case("md"))
             {
@@ -1217,7 +1219,7 @@ fn relative_page_path(from_page: &str, to_page: &str) -> String {
   let ups = from_parts.len() - common;
   let remainder = &to_parts[common..];
 
-  let mut result = std::path::PathBuf::new();
+  let mut result = PathBuf::new();
   for _ in 0..ups {
     result.push("..");
   }
@@ -1245,7 +1247,7 @@ fn relative_page_path(from_page: &str, to_page: &str) -> String {
   clippy::disallowed_types,
   reason = "Uses generic HashMap for hasher flexibility"
 )]
-pub fn rewrite_cross_page_anchor_links<S: std::hash::BuildHasher>(
+pub fn rewrite_cross_page_anchor_links<S: BuildHasher>(
   html: &str,
   current_page: &str,
   registry: &HashMap<String, (String, String), S>,
@@ -1284,7 +1286,7 @@ pub fn rewrite_anchor_links_with<'a>(
         .attributes
         .borrow()
         .get(local_name!("href"))
-        .map(std::string::ToString::to_string);
+        .map(ToString::to_string);
       let Some(href_val) = href else { continue };
 
       let anchor_id = href_val.trim_start_matches('#');

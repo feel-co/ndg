@@ -5,6 +5,7 @@
 //! - **Syntect** - Uses Sublime Text syntax definitions, with two-face added
 //!   for extended syntax definitions
 
+use std::path::Path;
 pub mod error;
 pub mod types;
 
@@ -43,7 +44,7 @@ compile_error!(
 /// Returns an error if both syntastica and syntect features are enabled,
 /// or if neither feature is enabled, or if backend initialization fails.
 pub fn create_default_manager(
-  syntax_queries_dir: Option<&std::path::Path>,
+  syntax_queries_dir: Option<&Path>,
 ) -> SyntaxResult<SyntaxManager> {
   #[cfg(not(feature = "syntastica"))]
   let _ = syntax_queries_dir;

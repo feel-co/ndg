@@ -103,7 +103,7 @@ suspicious = { level = "warn", priority = -1 }
 
 # The lint groups above enable some less-than-desirable rules, we should manually
 # enable those to keep our sanity.
-absolute_paths                       = "allow"
+absolute_paths                       = "deny"
 allow_attributes                     = "deny"
 allow_attributes_without_reason      = "deny"
 arbitrary_source_item_ordering       = "allow"

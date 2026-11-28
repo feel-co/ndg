@@ -4,11 +4,11 @@
   reason = "This is an example file"
 )]
 
-use std::fs;
+use std::{error::Error, fs};
 
 use ndg_commonmark::{MarkdownOptions, MarkdownProcessor};
 
-fn main() -> Result<(), Box<dyn std::error::Error>> {
+fn main() -> Result<(), Box<dyn Error>> {
   println!("Testing NDG CommonMark Processor");
   println!("================================\n");
 

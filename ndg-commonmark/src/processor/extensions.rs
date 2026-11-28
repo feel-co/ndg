@@ -1,9 +1,22 @@
 //! Feature-specific Markdown processing extensions.
-use std::{fmt::Write, fs, path::Path};
+use std::{
+  fmt::Write,
+  fs,
+  iter::Peekable,
+  path::{Component, Path},
+  str::{Chars, Lines},
+};
 
 use html_escape::{encode_double_quoted_attribute, encode_text};
 
 use super::{dom::safe_select, process::process_safe};
+use crate::{
+  types::IncludedFile,
+  utils::{
+    capitalize_first,
+    codeblock::{FenceTracker, InlineTracker},
+  },
+};
 
 /// Sanitize an option name into a valid HTML ID, matching nixos-render-docs
 /// XML ID format.
@@ -58,7 +71,7 @@ fn is_safe_path(path: &str, _base_dir: &Path) -> bool {
   }
 
   !p.components()
-    .any(|component| matches!(component, std::path::Component::ParentDir))
+    .any(|component| matches!(component, Component::ParentDir))
 }
 
 /// Parse the custom output directive from an include block.
@@ -108,7 +121,7 @@ fn apply_auto_id_prefix(content: &str, prefix: &str) -> String {
   }
 
   let mut result = String::with_capacity(content.len());
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
+  let mut fence_tracker = FenceTracker::new();
   let mut heading_numbers = Vec::new();
 
   for line in content.lines() {
@@ -249,7 +262,7 @@ fn render_options_include(content: &str, result: &mut String) -> bool {
 fn read_options_includes(
   listing: &str,
   base_dir: &Path,
-  included_files: &mut Vec<crate::types::IncludedFile>,
+  included_files: &mut Vec<IncludedFile>,
   result: &mut String,
 ) {
   if let Some(source) = parse_options_source(listing) {
@@ -283,7 +296,7 @@ fn parse_options_source(listing: &str) -> Option<String> {
 fn read_options_file(
   source: &str,
   base_dir: &Path,
-  included_files: &mut Vec<crate::types::IncludedFile>,
+  included_files: &mut Vec<IncludedFile>,
   result: &mut String,
 ) {
   if !is_safe_path(source, base_dir) {
@@ -306,7 +319,7 @@ fn read_options_file(
       full_path.display()
     );
   }
-  included_files.push(crate::types::IncludedFile {
+  included_files.push(IncludedFile {
     path:          source.to_string(),
     custom_output: None,
   });
@@ -323,7 +336,7 @@ fn read_includes(
   base_dir: &Path,
   custom_output: Option<String>,
   auto_id_prefix: Option<String>,
-  included_files: &mut Vec<crate::types::IncludedFile>,
+  included_files: &mut Vec<IncludedFile>,
   depth: usize,
 ) -> Result<String, String> {
   let mut result = String::new();
@@ -359,7 +372,7 @@ fn read_includes(
         result.push('\n');
       }
 
-      included_files.push(crate::types::IncludedFile {
+      included_files.push(IncludedFile {
         path:          trimmed.to_string(),
         custom_output: custom_output.clone(),
       });
@@ -368,7 +381,7 @@ fn read_includes(
       for nested in nested_includes {
         let nested_full_path = file_dir.join(&nested.path);
         if let Ok(normalized_path) = nested_full_path.strip_prefix(base_dir) {
-          included_files.push(crate::types::IncludedFile {
+          included_files.push(IncludedFile {
             path:          normalized_path.to_string_lossy().to_string(),
             custom_output: nested.custom_output,
           });
@@ -380,7 +393,7 @@ fn read_includes(
         "<!-- ndg: could not include file: {} -->",
         full_path.display()
       );
-      included_files.push(crate::types::IncludedFile {
+      included_files.push(IncludedFile {
         path:          trimmed.to_string(),
         custom_output: custom_output.clone(),
       });
@@ -422,9 +435,9 @@ fn read_includes(
 #[cfg(feature = "nixpkgs")]
 pub fn process_file_includes(
   markdown: &str,
-  base_dir: &std::path::Path,
+  base_dir: &Path,
   depth: usize,
-) -> Result<(String, Vec<crate::types::IncludedFile>), String> {
+) -> Result<(String, Vec<IncludedFile>), String> {
   // Check recursion depth limit
   if depth >= MAX_INCLUDE_DEPTH {
     return Err(format!(
@@ -435,8 +448,8 @@ pub fn process_file_includes(
 
   let mut output = String::new();
   let mut lines = markdown.lines();
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
-  let mut all_included_files: Vec<crate::types::IncludedFile> = Vec::new();
+  let mut fence_tracker = FenceTracker::new();
+  let mut all_included_files: Vec<IncludedFile> = Vec::new();
 
   while let Some(line) = lines.next() {
     if line.trim() == INCLUDE_BOUNDARY_MARKER {
@@ -516,7 +529,7 @@ pub fn process_role_markup(
 ) -> String {
   let mut result = String::new();
   let mut chars = content.chars().peekable();
-  let mut tracker = crate::utils::codeblock::InlineTracker::new();
+  let mut tracker = InlineTracker::new();
 
   while let Some(ch) = chars.next() {
     // Handle backticks (code fences and inline code)
@@ -583,7 +596,7 @@ pub fn process_role_markup(
 ///
 /// `Some(html)` if a valid role markup is found, `None` otherwise.
 fn parse_role_markup(
-  chars: &mut std::iter::Peekable<std::str::Chars>,
+  chars: &mut Peekable<Chars<'_>>,
   manpage_urls: Option<&rustc_hash::FxHashMap<String, String>>,
   auto_link_options: bool,
   valid_options: Option<&rustc_hash::FxHashSet<String>>,
@@ -718,7 +731,7 @@ pub fn format_role_markup(
 #[must_use]
 pub fn process_myst_autolinks(content: &str) -> String {
   let mut result = String::with_capacity(content.len());
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
+  let mut fence_tracker = FenceTracker::new();
 
   for line in content.lines() {
     // Update fence tracking state
@@ -740,7 +753,7 @@ pub fn process_myst_autolinks(content: &str) -> String {
 fn process_line_myst_autolinks(line: &str) -> String {
   let mut result = String::with_capacity(line.len());
   let mut chars = line.chars().peekable();
-  let mut tracker = crate::utils::codeblock::InlineTracker::new();
+  let mut tracker = InlineTracker::new();
 
   while let Some(ch) = chars.next() {
     if ch == '`' {
@@ -822,7 +835,7 @@ fn process_line_myst_autolinks(line: &str) -> String {
 #[must_use]
 pub fn process_inline_anchors(content: &str) -> String {
   let mut result = String::with_capacity(content.len() + 100);
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
+  let mut fence_tracker = FenceTracker::new();
 
   for line in content.lines() {
     let trimmed = line.trim_start();
@@ -860,7 +873,7 @@ pub fn process_inline_anchors(content: &str) -> String {
 #[must_use]
 pub fn process_bracketed_spans(content: &str) -> String {
   let mut result = String::with_capacity(content.len());
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
+  let mut fence_tracker = FenceTracker::new();
 
   for line in content.lines() {
     fence_tracker = fence_tracker.process_line(line);
@@ -879,7 +892,7 @@ pub fn process_bracketed_spans(content: &str) -> String {
 fn process_line_bracketed_spans(line: &str) -> String {
   let mut result = String::with_capacity(line.len());
   let mut chars = line.chars().peekable();
-  let mut tracker = crate::utils::codeblock::InlineTracker::new();
+  let mut tracker = InlineTracker::new();
   let mut previous = None;
 
   while let Some(ch) = chars.next() {
@@ -1049,7 +1062,7 @@ fn process_list_item_anchor(line: &str, anchor_start: usize) -> Option<String> {
 fn process_line_anchors(line: &str) -> String {
   let mut result = String::with_capacity(line.len());
   let mut chars = line.chars().peekable();
-  let mut tracker = crate::utils::codeblock::InlineTracker::new();
+  let mut tracker = InlineTracker::new();
 
   while let Some(ch) = chars.next() {
     if ch == '`' {
@@ -1135,7 +1148,7 @@ fn process_line_anchors(line: &str) -> String {
 pub fn process_block_elements(content: &str) -> String {
   let mut result = Vec::new();
   let mut lines = content.lines().peekable();
-  let mut fence_tracker = crate::utils::codeblock::FenceTracker::new();
+  let mut fence_tracker = FenceTracker::new();
 
   while let Some(line) = lines.next() {
     if line.trim() == INCLUDE_BOUNDARY_MARKER {
@@ -1264,7 +1277,7 @@ fn is_atx_header(line: &str) -> bool {
 
 /// Collect content for GitHub-style callouts
 fn collect_github_callout_content(
-  lines: &mut std::iter::Peekable<std::str::Lines>,
+  lines: &mut Peekable<Lines<'_>>,
   initial_content: &str,
 ) -> String {
   let mut content = String::new();
@@ -1409,7 +1422,7 @@ fn indent_block(block: &str, indent: &str) -> String {
 /// after the closing `:::` on the same line, it's returned as
 /// `trailing_content`.
 fn collect_fenced_content(
-  lines: &mut std::iter::Peekable<std::str::Lines>,
+  lines: &mut Peekable<Lines<'_>>,
   indent: &str,
   fence_len: usize,
 ) -> (String, Option<String>) {
@@ -1446,7 +1459,7 @@ fn collect_fenced_content(
 )]
 fn parse_figure_block(
   line: &str,
-  lines: &mut std::iter::Peekable<std::str::Lines>,
+  lines: &mut Peekable<Lines<'_>>,
 ) -> Option<(Option<String>, String, String)> {
   let trimmed = line.trim();
   if !trimmed.starts_with(":::") {
@@ -1496,7 +1509,7 @@ fn render_admonition(
   id: Option<&str>,
   content: &str,
 ) -> String {
-  let capitalized_type = crate::utils::capitalize_first(adm_type);
+  let capitalized_type = capitalize_first(adm_type);
   let id_attr = id.map_or(String::new(), |id| format!(" id=\"{id}\""));
 
   let opening = format!(

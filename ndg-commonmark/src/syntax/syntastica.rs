@@ -27,6 +27,7 @@ use syntastica::{
   language_set::{HighlightConfiguration, LanguageSet},
   render,
   renderer::HtmlRenderer,
+  theme,
 };
 use syntastica_core::theme::ResolvedTheme;
 use syntastica_parsers::Lang;
@@ -35,6 +36,7 @@ use syntastica_query_preprocessor::{
   process_injections,
   process_locals,
 };
+use syntastica_themes::one;
 
 use super::{
   error::{SyntaxError, SyntaxResult},
@@ -160,7 +162,7 @@ fn build_highlight_config(
       <&str>::from(lang)
     ))
   })?;
-  config.configure(syntastica::theme::THEME_KEYS);
+  config.configure(theme::THEME_KEYS);
   Ok(config)
 }
 
@@ -343,7 +345,7 @@ impl SyntasticaHighlighter {
       }
     }
 
-    let default_theme = syntastica_themes::one::dark();
+    let default_theme = one::dark();
 
     // Leak the language set into a `'static` reference so the `Processor` can
     // hold it for the remainder of the process lifetime. This is sound for a

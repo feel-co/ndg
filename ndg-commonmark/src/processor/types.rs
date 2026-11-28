@@ -20,12 +20,14 @@
 //! let processor = MarkdownProcessor::new(options);
 //! ```
 
-use std::{str::FromStr, sync::LazyLock};
+use std::{path::PathBuf, str::FromStr, sync::LazyLock};
 
 use comrak::nodes::AstNode;
 use regex::Regex;
 use rustc_hash::{FxHashMap, FxHashSet};
 use serde::{Deserialize, Serialize};
+
+use crate::{syntax::SyntaxManager, utils::never_matching_regex};
 
 static COMMAND_PROMPT_RE: LazyLock<Regex> = LazyLock::new(|| {
   Regex::new(r"^\s*\$\s+(.+)$").unwrap_or_else(|e| {
@@ -33,7 +35,7 @@ static COMMAND_PROMPT_RE: LazyLock<Regex> = LazyLock::new(|| {
       "Failed to compile COMMAND_PROMPT_RE regex: {e}\n Falling back to never \
        matching regex."
     );
-    crate::utils::never_matching_regex().unwrap_or_else(|_| {
+    never_matching_regex().unwrap_or_else(|_| {
       #[expect(
         clippy::expect_used,
         reason = "This pattern is guaranteed to be valid"
@@ -50,7 +52,7 @@ static REPL_PROMPT_RE: LazyLock<Regex> = LazyLock::new(|| {
       "Failed to compile REPL_PROMPT_RE regex: {e}\n Falling back to never \
        matching regex."
     );
-    crate::utils::never_matching_regex().unwrap_or_else(|_| {
+    never_matching_regex().unwrap_or_else(|_| {
       #[expect(
         clippy::expect_used,
         reason = "This pattern is guaranteed to be valid"
@@ -276,8 +278,8 @@ impl FromStr for MarkdownExtension {
 pub struct MarkdownProcessor {
   pub(crate) options:        MarkdownOptions,
   pub(crate) manpage_urls:   Option<FxHashMap<String, String>>,
-  pub(crate) syntax_manager: Option<crate::syntax::SyntaxManager>,
-  pub(crate) base_dir:       std::path::PathBuf,
+  pub(crate) syntax_manager: Option<SyntaxManager>,
+  pub(crate) base_dir:       PathBuf,
 }
 
 /// Trait for AST transformations (e.g., prompt highlighting).

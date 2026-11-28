@@ -4,6 +4,11 @@
   clippy::panic,
   reason = "Fine in tests"
 )]
+
+use std::path::Path;
+
+use ndg_commonmark::utils::load_manpage_urls;
+
 /// Check if HTML output contains all expected substrings or exact fragments.
 /// If `exact` is true, requires the fragment to appear exactly as-is (including
 /// order). If `exact` is false, checks for substring presence.
@@ -462,8 +467,7 @@ fn test_manpage_role_with_url() {
   let opts = ndg_commonmark::MarkdownOptions {
     highlight_code: false,
     manpage_urls: Some(
-      ndg_commonmark::utils::load_manpage_urls(&json_path)
-        .expect("load manpage URL mappings"),
+      load_manpage_urls(&json_path).expect("load manpage URL mappings"),
     ),
     ..Default::default()
   };
@@ -499,8 +503,7 @@ fn test_manpage_role_without_url() {
   let opts = ndg_commonmark::MarkdownOptions {
     highlight_code: false,
     manpage_urls: Some(
-      ndg_commonmark::utils::load_manpage_urls(&json_path)
-        .expect("load manpage URL mappings"),
+      load_manpage_urls(&json_path).expect("load manpage URL mappings"),
     ),
     ..Default::default()
   };
@@ -1322,7 +1325,7 @@ some/file.md
 ````";
 
     let (result, _included_files) =
-      ndg_commonmark::process_file_includes(md, std::path::Path::new("."), 0)
+      ndg_commonmark::process_file_includes(md, Path::new("."), 0)
         .expect("file inclusion failed");
 
     // Should NOT process includes inside code blocks

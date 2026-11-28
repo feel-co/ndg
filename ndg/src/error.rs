@@ -1,6 +1,7 @@
-use std::{fmt, io};
+use std::{fmt, io, num::ParseIntError, string::FromUtf8Error};
 
 use thiserror::Error;
+use toml::de::Error as TomlError;
 
 /// Top-level error type for the ndg crate.
 #[derive(Debug, Error)]
@@ -24,7 +25,7 @@ pub enum NdgError {
   Serde(#[from] serde_json::Error),
 
   #[error("TOML error: {0}")]
-  Toml(#[from] toml::de::Error),
+  Toml(#[from] TomlError),
 
   #[error("Regex error: {0}")]
   Regex(#[from] regex::Error),
@@ -39,19 +40,19 @@ impl From<tera::Error> for NdgError {
   }
 }
 
-impl From<std::string::FromUtf8Error> for NdgError {
-  fn from(e: std::string::FromUtf8Error) -> Self {
+impl From<FromUtf8Error> for NdgError {
+  fn from(e: FromUtf8Error) -> Self {
     Self::External(e.to_string())
   }
 }
 
-impl From<std::num::ParseIntError> for NdgError {
-  fn from(e: std::num::ParseIntError) -> Self {
+impl From<ParseIntError> for NdgError {
+  fn from(e: ParseIntError) -> Self {
     Self::Config(e.to_string())
   }
 }
 
-impl From<std::fmt::Error> for NdgError {
+impl From<fmt::Error> for NdgError {
   fn from(e: fmt::Error) -> Self {
     Self::External(e.to_string())
   }

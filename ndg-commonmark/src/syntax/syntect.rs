@@ -5,7 +5,7 @@
 //! significantly enhanced with the two-face crate for extended
 //! syntax definitions and themes.
 
-use std::sync::OnceLock;
+use std::{iter::once, sync::OnceLock};
 
 use syntect::{
   highlighting::Theme,
@@ -14,7 +14,8 @@ use syntect::{
 };
 use two_face::{
   re_exports::syntect::highlighting::ThemeSet,
-  theme::{EmbeddedLazyThemeSet, EmbeddedThemeName},
+  syntax::extra_newlines,
+  theme::{EmbeddedLazyThemeSet, EmbeddedThemeName, extra},
 };
 
 use super::{
@@ -39,13 +40,13 @@ impl SyntectHighlighter {
   /// Get the syntect `SyntaxSet`.
   fn syntax_set() -> &'static SyntaxSet {
     static SYNTAX_SET: OnceLock<SyntaxSet> = OnceLock::new();
-    SYNTAX_SET.get_or_init(two_face::syntax::extra_newlines)
+    SYNTAX_SET.get_or_init(extra_newlines)
   }
 
   /// Get the syntect `ThemeSet` with extended themes.
   fn theme_set() -> &'static EmbeddedLazyThemeSet {
     static THEME_SET: OnceLock<EmbeddedLazyThemeSet> = OnceLock::new();
-    THEME_SET.get_or_init(two_face::theme::extra)
+    THEME_SET.get_or_init(extra)
   }
 
   /// Get the default syntect `ThemeSet` for fallback themes.
@@ -132,7 +133,7 @@ impl SyntaxHighlighter for SyntectHighlighter {
       .syntaxes()
       .iter()
       .flat_map(|syntax| {
-        std::iter::once(syntax.name.to_lowercase())
+        once(syntax.name.to_lowercase())
           .chain(syntax.file_extensions.iter().map(|ext| ext.to_lowercase()))
       })
       .collect()

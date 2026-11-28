@@ -24,7 +24,7 @@ use ndg_config::{
 };
 use ndg_html::{options::process_options, template};
 use ndg_manpage::types::NixOption;
-use ndg_utils::options::DocumentedValue;
+use ndg_utils::{markdown::create_processor, options::DocumentedValue};
 use rustc_hash::FxHashMap;
 use serde_json::json;
 use tempfile::TempDir;
@@ -140,7 +140,7 @@ fn render_options_page_can_render_nested_toc() {
   let mut config = minimal_config();
   config.module_options = Some("dummy.json".into());
   config.sidebar = Some(SidebarConfig {
-    options: Some(ndg_config::sidebar::OptionsConfig {
+    options: Some(OptionsConfig {
       depth: 2,
       nested: true,
       ..Default::default()
@@ -711,7 +711,7 @@ fn render_options_page_with_multiple_options() {
 #[test]
 fn render_search_page_respects_flag() {
   let mut config = minimal_config();
-  config.search = Some(ndg_config::search::SearchConfig {
+  config.search = Some(SearchConfig {
     enable: true,
     ..Default::default()
   });
@@ -801,7 +801,7 @@ fn render_options_page_contains_footer() {
 #[test]
 fn render_search_page_contains_navbar() {
   let mut config = minimal_config();
-  config.search = Some(ndg_config::search::SearchConfig {
+  config.search = Some(SearchConfig {
     enable: true,
     ..Default::default()
   });
@@ -818,7 +818,7 @@ fn render_search_page_contains_navbar() {
 #[test]
 fn render_search_page_contains_footer() {
   let mut config = minimal_config();
-  config.search = Some(ndg_config::search::SearchConfig {
+  config.search = Some(SearchConfig {
     enable: true,
     ..Default::default()
   });
@@ -1029,7 +1029,7 @@ fn sidebar_numbering_excludes_special_files() {
   config.sidebar = Some(SidebarConfig {
     numbered:             true,
     number_special_files: false, // Default behavior
-    ordering:             ndg_config::sidebar::SidebarOrdering::Alphabetical,
+    ordering:             SidebarOrdering::Alphabetical,
     group_by_dir:         false,
     show_group_counts:    true,
     collapsible:          false,
@@ -1090,7 +1090,7 @@ fn sidebar_numbering_special_files_included() {
   config.sidebar = Some(SidebarConfig {
     numbered:             true,
     number_special_files: true, // enable numbering for special files
-    ordering:             ndg_config::sidebar::SidebarOrdering::Alphabetical,
+    ordering:             SidebarOrdering::Alphabetical,
     group_by_dir:         false,
     show_group_counts:    true,
     collapsible:          false,
@@ -1157,7 +1157,7 @@ fn sidebar_numbering_disabled_no_numbers() {
   config.sidebar = Some(SidebarConfig {
     numbered:             false, // Numbering disabled
     number_special_files: false,
-    ordering:             ndg_config::sidebar::SidebarOrdering::Alphabetical,
+    ordering:             SidebarOrdering::Alphabetical,
     group_by_dir:         false,
     show_group_counts:    true,
     collapsible:          false,
@@ -1569,7 +1569,7 @@ This is a standalone page.
     input_dir: Some(input_dir.to_path_buf()),
     output_dir: output_dir.clone(),
     highlight_code: false,
-    search: Some(ndg_config::search::SearchConfig {
+    search: Some(SearchConfig {
       enable: false,
       ..Default::default()
     }),
@@ -1577,8 +1577,7 @@ This is a standalone page.
   };
 
   // Process markdown files, this should populate config.included_files
-  let processor = ndg_utils::markdown::create_processor(&config, None)
-    .expect("create processor");
+  let processor = create_processor(&config, None).expect("create processor");
   let processed =
     ndg_utils::process_markdown_files(&mut config, Some(&processor))
       .expect("Failed to process markdown files");
@@ -1703,15 +1702,14 @@ This content should be rendered only in split.html.
     input_dir: Some(input_dir.to_path_buf()),
     output_dir,
     highlight_code: false,
-    search: Some(ndg_config::search::SearchConfig {
+    search: Some(SearchConfig {
       enable: false,
       ..Default::default()
     }),
     ..Default::default()
   };
 
-  let processor = ndg_utils::markdown::create_processor(&config, None)
-    .expect("create processor");
+  let processor = create_processor(&config, None).expect("create processor");
   let processed =
     ndg_utils::process_markdown_files(&mut config, Some(&processor))
       .expect("Failed to process markdown files");
@@ -1773,8 +1771,7 @@ fn html_into_file_rejects_paths_outside_the_output_directory() {
     highlight_code: false,
     ..Default::default()
   };
-  let processor = ndg_utils::markdown::create_processor(&config, None)
-    .expect("create processor");
+  let processor = create_processor(&config, None).expect("create processor");
 
   let result = ndg_utils::process_markdown_files(&mut config, Some(&processor));
   assert!(result.as_ref().err().is_some_and(|error| {
@@ -1805,7 +1802,7 @@ fn render_page_exposes_user_defined_vars() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let html =
     template::render(&config, "body", "Title", &headers, rel_path, None)
       .expect("render should succeed");
@@ -1834,7 +1831,7 @@ fn render_page_builtin_vars_take_precedence_over_user_vars() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let html =
     template::render(&config, "body", "Title", &headers, rel_path, None)
       .expect("render should succeed");
@@ -1863,7 +1860,7 @@ fn render_page_exposes_builtin_ndg_version() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let html =
     template::render(&config, "body", "Title", &headers, rel_path, None)
       .expect("render should succeed");
@@ -1888,7 +1885,7 @@ fn render_page_user_vars_can_override_ndg_version() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let html =
     template::render(&config, "body", "Title", &headers, rel_path, None)
       .expect("render should succeed");
@@ -1915,7 +1912,7 @@ fn render_page_substitutes_vars_in_content() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let content = "<p>Version {{ project_version }}, URL {{ repo_url }}</p>";
   let html =
     template::render(&config, content, "Title", &headers, rel_path, None)
@@ -1942,7 +1939,7 @@ fn render_page_substitutes_builtin_vars_in_content() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let content = "<p>Generated with ndg {{ ndg_version }}</p>";
   let html =
     template::render(&config, content, "Title", &headers, rel_path, None)
@@ -1965,7 +1962,7 @@ fn render_page_unknown_vars_in_content_left_as_is() {
   config.template_path = Some(template_path);
 
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let content = "<p>Unknown: {{ no_such_var }}</p>";
   let html =
     template::render(&config, content, "Title", &headers, rel_path, None)
@@ -2473,7 +2470,7 @@ fn render_page_favicon_attribute_values_are_html_escaped() {
   use ndg_config::meta::FaviconEntry;
 
   let mut config = minimal_config();
-  config.meta = Some(ndg_config::meta::MetaConfig {
+  config.meta = Some(MetaConfig {
     favicon: vec![FaviconEntry {
       href:      PathBuf::from("favicon.png"),
       dest:      None,
@@ -2487,7 +2484,7 @@ fn render_page_favicon_attribute_values_are_html_escaped() {
   let content = "<p>Test</p>";
   let title = "Escaping Test";
   let headers = vec![];
-  let rel_path = std::path::Path::new("index.html");
+  let rel_path = Path::new("index.html");
   let html =
     template::render(&config, content, title, &headers, rel_path, None)
       .expect("render should succeed");
