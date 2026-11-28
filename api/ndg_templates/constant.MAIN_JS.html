@@ -572,6 +572,8 @@ function setupOptionChunkLoading(signal) {
       })
       .then((html) =&gt; {
         chunk.innerHTML = html;
+        // Late chunks miss the page sync, so match their pictures to the theme.
+        syncThemedImages(currentTheme(), chunk);
         chunk.removeAttribute(&quot;data-src&quot;);
         loadedChunks.add(index);
         updateStatus();
@@ -911,17 +913,9 @@ function markActiveNav() {
   });
 }
 
-function clientPageName(url) {
-  const name = new URL(url, window.location.href).pathname.split(&quot;/&quot;).pop();
-  return name === &quot;&quot; ? &quot;index.html&quot; : name;
-}
-
-function isOptionsPageUrl(url) {
-  const target = new URL(url, window.location.href);
-  return (
-    target.origin === window.location.origin &amp;&amp;
-    clientPageName(target) === &quot;options.html&quot;
-  );
+// Get a URL&#39;s directory depth.
+function clientPageDepth(url) {
+  return new URL(&quot;.&quot;, url).pathname.split(&quot;/&quot;).length;
 }
 
 function isPlainNavigationClick(event) {
@@ -957,15 +951,6 @@ function replaceClientPage(next, url, push, scrollX, scrollY) {
   }
 
   if (push) {
-    history.replaceState(
-      Object.assign({}, history.state, {
-        ndgClientPage: true,
-        scrollX: window.scrollX,
-        scrollY: window.scrollY,
-      }),
-      &quot;&quot;,
-      window.location.href,
-    );
     history.pushState({ ndgClientPage: true, scrollX: 0, scrollY: 0 }, &quot;&quot;, url);
   }
 
@@ -999,28 +984,32 @@ function transitionClientPage(update) {
 }
 
 function setupClientNavigation() {
-  history.scrollRestoration = &quot;manual&quot;;
-  history.replaceState(
-    Object.assign({}, history.state, {
-      ndgClientPage: true,
-      scrollX: window.scrollX,
-      scrollY: window.scrollY,
-    }),
-    &quot;&quot;,
-    window.location.href,
-  );
+  const optionsPath = document.documentElement.dataset.optionsPath;
+  if (!optionsPath) return;
+
+  let renderedPage = new URL(window.location.href);
+  const optionsUrl = new URL(optionsPath, document.baseURI);
+  if (optionsUrl.origin !== renderedPage.origin) return;
+
+  const optionsIndexPath = optionsUrl.pathname.endsWith(&quot;/&quot;)
+    ? `${optionsUrl.pathname}index.html`
+    : null;
+  const isOptionsPage = (url) =&gt;
+    url.origin === optionsUrl.origin &amp;&amp;
+    (url.pathname === optionsUrl.pathname || url.pathname === optionsIndexPath);
 
   let navigating = false;
   const navigate = async (url, push, scrollX, scrollY) =&gt; {
     if (navigating) return;
     navigating = true;
     try {
-      const next = await loadClientPage(url);
-      await transitionClientPage(() =&gt;
-        replaceClientPage(next, url, push, scrollX, scrollY),
-      );
+      const next = await loadClientPage(url.href);
+      await transitionClientPage(() =&gt; {
+        replaceClientPage(next, url.href, push, scrollX, scrollY);
+        renderedPage = url;
+      });
     } catch {
-      window.location.assign(url);
+      window.location.assign(url.href);
     } finally {
       navigating = false;
     }
@@ -1033,23 +1022,29 @@ function setupClientNavigation() {
 
     const url = new URL(link.href, window.location.href);
     if (
-      !isOptionsPageUrl(url) ||
-      clientPageName(window.location.href) === &quot;options.html&quot;
+      url.href.includes(&quot;#&quot;) ||
+      !isOptionsPage(url) ||
+      isOptionsPage(renderedPage) ||
+      clientPageDepth(url) !== clientPageDepth(renderedPage)
     ) {
       return;
     }
 
     event.preventDefault();
-    navigate(url.href, true, 0, 0);
+    navigate(url, true, 0, 0);
   });
 
   window.addEventListener(&quot;popstate&quot;, (event) =&gt; {
-    if (!event.state?.ndgClientPage) {
-      window.location.assign(window.location.href);
+    const url = new URL(window.location.href);
+    if (
+      url.pathname === renderedPage.pathname &amp;&amp;
+      url.search === renderedPage.search
+    ) {
       return;
     }
-    if (!isOptionsPageUrl(window.location.href)) {
-      history.scrollRestoration = &quot;auto&quot;;
+    if (
+      !event.state?.ndgClientPage || !isOptionsPage(url) || url.href.includes(&quot;#&quot;)
+    ) {
       window.location.reload();
       return;
     }
@@ -1059,7 +1054,7 @@ function setupClientNavigation() {
     const scrollY = Number.isFinite(event.state.scrollY)
       ? event.state.scrollY
       : 0;
-    navigate(window.location.href, false, scrollX, scrollY);
+    navigate(url, false, scrollX, scrollY);
   });
 }
 
@@ -1381,9 +1376,9 @@ function initializePage() {
 
 // Light and dark theme. The inline script of each page applies the stored
 // theme to `&lt;html data-theme&gt;` before the first paint. Without `data-theme`,
-// the theme is `auto` and follows the color scheme of the system. The
-// stylesheet reads `data-theme`, so this code only changes it, stores it,
-// updates the images and labels, and dispatches `ndg:themechange` on
+// the theme is `auto`. In auto mode, `data-theme-resolved` holds the system
+// scheme so CSS waits for applyTheme before starting color transitions.
+// Changes also update images and labels and dispatch `ndg:themechange` on
 // `document` with the `mode` and the `resolved` theme.
 const THEME_STORAGE_KEY = &quot;theme&quot;;
 const DARK_SCHEME_QUERY = &quot;(prefers-color-scheme: dark)&quot;;
@@ -1401,13 +1396,35 @@ function resolveTheme(mode) {
   return mode === &quot;auto&quot; ? systemTheme() : mode;
 }
 
+function syncThemeAttributes(mode, resolved) {
+  const { dataset } = document.documentElement;
+  if (mode === &quot;auto&quot;) {
+    dataset.themeResolved = resolved;
+    delete dataset.theme;
+  } else {
+    dataset.theme = mode;
+    delete dataset.themeResolved;
+  }
+}
+
+function saveThemePreference(mode) {
+  try {
+    if (mode === &quot;auto&quot;) {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+    } else {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    }
+  } catch {
+    // localStorage unavailable: the theme applies to this page only
+  }
+}
+
 // A `&lt;source media=&quot;(prefers-color-scheme: dark)&quot;&gt;` of a `&lt;picture&gt;` follows
 // only the system. For a selected theme, replace each color scheme feature
 // with a feature that always matches or never matches. A browser shows the
 // page on a bitmap screen, thus `(grid: 0)` always matches and `(grid: 1)`
 // never matches. The `data-scheme-media` attribute keeps the original query.
 function syncThemedImages(mode, root = document) {
-  const resolved = resolveTheme(mode);
   root
     .querySelectorAll(
       &quot;picture &gt; source[media*=&#39;prefers-color-scheme&#39;], picture &gt; source[data-scheme-media]&quot;,
@@ -1420,15 +1437,15 @@ function syncThemedImages(mode, root = document) {
           : source.dataset.schemeMedia.replace(
               /\(\s*prefers-color-scheme\s*:\s*(light|dark)\s*\)/gi,
               (_, scheme) =&gt;
-                scheme.toLowerCase() === resolved ? &quot;(grid: 0)&quot; : &quot;(grid: 1)&quot;,
+                scheme.toLowerCase() === mode ? &quot;(grid: 0)&quot; : &quot;(grid: 1)&quot;,
             );
     });
 }
 
 // The label tells what a click does, as the icon does.
-function syncThemeToggles(mode) {
+function syncThemeToggles(resolved) {
   const label =
-    resolveTheme(mode) === &quot;dark&quot;
+    resolved === &quot;dark&quot;
       ? &quot;Switch to the light theme&quot;
       : &quot;Switch to the dark theme&quot;;
   document.querySelectorAll(&quot;[data-theme-toggle]&quot;).forEach((toggle) =&gt; {
@@ -1437,17 +1454,30 @@ function syncThemeToggles(mode) {
   });
 }
 
+let themeTransitionFrame;
+
+function startThemeTransition() {
+  // Use one color duration for the switch without changing normal hover timing.
+  const root = document.documentElement;
+  cancelAnimationFrame(themeTransitionFrame);
+  root.classList.add(&quot;theme-changing&quot;);
+  // Keep the class through a paint; running transitions retain their timing.
+  themeTransitionFrame = requestAnimationFrame(() =&gt; {
+    themeTransitionFrame = requestAnimationFrame(() =&gt; {
+      root.classList.remove(&quot;theme-changing&quot;);
+    });
+  });
+}
+
 function applyTheme(mode) {
-  if (mode === &quot;auto&quot;) {
-    delete document.documentElement.dataset.theme;
-  } else {
-    document.documentElement.dataset.theme = mode;
-  }
-  syncThemeToggles(mode);
+  startThemeTransition();
+  const resolved = resolveTheme(mode);
+  syncThemeAttributes(mode, resolved);
+  syncThemeToggles(resolved);
   syncThemedImages(mode);
   document.dispatchEvent(
     new CustomEvent(&quot;ndg:themechange&quot;, {
-      detail: { mode, resolved: resolveTheme(mode) },
+      detail: { mode, resolved },
     }),
   );
 }
@@ -1461,25 +1491,19 @@ function nextTheme(mode, system) {
 }
 
 function setupThemeToggle() {
-  syncThemeToggles(currentTheme());
+  const mode = currentTheme();
+  const resolved = resolveTheme(mode);
+  syncThemeAttributes(mode, resolved);
+  syncThemeToggles(resolved);
 
   document.addEventListener(&quot;click&quot;, (event) =&gt; {
     if (!event.target.closest?.(&quot;[data-theme-toggle]&quot;)) return;
     const mode = nextTheme(currentTheme(), systemTheme());
-    try {
-      if (mode === &quot;auto&quot;) {
-        localStorage.removeItem(THEME_STORAGE_KEY);
-      } else {
-        localStorage.setItem(THEME_STORAGE_KEY, mode);
-      }
-    } catch {
-      // localStorage unavailable: the theme applies to this page only
-    }
+    saveThemePreference(mode);
     applyTheme(mode);
   });
 
-  // In `auto`, the stylesheet follows the system, but other scripts can need
-  // the event.
+  // Change the resolved scheme and transition timing together in auto mode.
   window.matchMedia(DARK_SCHEME_QUERY).addEventListener(&quot;change&quot;, () =&gt; {
     if (currentTheme() === &quot;auto&quot;) applyTheme(&quot;auto&quot;);
   });

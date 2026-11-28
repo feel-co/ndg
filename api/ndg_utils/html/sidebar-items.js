@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["calculate_root_relative_path","content_to_plaintext","generate_asset_paths","html_to_plaintext","is_block_element","normalize_plaintext"]};
+window.SIDEBAR_ITEMS = {"fn":["calculate_root_relative_path","content_to_plaintext","generate_asset_paths","html_to_plaintext","is_block_element","is_external_url","is_index_page","join_href","legacy_redirect_html","logical_link_target","normalize_plaintext","page_file","page_href","pretty_content_url","rewrite_pretty_content_urls"]};

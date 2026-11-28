@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_CSS","MAIN_JS","SEARCH_CORE_JS","SEARCH_JS","SEARCH_WORKER_JS"],"fn":["copy_assets","copy_custom_assets","copy_script_files","copy_template_asset","generate_css","process_asset_file"]};
+window.SIDEBAR_ITEMS = {"constant":["ASSETS_DIR","DEFAULT_CSS","MAIN_FILENAME","SEARCH_WORKER_FILENAME","STYLE_FILENAME"],"fn":["copy_assets","copy_custom_assets","copy_script_files","copy_template_asset","favicon_files","generate_css","process_asset_file","script_files","search_asset_templates","visit_asset_destinations","visit_custom_assets"]};

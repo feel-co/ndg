@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["process_nixdoc"]};
+window.SIDEBAR_ITEMS = {"fn":["prepare_nixdoc"],"struct":["PreparedNixdoc"]};

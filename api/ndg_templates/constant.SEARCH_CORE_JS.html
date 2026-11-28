@@ -183,7 +183,7 @@
 
   const isOptionDocument = (doc) =&gt;
     doc?.title?.toLowerCase().startsWith(&quot;option: &quot;) ||
-    doc?.path?.startsWith(&quot;options.html#&quot;);
+    /^options(\.html|\/)#/.test(doc?.path ?? &quot;&quot;);
 
   const textMatchInfo = (text, rawQuery, searchTerms) =&gt; {
     const lowerText = typeof text === &quot;string&quot; ? text.toLowerCase() : &quot;&quot;;
