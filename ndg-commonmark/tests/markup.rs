@@ -1431,12 +1431,86 @@ fn test_options_include_block_renders_json_options() {
 
   assert!(
     html.contains(r#"<div class="option" id="option-services.nginx.enable">"#)
-      && html.contains("services.nginx.enable")
+      && html.contains(
+        r##"<a href="#option-services.nginx.enable" class="option-anchor">services.nginx.enable</a>"##
+      )
       && html.contains(
         r#"<div class="option-type">Type: <code>boolean</code></div>"#
       )
       && html.contains("Whether to enable nginx."),
     "options include should render option documentation. Got:\n{html}"
+  );
+}
+
+#[test]
+fn test_options_include_invalid_late_entry_is_atomic() {
+  use std::fs;
+
+  use tempfile::tempdir;
+
+  let dir = tempdir().expect("create temp dir");
+  fs::write(
+    dir.path().join("first.json"),
+    r#"{"first.option":{"type":"boolean"}}"#,
+  )
+  .expect("write first options include");
+  fs::write(
+    dir.path().join("last.json"),
+    r#"{"last.option":{"type":"boolean"}}"#,
+  )
+  .expect("write last options include");
+  fs::write(
+    dir.path().join("options.json"),
+    r#"{
+      "a.valid": {"type": "boolean", "description": "Must not render."},
+      "z.invalid": "not an option object"
+    }"#,
+  )
+  .expect("write invalid options include");
+
+  let md = "```{=include=} options\nfirst.json\noptions.json\nlast.json\n```";
+  let options = ndg_commonmark::MarkdownOptions {
+    nixpkgs: true,
+    highlight_code: false,
+    ..Default::default()
+  };
+  let processor =
+    ndg_commonmark::MarkdownProcessor::new(options).with_base_dir(dir.path());
+  let result = processor.render(md);
+
+  assert!(
+    result
+      .html
+      .contains("<!-- ndg: could not parse options include:"),
+    "invalid options include should emit its parse error. Got:\n{}",
+    result.html
+  );
+  assert!(
+    !result.html.contains("a.valid")
+      && !result.html.contains("Must not render."),
+    "an invalid late entry must not leave partial option output. Got:\n{}",
+    result.html
+  );
+  let first = result
+    .html
+    .find("option-first.option")
+    .expect("first include survives");
+  let diagnostic = result
+    .html
+    .find("<!-- ndg: could not parse options include:")
+    .expect("invalid include diagnostic");
+  let last = result
+    .html
+    .find("option-last.option")
+    .expect("last include renders");
+  assert!(first < diagnostic && diagnostic < last);
+  assert_eq!(
+    result
+      .included_files
+      .iter()
+      .map(|file| file.path.as_str())
+      .collect::<Vec<_>>(),
+    ["first.json", "options.json", "last.json"]
   );
 }
 

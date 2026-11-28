@@ -182,13 +182,20 @@ fn add_auto_id_to_heading(
 }
 
 #[cfg(feature = "nixpkgs")]
-fn render_options_include(content: &str) -> Option<String> {
-  let data: serde_json::Value = serde_json::from_str(content).ok()?;
-  let options = data.as_object()?;
-  let mut result = String::new();
+fn render_options_include(content: &str, result: &mut String) -> bool {
+  let Ok(data) = serde_json::from_str::<serde_json::Value>(content) else {
+    return false;
+  };
+  let Some(options) = data.as_object() else {
+    return false;
+  };
+  let start = result.len();
 
   for (name, value) in options {
-    let option_data = value.as_object()?;
+    let Some(option_data) = value.as_object() else {
+      result.truncate(start);
+      return false;
+    };
     let option_id = sanitize_option_id(name);
     let _ = writeln!(
       result,
@@ -235,7 +242,7 @@ fn render_options_include(content: &str) -> Option<String> {
     result.push_str("</div>\n");
   }
 
-  Some(result)
+  true
 }
 
 #[cfg(feature = "nixpkgs")]
@@ -243,44 +250,21 @@ fn read_options_includes(
   listing: &str,
   base_dir: &Path,
   included_files: &mut Vec<crate::types::IncludedFile>,
-) -> String {
+  result: &mut String,
+) {
   if let Some(source) = parse_options_source(listing) {
-    return read_options_file(&source, base_dir, included_files);
+    read_options_file(&source, base_dir, included_files, result);
+    return;
   }
-
-  let mut result = String::new();
 
   for line in listing.lines() {
     let trimmed = line.trim();
-    if trimmed.is_empty() || !is_safe_path(trimmed, base_dir) {
+    if trimmed.is_empty() {
       continue;
     }
 
-    let full_path = base_dir.join(trimmed);
-    if let Ok(content) = fs::read_to_string(&full_path) {
-      if let Some(rendered) = render_options_include(&content) {
-        result.push_str(&rendered);
-      } else {
-        let _ = writeln!(
-          result,
-          "<!-- ndg: could not parse options include: {} -->",
-          full_path.display()
-        );
-      }
-    } else {
-      let _ = writeln!(
-        result,
-        "<!-- ndg: could not include file: {} -->",
-        full_path.display()
-      );
-    }
-    included_files.push(crate::types::IncludedFile {
-      path:          trimmed.to_string(),
-      custom_output: None,
-    });
+    read_options_file(trimmed, base_dir, included_files, result);
   }
-
-  result
 }
 
 #[cfg(feature = "nixpkgs")]
@@ -300,17 +284,15 @@ fn read_options_file(
   source: &str,
   base_dir: &Path,
   included_files: &mut Vec<crate::types::IncludedFile>,
-) -> String {
-  let mut result = String::new();
+  result: &mut String,
+) {
   if !is_safe_path(source, base_dir) {
-    return result;
+    return;
   }
 
   let full_path = base_dir.join(source);
   if let Ok(content) = fs::read_to_string(&full_path) {
-    if let Some(rendered) = render_options_include(&content) {
-      result.push_str(&rendered);
-    } else {
+    if !render_options_include(&content, result) {
       let _ = writeln!(
         result,
         "<!-- ndg: could not parse options include: {} -->",
@@ -328,8 +310,6 @@ fn read_options_file(
     path:          source.to_string(),
     custom_output: None,
   });
-
-  result
 }
 
 /// Read and process files listed in an include block.
@@ -477,23 +457,24 @@ pub fn process_file_includes(
         include_listing.push('\n');
       }
 
-      let included = if directive.include_type.as_deref() == Some("options") {
+      if directive.include_type.as_deref() == Some("options") {
         read_options_includes(
           &include_listing,
           base_dir,
           &mut all_included_files,
-        )
+          &mut output,
+        );
       } else {
-        read_includes(
+        let included = read_includes(
           &include_listing,
           base_dir,
           directive.custom_output,
           directive.auto_id_prefix,
           &mut all_included_files,
           depth,
-        )?
-      };
-      output.push_str(&included);
+        )?;
+        output.push_str(&included);
+      }
       continue;
     }
 
