@@ -324,11 +324,8 @@ impl MarkdownProcessor {
     &self,
     content: &str,
   ) -> (String, Vec<crate::types::IncludedFile>) {
-    let mut processed = content.to_string();
+    let mut processed = super::extensions::process_myst_autolinks(content);
     let mut included_files = Vec::new();
-
-    // Process MyST-style autolinks first
-    processed = super::extensions::process_myst_autolinks(&processed);
 
     // Handle hard tabs in code blocks
     processed = self.process_hardtabs(&processed);
@@ -1256,10 +1253,26 @@ pub fn rewrite_cross_page_anchor_links<S: std::hash::BuildHasher>(
   if registry.is_empty() {
     return html.to_string();
   }
+  rewrite_anchor_links_with(html, current_page, |id| {
+    registry
+      .get(id)
+      .map(|(page, title)| (page.as_str(), title.as_str()))
+  })
+}
 
+/// Rewrite anchor links with a function that supplies the target page and
+/// title.
+///
+/// See [`rewrite_cross_page_anchor_links`] for link and title rules.
+#[must_use]
+pub fn rewrite_anchor_links_with<'a>(
+  html: &str,
+  current_page: &str,
+  target: impl Fn(&str) -> Option<(&'a str, &'a str)>,
+) -> String {
   kuchiki_postprocess_html(html, |document| {
     // Collect modifications first to avoid borrow conflicts.
-    let mut modifications: Vec<(kuchikikiki::NodeRef, String, Option<String>)> =
+    let mut modifications: Vec<(kuchikikiki::NodeRef, String, Option<&str>)> =
       Vec::new();
 
     for link_node in safe_select(document, "a[href^='#']") {
@@ -1275,7 +1288,7 @@ pub fn rewrite_cross_page_anchor_links<S: std::hash::BuildHasher>(
       let Some(href_val) = href else { continue };
 
       let anchor_id = href_val.trim_start_matches('#');
-      let Some((target_page, target_title)) = registry.get(anchor_id) else {
+      let Some((target_page, target_title)) = target(anchor_id) else {
         continue;
       };
 
@@ -1292,11 +1305,7 @@ pub fn rewrite_cross_page_anchor_links<S: std::hash::BuildHasher>(
         || current_text.trim() == "{{ANCHOR}}"
         || current_text.trim() == humanized.trim();
 
-      let new_text = if replace_text {
-        Some(target_title.clone())
-      } else {
-        None
-      };
+      let new_text = replace_text.then_some(target_title);
 
       modifications.push((link_node, new_href, new_text));
     }

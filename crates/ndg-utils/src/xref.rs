@@ -1,5 +1,5 @@
 //! Cross-page anchor registry and link-rewrite utilities.
-use ndg_commonmark::rewrite_cross_page_anchor_links;
+use ndg_commonmark::processor::core::rewrite_anchor_links_with;
 use rustc_hash::FxHashMap;
 
 use crate::markdown::ProcessedMarkdown;
@@ -48,10 +48,7 @@ pub fn build_anchor_registry(pages: &[ProcessedMarkdown]) -> AnchorRegistry {
 
 /// Apply cross-page link rewrites to all non-included pages in `pages`.
 ///
-/// Converts the registry to the flat form expected by
-/// [`rewrite_cross_page_anchor_links`] and mutates each page's `html_content`
-/// in place. Included pages are skipped, and their content is embedded within
-/// their parent page's output.
+/// Skip included pages. The parent page contains their content.
 pub fn apply_cross_page_link_rewrites(
   pages: &mut [ProcessedMarkdown],
   registry: &AnchorRegistry,
@@ -60,19 +57,15 @@ pub fn apply_cross_page_link_rewrites(
     return;
   }
 
-  let flat: FxHashMap<String, (String, String)> = registry
-    .iter()
-    .map(|(id, entry)| (id.clone(), (entry.page.clone(), entry.title.clone())))
-    .collect();
-
   for page in pages.iter_mut() {
     if page.is_included {
       continue;
     }
-    page.html_content = rewrite_cross_page_anchor_links(
-      &page.html_content,
-      &page.output_path,
-      &flat,
-    );
+    page.html_content =
+      rewrite_anchor_links_with(&page.html_content, &page.output_path, |id| {
+        registry
+          .get(id)
+          .map(|entry| (entry.page.as_str(), entry.title.as_str()))
+      });
   }
 }
