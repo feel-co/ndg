@@ -29,6 +29,7 @@ commonmark-nixpkgs = [
 ]
 default = [ "commonmark-ndg", "giallo", "nixdoc" ]
 giallo = [ "ndg-commonmark/giallo" ]
+minify-inline-js = [ "ndg-utils/minify-inline-js" ]
 nixdoc = [ "ndg-html/nixdoc" ]
 nrd = [ "commonmark-nixpkgs" ]
 serve = [ "dep:axum", "dep:tokio", "dep:tower-http", "dep:tempfile", "dep:walkdir" ]

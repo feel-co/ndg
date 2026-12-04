@@ -68,6 +68,7 @@ oxc_minifier       = "0.161.0"
 oxc_parser         = "0.161.0"
 oxc_span           = "0.161.0"
 printpdf           = "0.13.1"
+simple-minify-html = { version = "0.17.2", default-features = false }
 
 
 axum       = { version = "0.8.9", default-features = false }

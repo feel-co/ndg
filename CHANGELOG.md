@@ -85,6 +85,10 @@ changes.
 
 ### Changed
 
+- HTML minification no longer requires a second JavaScript minifier by default.
+  Build with `--features minify-inline-js` to minify inline script blocks when
+  HTML minification is enabled.
+
 - `ndg init` now generates configuration from the config types and defaults,
   keeping TOML field comments and optional-setting examples in sync as settings
   are added. JSON uses the same starter values without activating example paths

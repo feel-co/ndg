@@ -6,8 +6,8 @@ default, however, testing and bug reports are welcome :)
 
 ## Configuration
 
-Postprocessing behaviour of NDG is configured either through the `[postprocess]`
-section in `ndg.toml`, or via CLI flags. To configure it in your `ndg.toml`:
+Configure postprocessing in the `[postprocess]` section of `ndg.toml` or use
+the `--config` command-line override.
 
 ```toml
 [postprocess]
@@ -22,9 +22,7 @@ remove_comments = true
 Or, alternatively, by using CLI overrides:
 
 ```bash
-# Equivalent of setting `minify_html = true` under `[postprocess]`
-# as seen in the configuration example above.
-$ ndg html --config postprocess.minify_html=true
+ndg --config postprocess.minify_html=true html
 ```
 
 ## Options
@@ -59,14 +57,17 @@ you are aiming for the absolutely fastest document generation.
 
 ### HTML Minification
 
-Uses `minify-html` for fast, spec-compliant HTML minification. While enabled,
-NDG:
+Default builds use `simple-minify-html` when HTML minification is enabled. NDG:
 
 - Removes unnecessary whitespace while preserving content
 - Respects whitespace-sensitive elements (`<pre>`, `<code>`, etc.)
 - Removes HTML comments (configurable)
 - Removes optional closing tags where safe
 - Collapses boolean attributes
+
+To minify inline JavaScript, build NDG with the `minify-inline-js` Cargo feature
+and set `postprocess.minify_html = true`. The `postprocess.minify_js` option
+controls standalone JavaScript files independently.
 
 For example, for a given config:
 
@@ -109,14 +110,12 @@ You will receive the following output:
 <!doctype html><html lang=en><meta charset=UTF-8><title>Sample Page</title><body><!-- This is a comment --><div class=container><h1>Hello World</h1><p>This is a paragraph with lots of whitespace.</div><!-- Another comment -->
 ```
 
-<!-- markdownlint-enable MD014 -->
+<!-- markdownlint-enable MD013 -->
 
 ### CSS Minification
 
-We use the `lightningcss` crate pulled by the `minify-html` crate for
-production-grade CSS minification with parsing and optimization. This primarily
-affects large stylesheets, such as the ones provided by the default NDG
-template. While enabled, NDG:
+NDG uses `lightningcss` directly for standalone stylesheets, such as the ones
+provided by the default template. While enabled, NDG:
 
 - Removes unnecessary whitespace and comments
 - Optimizes color values (`#ff0000` -> `red`)

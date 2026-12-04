@@ -1,9 +1,11 @@
-use std::string::ToString;
-
-use lightningcss::{
-  stylesheet::{ParserFlags, ParserOptions, PrinterOptions, StyleSheet},
-  targets::Targets,
+use lightningcss::stylesheet::{
+  ParserFlags,
+  ParserOptions,
+  PrinterOptions,
+  StyleSheet,
 };
+#[cfg(feature = "minify-inline-js")]
+use minify_html as html_minifier;
 use misstep::{Result, report};
 use ndg_config::postprocess::PostprocessConfig;
 use oxc_allocator::Allocator;
@@ -11,18 +13,14 @@ use oxc_codegen::{Codegen, CodegenOptions};
 use oxc_minifier::{CompressOptions, MangleOptions, Minifier, MinifierOptions};
 use oxc_parser::Parser;
 use oxc_span::SourceType;
+#[cfg(not(feature = "minify-inline-js"))]
+use simple_minify_html as html_minifier;
 
-/// Apply HTML minification if enabled
+/// Minify HTML when enabled, or return the original content unchanged.
 ///
-/// # Arguments
-///
-/// * `content` - HTML content to process
-/// * `config` - Postprocessing configuration controlling minification behavior
-///
-/// # Returns
-///
-/// Returns the original content unchanged if `config.minify_html` is `false`,
-/// otherwise returns minified HTML.
+/// Inline JavaScript is minified only when built with `minify-inline-js`.
+/// The `minify_js` setting controls standalone JavaScript assets, not scripts
+/// embedded in HTML.
 ///
 /// # Errors
 ///
@@ -37,12 +35,17 @@ pub fn process_html(
 
   let html_opts = config.html_options();
 
-  let cfg = minify_html::Cfg {
+  let cfg = html_minifier::Cfg {
+    #[cfg(feature = "minify-inline-js")]
+    minify_js: true,
     keep_comments: !html_opts.remove_comments,
-    ..minify_html::Cfg::default()
+    ..html_minifier::Cfg::default()
   };
 
-  let minified = minify_html::minify(content.as_bytes(), &cfg);
+  #[cfg(feature = "minify-inline-js")]
+  let minified = html_minifier::minify(content.as_bytes(), &cfg);
+  #[cfg(not(feature = "minify-inline-js"))]
+  let minified = html_minifier::minify(content.as_bytes(), Some(cfg));
   String::from_utf8(minified)
     .map_err(|e| report!("Minified HTML contains invalid UTF-8: {}", e))
 }
@@ -87,12 +90,9 @@ pub fn process_css(
     .map_err(|e| report!("Failed to parse CSS: {e}"))?;
 
   let printer_opts = PrinterOptions {
-    minify:               css_opts.minify,
-    source_map:           None,
-    project_root:         css_opts.project_root.as_deref(),
-    targets:              Targets::default(),
-    analyze_dependencies: None,
-    pseudo_classes:       None,
+    minify: css_opts.minify,
+    project_root: css_opts.project_root.as_deref(),
+    ..PrinterOptions::default()
   };
 
   let result = stylesheet
@@ -229,6 +229,47 @@ mod tests {
       process_html(html, &config).unwrap(),
       "<div><!-- Keep -->Content</div>"
     );
+  }
+
+  #[test]
+  fn test_html_inline_js_requires_build_feature() {
+    let config = PostprocessConfig {
+      minify_html: true,
+      ..Default::default()
+    };
+    let html = concat!(
+      "<script>const total = 1 + 2;</script>",
+      "<script type=module>export const total = 1 + 2;</script>",
+      "<script type=application/ld+json>{ \"total\": 3 }</script>",
+      "<script>function {</script>",
+    );
+    let output = process_html(html, &config).unwrap();
+    if cfg!(feature = "minify-inline-js") {
+      assert!(
+        output.contains("<script>const total=3;</script>"),
+        "{output}"
+      );
+      assert!(
+        output.contains("<script type=module>export const total=3;</script>"),
+        "{output}"
+      );
+    } else {
+      assert!(
+        output.contains("<script>const total = 1 + 2;</script>"),
+        "{output}"
+      );
+      assert!(
+        output
+          .contains("<script type=module>export const total = 1 + 2;</script>"),
+        "{output}"
+      );
+    }
+    assert!(
+      output
+        .contains("<script type=application/ld+json>{ \"total\": 3 }</script>"),
+      "{output}"
+    );
+    assert!(output.contains("<script>function {</script>"), "{output}");
   }
 
   #[test]
