@@ -1,21 +1,22 @@
 //! Feature-specific Markdown processing extensions.
 use std::{
   fmt::Write,
-  fs,
   iter::Peekable,
-  path::{Component, Path},
   str::{Chars, Lines},
+};
+#[cfg(feature = "nixpkgs")]
+use std::{
+  fs,
+  path::{Component, Path},
 };
 
 use html_escape::{encode_double_quoted_attribute, encode_text};
 
 use super::{dom::safe_select, process::process_safe};
-use crate::{
-  types::IncludedFile,
-  utils::{
-    capitalize_first,
-    codeblock::{FenceTracker, InlineTracker},
-  },
+#[cfg(feature = "nixpkgs")] use crate::types::IncludedFile;
+use crate::utils::{
+  capitalize_first,
+  codeblock::{FenceTracker, InlineTracker},
 };
 
 /// Sanitize an option name into a valid HTML ID, matching nixos-render-docs
@@ -57,6 +58,7 @@ pub fn apply_gfm_extensions(markdown: &str) -> String {
 }
 
 /// Maximum recursion depth for file includes to prevent infinite recursion.
+#[cfg(feature = "nixpkgs")]
 const MAX_INCLUDE_DEPTH: usize = 8;
 
 /// Internal sentinel inserted between included files before block processing.

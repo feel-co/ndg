@@ -1,17 +1,8 @@
 # Syntax Highlighting in ndg-commonmark
 
-The syntax highlighting system in ndg-commonmark is designed with extensibility
-in mind, allowing different highlighting backends to be plugged in through a
-trait-based architecture. This enables users to choose the best highlighting
-engine for their needs while maintaining a consistent API.
-
-> [!TIP]
-> This document _highlights_[^1] using ndg-commonmark's syntax highlighting
-> system for developers who intend to integrate ndg-commonmark into their
-> project. If you are working with ndg, you may be more interested in its
-> documentation and the [syntax reference](./SYNTAX.md).
-
-[^1]: Ha, get it? Highlights. Ha.
+This guide shows how to highlight code in rendered Markdown or directly in a
+Rust program. Giallo is the default backend. Syntastica is available for users
+who need Tree-sitter query overrides.
 
 ## Quick Start
 
@@ -22,7 +13,7 @@ use ndg_commonmark::{MarkdownOptions, MarkdownProcessor};
 
 let mut options = MarkdownOptions::default();
 options.highlight_code = true;
-options.highlight_theme = Some("one-dark".to_string());
+options.highlight_theme = Some("dark-plus".to_string());
 
 let processor = MarkdownProcessor::new(options);
 
@@ -37,7 +28,8 @@ fn main() {
 
 "#;
 
-let result = processor.render(markdown); println!("{}", result.html);
+let result = processor.render(markdown);
+println!("{}", result.html);
 ````
 
 ### Direct Syntax Manager Usage
@@ -45,12 +37,12 @@ let result = processor.render(markdown); println!("{}", result.html);
 ```rust
 use ndg_commonmark::syntax::create_default_manager;
 
-let manager = create_default_manager()?;
+let manager = create_default_manager(None)?;
 
 let highlighted = manager.highlight_code(
     "fn main() { println!(\"Hello\"); }",
     "rust",
-    Some("one-dark"),
+    None, // Use the selected backend's default theme.
 )?;
 
 println!("{}", highlighted);
@@ -60,17 +52,19 @@ println!("{}", highlighted);
 
 ### Feature Flags
 
-The syntax highlighting system is controlled by feature flags:
+- `giallo`: Giallo syntax highlighting, enabled by default.
+- `syntastica`: Tree-sitter syntax highlighting, deprecated and scheduled for
+  removal in a future release. Disable default features before enabling it:
+  `giallo` and `syntastica` are mutually exclusive.
+- `ndg-flavored`: NDG Markdown extensions, independent of either backend.
 
-- `syntastica`: Enables Syntastica backend (enabled by `ndg-flavored`)
-- `ndg-flavored`: Enables all NDG-specific features including syntax
-  highlighting
-- `syntect`: Enables the legacy highlighting system. More lightweight, but lacks
-  language support.
+Without either backend feature, Markdown renders without syntax highlighting
+and `create_default_manager(None)` returns `SyntaxError::NoBackendAvailable`.
 
-```toml
-[dependencies]
-ndg-commonmark = { version = "1.0", features = ["syntastica"] }
+To use Syntastica with the NDG Markdown extensions:
+
+```bash
+cargo add ndg-commonmark --no-default-features --features ndg-flavored,syntastica
 ```
 
 ### MarkdownOptions
@@ -83,8 +77,8 @@ let mut options = MarkdownOptions::default();
 // Enable/disable syntax highlighting
 options.highlight_code = true;
 
-// Set default theme
-options.highlight_theme = Some("gruvbox-dark".to_string());
+// Specify a Giallo theme (leave unset to use the backend's default)
+options.highlight_theme = Some("light-plus".to_string());
 ```
 
 ### SyntaxConfig
@@ -92,27 +86,62 @@ options.highlight_theme = Some("gruvbox-dark".to_string());
 For advanced configuration, use `SyntaxConfig`:
 
 ```rust
-use ndg_commonmark::syntax::{SyntaxConfig, SyntaxManager};
-use std::collections::HashMap;
+use ndg_commonmark::syntax::create_default_manager;
 
-let mut config = SyntaxConfig::default();
+let mut manager = create_default_manager(None)?;
+let mut config = manager.config().clone();
 
-// Set default theme
-config.default_theme = Some("one-dark".to_string());
+// Set the default theme for Giallo
+config.default_theme = Some("light-plus".to_string());
 
 // Add custom language aliases
-config.language_aliases.insert("ts".to_string(), "typescript".to_string());
+config.language_aliases.insert("my-ts".to_string(), "typescript".to_string());
 
-// Configure fallback behavior
-config.fallback_to_plain = true;
+// Return an error for unsupported languages instead of using plain text
+config.fallback_to_plain = false;
 
-let manager = SyntaxManager::new(highlighter, config);
+manager.set_config(config);
 ```
+
+### Tree-sitter Query Overrides
+
+Query overrides are available only with the deprecated `syntastica` feature.
+Leave the query path unset when using Giallo: it uses TextMate grammars and
+rejects Tree-sitter query overrides.
+
+Pass the query directory to `create_default_manager` when highlighting
+directly:
+
+```rust
+use std::path::Path;
+use ndg_commonmark::syntax::create_default_manager;
+
+let manager = create_default_manager(Some(Path::new("queries")))?;
+```
+
+With `MarkdownProcessor`, set `MarkdownOptions::syntax_queries_path` to the
+query directory instead. Organize the files by language:
+
+```text
+queries/
+  markdown/
+    highlights.scm
+    injections.scm
+    locals.scm
+```
+
+Each file replaces the built-in query of the same type unless its first line
+is `;; extends` (or `;;extends`), which appends the file to the built-in query.
+Missing files fall back to the built-in queries. Overrides are preprocessed
+with Neovim-like compatibility enabled.
 
 ## Supported Languages
 
-The Syntastica crate supports a large variety of languages. We enable support
-for _all_ languages by default.
+Both backends include Nix support. Call
+`manager.highlighter().supported_languages()` to list languages for the active
+backend. Giallo uses [bundled TextMate grammars and themes].
+
+[bundled TextMate grammars and themes]: https://github.com/getzola/giallo/blob/v0.6.0/README.md#built-in
 
 ### Language Aliases
 
@@ -135,90 +164,54 @@ Common aliases are automatically resolved:
 Languages can be automatically detected from file extensions:
 
 ```rust
-let manager = create_default_manager()?;
+let manager = create_default_manager(None)?;
 
 if let Some(lang) = manager.highlighter().language_from_filename("main.rs") {
-    println!("Detected language: {}", lang); // "rust"
+    println!("Detected language: {lang}");
 }
 ```
 
 ## Themes
 
-The number and the names of supported themes depend on the backend crate used.
+Theme names depend on the active backend. Examples:
 
-### Syntastica Backend
+### Giallo Backend
+
+- `dark-plus` (default)
+- `light-plus`
+- `github-dark`
+
+Giallo emits inline styles on token spans. `MarkdownProcessor` places them
+inside NDG's existing `<pre class="highlight"><code class="language-NAME">`
+wrapper. No separate syntax highlighting stylesheet is required.
+
+### Syntastica Backend (Deprecated)
 
 - `one-dark` (default)
 - `one-light`
 - `gruvbox-dark`
 - `gruvbox-light`
-- `github`
-
-### Syntect Backend
-
-- `InspiredGitHub` (default)
-- Plus all themes from syntect's default theme set
 
 ### Using Themes
+
+These theme names apply to Giallo:
 
 ```rust
 // With MarkdownProcessor
 let mut options = MarkdownOptions::default();
-options.highlight_theme = Some("gruvbox-dark".to_string());
+options.highlight_theme = Some("light-plus".to_string());
 
 // With SyntaxManager
-let highlighted = manager.highlight_code(code, "rust", Some("one-dark"))?;
+let highlighted = manager.highlight_code(code, "rust", Some("dark-plus"))?;
 ```
 
-### Custom Themes
-
-#### For Syntastica
-
-```rust
-use syntastica::theme;
-use ndg_commonmark::syntax::SyntasticaHighlighter;
-
-let theme = theme! {
-    "purple": "#c678dd",
-    "blue": "#61afef",
-    "keyword": "$purple",
-    "function": "$blue",
-};
-
-let mut highlighter = SyntasticaHighlighter::new()?;
-highlighter.add_theme("my-theme".to_string(), theme);
-```
-
-## Backends
-
-### Backend Selection
-
-The backend is automatically selected based on feature flags:
-
-1. If `syntastica` feature is enabled, then the Syntastica crate will be used.
-2. If `syntect` feature is enabled, then Syntect will be used for syntax
-   highlighting.
-3. If neither are enabled, then ndg-commonmark will not do _any_ syntax
-   highlighting at all.
-
-Manual backend selection:
-
-```rust
-use ndg_commonmark::syntax::{SyntasticaHighlighter, SyntaxManager, SyntaxConfig};
-
-// Explicitly use Syntastica
-#[cfg(feature = "syntastica")]
-let highlighter = Box::new(SyntasticaHighlighter::new()?);
-
-// Explicitly use Syntect
-let highlighter = Box::new(SyntectHighlighter::default());
-
-let manager = SyntaxManager::with_highlighter(highlighter);
-```
+Use `manager.highlighter().available_themes()` to list discoverable themes or
+`manager.highlighter().has_theme(name)` to check a specific name.
 
 ## Error Handling
 
-Example:
+Giallo falls back to its default theme for unknown theme names. Syntastica can
+return `ThemeNotFound` instead. To handle backend errors:
 
 ```rust
 use ndg_commonmark::syntax::SyntaxError;
@@ -226,27 +219,22 @@ use ndg_commonmark::syntax::SyntaxError;
 match manager.highlight_code(code, "unknown-lang", None) {
     Ok(html) => println!("Success: {}", html),
     Err(SyntaxError::UnsupportedLanguage(lang)) => {
-        eprintln!("Language '{}' not supported", lang);
+        eprintln!("Language '{lang}' not supported");
     }
     Err(SyntaxError::ThemeNotFound(theme)) => {
-        eprintln!("Theme '{}' not found", theme);
+        eprintln!("Theme '{theme}' not found");
     }
     Err(SyntaxError::HighlightingFailed(msg)) => {
-        eprintln!("Highlighting failed: {}", msg);
+        eprintln!("Highlighting failed: {msg}");
     }
-    Err(e) => eprintln!("Other error: {}", e),
+    Err(e) => eprintln!("Other error: {e}"),
 }
 ```
 
 ## Performance Considerations
 
-ndg-commonmark is fast, very fast. Though you will still want to keep somethings
-in mind to retain the performance benefits of ndg-commonmark. Here are some tips
-that you might find useful.
-
-1. Create syntax managers once and reuse them compatibility
-2. Limit available themes as theme changes can be expensive
-3. Avoid manual language specification when possible
+Reuse the same `MarkdownProcessor` or `SyntaxManager` for multiple documents
+or code blocks instead of constructing one for each render.
 
 ## Advanced Usage
 
@@ -255,11 +243,9 @@ that you might find useful.
 Implement the `SyntaxHighlighter` trait for custom backends:
 
 ```rust
-use ndg_commonmark::syntax::{SyntaxHighlighter, SyntaxResult, SyntaxError};
+use ndg_commonmark::syntax::{SyntaxHighlighter, SyntaxResult};
 
-struct CustomHighlighter {
-    // Your implementation
-}
+struct CustomHighlighter;
 
 impl SyntaxHighlighter for CustomHighlighter {
     fn name(&self) -> &'static str {
@@ -274,9 +260,9 @@ impl SyntaxHighlighter for CustomHighlighter {
         vec!["default".to_string()]
     }
 
-    fn highlight(&self, code: &str, language: &str, theme: Option<&str>) -> SyntaxResult<String> {
-        // Your highlighting logic
-        Ok(format!("<pre><code>{}</code></pre>", html_escape::encode_text(code)))
+    fn highlight(&self, code: &str, _language: &str, _theme: Option<&str>) -> SyntaxResult<String> {
+        // Return an HTML fragment; the Markdown processor wraps it.
+        Ok(html_escape::encode_text(code).into_owned())
     }
 
     fn language_from_extension(&self, extension: &str) -> Option<String> {
@@ -286,35 +272,4 @@ impl SyntaxHighlighter for CustomHighlighter {
         }
     }
 }
-```
-
-### Tree-sitter Query Overrides
-
-When syntax highlighting is enabled with the `syntastica` backend, you can
-override Tree-sitter queries through configuration.
-
-Set `syntax_queries_path` in your NDG config, then place query files in this
-layout:
-
-```text
-<syntax_queries_path>/
-  <language>/
-    highlights.scm
-    injections.scm
-    locals.scm
-```
-
-- `<language>` must match a Syntastica language name (for example: `markdown`,
-  `rust`, `nix`, `html`).
-- Any file you provide overrides that built-in query for the language.
-- Missing files fall back to bundled Syntastica queries.
-- User queries are processed with Neovim-like compatibility enabled, including
-  common injection query syntax patterns.
-
-Example override to force Markdown fenced code blocks to be injected as Bash:
-
-```scm
-((fenced_code_block
-  (code_fence_content) @injection.content)
- (#set! injection.language "bash"))
 ```

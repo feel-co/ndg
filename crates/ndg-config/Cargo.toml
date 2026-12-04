@@ -12,7 +12,7 @@ version.workspace      = true
 publish                = false
 
 [features]
-commonmark-ndg     = [ "ndg-commonmark/ndg-flavored", "ndg-commonmark/syntastica" ]
+commonmark-ndg     = [ "ndg-commonmark/ndg-flavored" ]
 commonmark-nixpkgs = [ "ndg-commonmark/nixpkgs" ]
 default            = [ "commonmark-ndg" ]
 

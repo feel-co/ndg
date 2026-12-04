@@ -24,8 +24,8 @@
 //!   syntax extensions.
 //! - **Role markup and Nix-specific features**: Support for `{command}` blocks,
 //!   option references, file includes, and more.
-//! - **Syntax highlighting**: Modern, themeable code highlighting for many
-//!   languages.
+//! - **Syntax highlighting**: Giallo by default, with a legacy Syntastica
+//!   option. See [`syntax`] for feature flags and query support.
 //! - **Extensible**: Use feature flags to enable only the extensions you need.
 //!
 //! ## Usage Examples
@@ -76,6 +76,9 @@
 //! fine-grained control over all features. This is useful for applications that
 //! need to dynamically configure the Markdown processor.
 //!
+//! This example uses `github-dark`, a Giallo theme. Theme names depend on the
+//! compiled backend.
+//!
 //! ```rust
 //! use ndg_commonmark::{
 //!   MarkdownExtension,
@@ -92,7 +95,7 @@
 //!     MarkdownExtension::MathLatex,
 //!   ])
 //!   .highlight_code(true)
-//!   .highlight_theme(Some("github"))
+//!   .highlight_theme(Some("github-dark"))
 //!   .build();
 //!
 //! let processor = MarkdownProcessor::new(options);
@@ -118,6 +121,7 @@ pub use crate::processor::{
   process_myst_autolinks,
   process_role_markup,
 };
+#[doc(inline)]
 pub use crate::source_references::{
   ReferenceKind,
   SourceReference,

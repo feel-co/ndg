@@ -1,19 +1,7 @@
-//! Syntastica-based syntax highlighting backend.
+//! Legacy Tree-sitter syntax highlighting with support for query overrides.
 //!
-//! This module provides a modern tree-sitter based syntax highlighter using the
-//! Syntastica library, which offers excellent language support including native
-//! Nix highlighting.
-//!
-//! ## Theme Support
-//!
-//! We programmatically load all available themes from `syntastica-themes`
-//! Some of the popular themes included are:
-//!
-//! - github (dark/light variants)
-//! - gruvbox (dark/light)
-//! - nord, dracula, catppuccin
-//! - tokyo night, solarized, monokai
-//! - And many more...
+//! Syntastica includes Nix highlighting and defaults to `one-dark`. Query
+//! overrides are loaded for each language on first use.
 
 use std::{
   fs,
@@ -329,12 +317,14 @@ fn query_path_for_lang(
 }
 
 impl SyntasticaHighlighter {
-  /// Create a new Syntastica highlighter with all available themes.
+  /// Create a Syntastica highlighter with an optional query directory.
+  ///
+  /// The directory is read only when each language is first highlighted.
   ///
   /// # Errors
   ///
-  /// Currently never returns an error, but returns a Result for API
-  /// consistency.
+  /// Construction currently has no fallible operations. Errors reading or
+  /// compiling queries are reported during highlighting.
   pub fn new(syntax_queries_dir: Option<&Path>) -> SyntaxResult<Self> {
     let mut themes = FxHashMap::default();
 
@@ -584,14 +574,14 @@ impl SyntaxHighlighter for SyntasticaHighlighter {
   }
 }
 
-/// Create a Syntastica-based syntax manager with default configuration.
+/// Create a Syntastica manager using `one-dark` as its default theme.
 ///
-/// Syntastica provides modern tree-sitter based syntax highlighting with
-/// excellent language support including native Nix highlighting.
+/// See [`SyntasticaHighlighter::new`] for when query overrides are loaded.
 ///
 /// # Errors
 ///
-/// Returns an error if the Syntastica highlighter fails to initialize.
+/// Construction currently has no fallible operations. Errors reading or
+/// compiling queries are reported during highlighting.
 pub fn create_syntastica_manager(
   syntax_queries_dir: Option<&Path>,
 ) -> SyntaxResult<SyntaxManager> {

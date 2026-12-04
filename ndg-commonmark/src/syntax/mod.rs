@@ -1,11 +1,12 @@
-//! Provides a trait-based architecture for syntax highlighting that allows
-//! multiple backends to be plugged in.
-//! Currently supported backends:
-//! - **Syntastica** - Modern tree-sitter based highlighting with 60+ themes
-//! - **Syntect** - Uses Sublime Text syntax definitions, with two-face added
-//!   for extended syntax definitions
+//! Trait-based syntax highlighting with Giallo and legacy Syntastica backends.
+//!
+//! The `giallo` feature is enabled by default. To use the deprecated
+//! `syntastica` backend instead, disable default features before enabling
+//! `syntastica`. Without either feature, Markdown renders without syntax
+//! highlighting.
 
 use std::path::Path;
+
 pub mod error;
 pub mod types;
 
@@ -13,59 +14,71 @@ pub mod types;
 pub use error::{SyntaxError, SyntaxResult};
 pub use types::{SyntaxConfig, SyntaxHighlighter, SyntaxManager};
 
-// Compile-time check for mutually exclusive backends
-#[cfg(all(feature = "syntastica", feature = "syntect"))]
+#[cfg(all(feature = "giallo", feature = "syntastica"))]
 compile_error!(
-  "Cannot enable both 'syntastica' and 'syntect' features simultaneously. \
-   They are mutually exclusive."
+  "The 'giallo' and 'syntastica' features are mutually exclusive."
 );
 
-// Syntastica backend implementation
+#[cfg(feature = "giallo")] mod giallo;
 #[cfg(feature = "syntastica")] mod syntastica;
 #[cfg(feature = "syntastica")] pub use syntastica::*;
 
-// Syntect backend implementation
-#[cfg(feature = "syntect")] mod syntect;
-#[cfg(feature = "syntect")] pub use syntect::*;
-
-/// Create the default syntax manager based on available features.
+/// Check that the compiled backend accepts a Tree-sitter query directory.
 ///
-/// This function will:
-/// - Use **Syntastica** if the 'syntastica' feature is enabled
-/// - Use **Syntect** if the 'syntect' feature is enabled
-/// - Return an error if both are enabled (mutual exclusivity check)
-/// - Return an error if neither is enabled
-///
-/// **Note**: While the `Syntect` feature is enabled, the two-face crate
-/// will also be pulled to provide additional Syntax highlighting.
+/// This checks feature support only. It does not access the file system or
+/// validate the queries.
 ///
 /// # Errors
 ///
-/// Returns an error if both syntastica and syntect features are enabled,
-/// or if neither feature is enabled, or if backend initialization fails.
+/// Returns an error unless the Syntastica backend is compiled in.
+pub const fn validate_syntax_queries_path(_path: &Path) -> SyntaxResult<()> {
+  if cfg!(feature = "syntastica") {
+    Ok(())
+  } else {
+    Err(SyntaxError::UnsupportedQueries)
+  }
+}
+
+/// Create a syntax manager using the enabled backend.
+///
+/// Pass `None` to use the backend's built-in grammars and queries. A query
+/// directory is only supported by Syntastica; see
+/// [`crate::MarkdownOptions::syntax_queries_path`] for its layout.
+///
+/// # Errors
+///
+/// Returns an error if the backend is unavailable, initialization fails, or
+/// Tree-sitter queries are supplied without the Syntastica backend.
+///
+/// # Examples
+///
+/// ```
+/// use ndg_commonmark::create_default_manager;
+///
+/// # fn main() -> Result<(), ndg_commonmark::SyntaxError> {
+/// # if cfg!(any(feature = "giallo", feature = "syntastica")) {
+/// let manager = create_default_manager(None)?;
+/// let html = manager.highlight_code("let x = 1; in x", "nix", None)?;
+/// # assert!(!html.is_empty());
+/// # }
+/// # Ok(())
+/// # }
+/// ```
 pub fn create_default_manager(
   syntax_queries_dir: Option<&Path>,
 ) -> SyntaxResult<SyntaxManager> {
-  #[cfg(not(feature = "syntastica"))]
-  let _ = syntax_queries_dir;
-
-  // Runtime check for mutual exclusivity (backup to compile-time check)
-  #[cfg(all(feature = "syntastica", feature = "syntect"))]
-  {
-    return Err(SyntaxError::MutuallyExclusiveBackends);
+  if let Some(path) = syntax_queries_dir {
+    validate_syntax_queries_path(path)?;
   }
-
-  #[cfg(feature = "syntastica")]
+  #[cfg(feature = "giallo")]
+  {
+    giallo::create_giallo_manager()
+  }
+  #[cfg(all(not(feature = "giallo"), feature = "syntastica"))]
   {
     create_syntastica_manager(syntax_queries_dir)
   }
-
-  #[cfg(feature = "syntect")]
-  {
-    create_syntect_manager()
-  }
-
-  #[cfg(not(any(feature = "syntastica", feature = "syntect")))]
+  #[cfg(not(any(feature = "giallo", feature = "syntastica")))]
   {
     Err(SyntaxError::NoBackendAvailable)
   }
@@ -119,44 +132,6 @@ mod tests {
     // Test that re-exports work at the module level
     let _config2: SyntaxConfig = SyntaxConfig::default();
     let _error2: SyntaxError = SyntaxError::BackendError("test".to_string());
-  }
-
-  #[cfg(feature = "syntect")]
-  #[test]
-  fn test_nix_language_support() -> SyntaxResult<()> {
-    let manager = create_default_manager(None)?;
-    let languages = manager.highlighter().supported_languages();
-
-    // Verify that Nix is supported via two-face
-    assert!(
-      languages.contains(&"nix".to_string()),
-      "Expected Nix language support via two-face"
-    );
-
-    // Test highlighting Nix code
-    // Without two-face Nix is not highlighted, so what we are *really* trying
-    // to test here is whether two-face integration worked.
-    let nix_code = r#"
-{ pkgs ? import <nixpkgs> {} }:
-
-pkgs.stdenv.mkDerivation rec {
-  pname = "hello";
-  version = "2.12";
-
-  src = pkgs.fetchurl {
-    url = "mirror://gnu/hello/${pname}-${version}.tar.gz";
-    sha256 = "1ayhp9v4m4rdhjmnl2bq3cibrbqqkgjbl3s7yk2nhlh8vj3ay16g";
-  };
-}
-"#;
-
-    let result = manager.highlight_code(nix_code, "nix", Some("Nord"));
-    assert!(
-      result.is_ok(),
-      "Failed to highlight Nix code: {:?}",
-      result.err()
-    );
-    Ok(())
   }
 
   struct NoopHighlighter;

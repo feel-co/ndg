@@ -5,9 +5,11 @@
 
 #[cfg(feature = "syntastica")] use std::fs;
 
-#[cfg(feature = "syntastica")]
+#[cfg(any(feature = "giallo", feature = "syntastica"))]
 use ndg_commonmark::create_default_manager;
-use ndg_commonmark::{MarkdownOptions, MarkdownProcessor};
+#[cfg(feature = "giallo")]
+use ndg_commonmark::syntax::SyntaxResult;
+use ndg_commonmark::{MarkdownOptions, MarkdownProcessor, ProcessorFeature};
 
 #[test]
 fn test_syntax_highlighting_pipeline() {
@@ -30,10 +32,20 @@ some code here
 ```
 "#;
 
+  let backend_available = cfg!(any(feature = "giallo", feature = "syntastica"));
+  assert_eq!(
+    processor.has_feature(ProcessorFeature::SyntaxHighlighting),
+    backend_available
+  );
+  assert_eq!(
+    processor.syntax_highlighting_backend().is_some(),
+    backend_available
+  );
+
   let html = processor.render(markdown).html;
 
   assert!(html.contains("println"));
-  assert!(html.contains("<span style="));
+  assert_eq!(html.contains("<span style="), backend_available);
   assert!(html.contains("<code>fn main()</code>"));
   assert!(html.contains("some code here"));
 }
@@ -44,6 +56,8 @@ fn test_syntax_highlighting_disabled() {
     highlight_code: false,
     ..Default::default()
   });
+  assert!(!processor.has_feature(ProcessorFeature::SyntaxHighlighting));
+  assert_eq!(processor.syntax_highlighting_backend(), None);
 
   let html = processor
     .render("```rust\nfn main() { println!(\"Hello\"); }\n```")
@@ -51,6 +65,37 @@ fn test_syntax_highlighting_disabled() {
 
   assert!(html.contains("fn main"));
   assert!(!html.contains("<span style="));
+}
+
+#[cfg(feature = "giallo")]
+#[test]
+fn test_giallo_nix_themes_and_plain_fallback() -> SyntaxResult<()> {
+  use kuchikikiki::parse_html;
+  use tendril::TendrilSink;
+
+  let manager = create_default_manager(None)?;
+  assert_eq!(manager.highlighter().name(), "Giallo");
+  assert!(manager.highlighter().has_theme("dark-plus"));
+  assert!(manager.highlighter().has_theme("github-light"));
+  assert_eq!(
+    manager
+      .highlighter()
+      .language_from_filename("flake.nix")
+      .as_deref(),
+    Some("nix")
+  );
+  let code = "let greeting = \"Grüße <world> & co\";\n\nin greeting\n";
+  let dark = manager.highlight_code(code, "nixos", None)?;
+  let light = manager.highlight_code(code, "Nix", Some("github-light"))?;
+  assert!(dark.contains("<span style="));
+  assert!(dark.contains("&lt;world&gt;"));
+  assert_ne!(dark, light);
+  assert_eq!(parse_html().one(dark).text_contents(), code);
+  assert_eq!(
+    manager.highlight_code("<test> &", "unknown-language", None)?,
+    "&lt;test&gt; &amp;"
+  );
+  Ok(())
 }
 
 #[cfg(feature = "syntastica")]

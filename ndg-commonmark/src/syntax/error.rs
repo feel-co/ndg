@@ -15,13 +15,12 @@ pub enum SyntaxError {
   #[error("Backend initialization failed: {0}")]
   BackendError(String),
   #[error(
-    "Cannot enable both 'syntastica' and 'syntect' features simultaneously. \
-     They are mutually exclusive."
-  )]
-  MutuallyExclusiveBackends,
-  #[error(
-    "No syntax highlighting backend available. Enable either 'syntastica' or \
-     'syntect' feature."
+    "No syntax highlighting backend available. Enable 'giallo' or \
+     'syntastica'."
   )]
   NoBackendAvailable,
+  #[error(
+    "Tree-sitter query overrides require the deprecated 'syntastica' backend"
+  )]
+  UnsupportedQueries,
 }

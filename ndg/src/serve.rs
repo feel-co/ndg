@@ -1,3 +1,5 @@
+//! Serve generated HTML locally and publish successful watch rebuilds.
+
 use std::{
   collections::BTreeMap,
   env::current_dir,
@@ -26,6 +28,8 @@ use ndg::{
   html::template::clear_template_caches,
   utils::assets::visit_asset_destinations,
 };
+use rustc_hash::FxHashSet;
+use tempfile::TempDir;
 use tokio::{net::TcpListener, sync::RwLock, task::spawn_blocking};
 use tower_http::services::ServeDir;
 use walkdir::WalkDir;
@@ -33,8 +37,10 @@ use walkdir::WalkDir;
 use crate::{generate_documentation, load_config};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
+const REBUILD_DEBOUNCE: Duration = Duration::from_millis(400);
 const REVISION_ROUTE: &str = "/__ndg/revision";
 
+/// Serve existing files on the loopback interface without watching inputs.
 pub async fn serve_docs(output_dir: &Path, port: u16) -> Result<()> {
   let listener = bind(port).await?;
   writeln!(
@@ -49,6 +55,9 @@ pub async fn serve_docs(output_dir: &Path, port: u16) -> Result<()> {
     .map_err(Into::into)
 }
 
+/// Build, serve, and reload the preview when project inputs change.
+///
+/// A build failure does not replace the last published site.
 pub async fn watch_docs(
   cli: Cli,
   config: Config,
@@ -59,7 +68,7 @@ pub async fn watch_docs(
   let url = format!("http://{}", listener.local_addr()?);
   let preview = Arc::new(Preview::new(&config.output_dir)?);
   let previous = preview.snapshot(&cli, &config, root)?;
-  let staging = preview.stage(&cli, config.clone(), root, 0)?;
+  let staging = preview.stage(&cli, &config, root, 0)?;
   drop(preview.promote(staging, 0)?);
 
   let revision_preview = Arc::clone(&preview);
@@ -117,6 +126,8 @@ fn site(output: &Path) -> Router {
 
 struct Preview {
   output:   PathBuf,
+  // Readers must not observe the gap between moving the old site away and
+  // installing its replacement.
   publish:  RwLock<()>,
   revision: AtomicU64,
 }
@@ -169,9 +180,7 @@ impl Preview {
         pending_since = Some(Instant::now());
         continue;
       }
-      if pending_since
-        .is_none_or(|since| since.elapsed() < Duration::from_millis(400))
-      {
+      if pending_since.is_none_or(|since| since.elapsed() < REBUILD_DEBOUNCE) {
         continue;
       }
       pending_since = None;
@@ -185,11 +194,12 @@ impl Preview {
         }
         config = fresh;
         let revision = self.revision.load(Ordering::Relaxed).wrapping_add(1);
-        let staging = self.stage(cli, config.clone(), root, revision)?;
+        let staging = self.stage(cli, &config, root, revision)?;
         let installed = {
           let _guard = self.publish.blocking_write();
           self.promote(staging, revision)
         }?;
+        // Remove the old site outside the publication lock.
         drop(installed);
         Ok(())
       })();
@@ -207,11 +217,11 @@ impl Preview {
   fn stage(
     &self,
     cli: &Cli,
-    mut config: Config,
+    config: &Config,
     root: &Path,
     revision: u64,
-  ) -> Result<tempfile::TempDir> {
-    self.check_output(cli, &config, root)?;
+  ) -> Result<TempDir> {
+    self.check_output(cli, config, root)?;
     let parent = self
       .output
       .parent()
@@ -222,16 +232,18 @@ impl Preview {
       .with_context(|| {
         format!("Cannot stage output beside {}", self.output.display())
       })?;
+    let mut config = config.clone();
     config.output_dir = staging.path().join("next");
     clear_template_caches();
     generate_documentation(&mut config, &root.join(".ndg-cache/markdown"))?;
-    let mut copied_html = rustc_hash::FxHashSet::default();
+    let mut copied_html = FxHashSet::default();
     visit_asset_destinations(&config, |path, is_dir| {
       if !is_dir && path.extension().is_some_and(|ext| ext == "html") {
         copied_html.insert(config.output_dir.join(path));
       }
       Ok(())
     })?;
+    // Do not modify HTML assets that were copied verbatim.
     inject_reload(&config.output_dir, revision, &copied_html)?;
     Ok(staging)
   }
@@ -293,11 +305,7 @@ impl Preview {
     Ok(())
   }
 
-  fn promote(
-    &self,
-    staging: tempfile::TempDir,
-    revision: u64,
-  ) -> Result<tempfile::TempDir> {
+  fn promote(&self, staging: TempDir, revision: u64) -> Result<TempDir> {
     let backup = staging.path().join("previous");
     let replaced = match fs::rename(&self.output, &backup) {
       Ok(()) => true,
@@ -541,7 +549,7 @@ fn log_changes(previous: &Snapshot, current: &Snapshot) {
 fn inject_reload(
   directory: &Path,
   revision: u64,
-  copied_html: &rustc_hash::FxHashSet<PathBuf>,
+  copied_html: &FxHashSet<PathBuf>,
 ) -> Result<()> {
   for entry in fs::read_dir(directory).with_context(|| {
     format!("Cannot read generated output {}", directory.display())
@@ -579,6 +587,39 @@ mod tests {
 
   use super::*;
 
+  #[cfg(feature = "syntastica")]
+  #[test]
+  fn test_watch_detects_highlight_query_changes() -> Result<()> {
+    let temp = tempfile::tempdir()?;
+    let root = temp.path();
+    let queries = root.join("queries");
+    let language = queries.join("rust");
+    fs::create_dir_all(&language)?;
+    let highlights = language.join("highlights.scm");
+    let config = Config {
+      syntax_queries_path: Some(queries),
+      output_dir: root.join("out"),
+      ..Config::default()
+    };
+    let mut cli = Cli::try_parse_from(["html", "--watch"])?;
+    let config_path = root.join("ndg.toml");
+    fs::write(&config_path, "syntax_queries_path = 'queries'\n")?;
+    cli.config_files.push(config_path);
+    let preview = Preview::new(&config.output_dir)?;
+    let before = preview.snapshot(&cli, &config, root)?;
+
+    fs::write(&highlights, "(integer_literal) @number")?;
+    let highlights = highlights.canonicalize()?;
+    let after = preview.snapshot(&cli, &config, root)?;
+
+    assert!(!before.contains_key(&highlights));
+    assert_eq!(
+      after.get(&highlights).map(|(kind, ..)| *kind),
+      Some(InputKind::Content)
+    );
+    Ok(())
+  }
+
   #[test]
   fn test_watch_publishes_edits_but_keeps_output_on_failure() -> Result<()> {
     let root = tempfile::tempdir()?;
@@ -601,14 +642,14 @@ mod tests {
     let output = config.output_dir.join("index.html");
     for (revision, title) in [(0, "Initial"), (1, "Updated")] {
       fs::write(&source, format!("# {title}"))?;
-      let staged = preview.stage(&cli, config.clone(), root, revision)?;
+      let staged = preview.stage(&cli, &config, root, revision)?;
       drop(preview.promote(staged, revision)?);
       assert!(fs::read_to_string(&output)?.contains(title));
     }
 
     let good_page = fs::read(&output)?;
     fs::write(&template, "{% definitely_invalid")?;
-    assert!(preview.stage(&cli, config, root, 2).is_err());
+    assert!(preview.stage(&cli, &config, root, 2).is_err());
     assert_eq!(fs::read(output)?, good_page);
     assert_eq!(preview.revision.load(Ordering::Relaxed), 1);
     Ok(())

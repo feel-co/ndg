@@ -13,7 +13,6 @@ version.workspace      = true
 [features]
 commonmark-ndg = [
   "ndg-commonmark/ndg-flavored",
-  "ndg-commonmark/syntastica",
   "ndg-config/commonmark-ndg",
   "ndg-html/commonmark-ndg",
   "ndg-manpage/commonmark-ndg",
@@ -28,7 +27,9 @@ commonmark-nixpkgs = [
   "ndg-pdf/commonmark-nixpkgs",
   "ndg-utils/commonmark-nixpkgs",
 ]
-default = [ "commonmark-ndg", "nixdoc" ]
+default = [ "commonmark-ndg", "giallo", "nixdoc" ]
+giallo = [ "ndg-commonmark/giallo" ]
+syntastica = [ "ndg-commonmark/syntastica" ]
 nixdoc = [ "ndg-html/nixdoc" ]
 nrd = [ "commonmark-nixpkgs" ]
 serve = [ "dep:axum", "dep:tokio", "dep:tower-http", "dep:tempfile", "dep:walkdir" ]

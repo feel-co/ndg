@@ -76,22 +76,25 @@ pub struct MarkdownOptions {
   /// Enable Nixpkgs/NixOS documentation extensions.
   pub nixpkgs: bool,
 
-  /// Enable syntax highlighting for code blocks.
+  /// Request syntax highlighting for code blocks when a backend is available.
   pub highlight_code: bool,
 
   /// Additional Comrak Markdown extensions to enable.
   pub extensions: Vec<MarkdownExtension>,
 
-  /// Optional: Custom syntax highlighting theme name.
+  /// Theme name for the compiled backend, or `None` to use its default.
   pub highlight_theme: Option<String>,
 
   /// Optional URL mappings for `{manpage}` roles.
   pub manpage_urls: Option<FxHashMap<String, String>>,
 
-  /// Optional: Path to user-provided Tree-sitter query overrides.
+  /// Directory of Tree-sitter query overrides for the deprecated Syntastica
+  /// backend. For example, `queries` contains `<language>/highlights.scm`,
+  /// `<language>/injections.scm`, and `<language>/locals.scm`. Missing files
+  /// use the built-in queries.
   ///
-  /// Expected layout:
-  /// `queries/<language>/{highlights,injections,locals}.scm`
+  /// If highlighting is requested with another backend, setting this option
+  /// prevents the highlighter from initializing.
   pub syntax_queries_path: Option<String>,
 
   /// Enable automatic linking for option role markup.
@@ -127,8 +130,8 @@ impl MarkdownOptions {
       gfm:                 cfg!(feature = "gfm"),
       nixpkgs:             cfg!(feature = "nixpkgs"),
       highlight_code:      cfg!(any(
-        feature = "syntastica",
-        feature = "syntect"
+        feature = "giallo",
+        feature = "syntastica"
       )),
       extensions:          Vec::new(),
       highlight_theme:     None,
@@ -164,18 +167,7 @@ impl MarkdownOptions {
 
 impl Default for MarkdownOptions {
   fn default() -> Self {
-    Self {
-      gfm:                 cfg!(feature = "gfm"),
-      nixpkgs:             cfg!(feature = "nixpkgs"),
-      highlight_code:      cfg!(feature = "syntastica"),
-      extensions:          Vec::new(),
-      manpage_urls:        None,
-      syntax_queries_path: None,
-      highlight_theme:     None,
-      auto_link_options:   true,
-      valid_options:       None,
-      tab_style:           TabStyle::None,
-    }
+    Self::with_all_features()
   }
 }
 
@@ -396,7 +388,7 @@ impl MarkdownOptionsBuilder {
     self
   }
 
-  /// Set the path to user-provided Tree-sitter query overrides.
+  /// Set [`MarkdownOptions::syntax_queries_path`].
   #[must_use]
   pub fn syntax_queries_path<S: Into<String>>(self, path: Option<S>) -> Self {
     fn inner(

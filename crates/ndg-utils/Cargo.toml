@@ -15,7 +15,7 @@ publish                = false
 workspace = true
 
 [features]
-commonmark-ndg     = [ "ndg-commonmark/ndg-flavored", "ndg-commonmark/syntastica", "ndg-config/commonmark-ndg" ]
+commonmark-ndg     = [ "ndg-commonmark/ndg-flavored", "ndg-config/commonmark-ndg" ]
 commonmark-nixpkgs = [ "ndg-commonmark/nixpkgs", "ndg-config/commonmark-nixpkgs" ]
 default            = [ "commonmark-ndg" ]
 

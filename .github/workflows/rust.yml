@@ -88,7 +88,7 @@ jobs:
     if: ${{ needs.changes.outputs.files_changed == 'true' }}
     strategy:
       matrix:
-        backend: [syntastica, syntect]
+        backend: [giallo, syntastica]
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -111,6 +111,10 @@ jobs:
 
       - name: Test backend with NDG extensions
         run: cargo nextest run -p ndg-commonmark --no-default-features --features ndg-flavored,${{ matrix.backend }}
+
+      - name: Check NDG binary with Syntastica
+        if: matrix.backend == 'syntastica'
+        run: cargo check -p ndg --no-default-features --features commonmark-ndg,nixdoc,syntastica --bin ndg
 
   lint:
     name: Format and lint
@@ -140,8 +144,8 @@ jobs:
         run: |
           # All features would enable both mutually exclusive syntax backends.
           cargo clippy --workspace --all-targets --features ndg/serve -- -D warnings
+          cargo clippy -p ndg-commonmark --no-default-features --features ndg-flavored,giallo --all-targets -- -D warnings
           cargo clippy -p ndg-commonmark --no-default-features --features ndg-flavored,syntastica --all-targets -- -D warnings
-          cargo clippy -p ndg-commonmark --no-default-features --features ndg-flavored,syntect --all-targets -- -D warnings
 
   test:
     name: Test

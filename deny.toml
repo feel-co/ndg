@@ -72,7 +72,6 @@ feature-depth = 1
 #db-urls = ["https://github.com/rustsec/advisory-db"]
 # A list of advisory IDs to ignore. Note that ignored advisories will still
 # output a note when they are encountered.
-ignore = [ { id = "RUSTSEC-2024-0320", reason = "Used by Syntect and there is no alternative" } ]
 # If this is true, then cargo deny will use the git executable to fetch advisory database.
 # If this is false, then it uses a built-in git library.
 # Setting this to true can be helpful if you have special authentication requirements that cargo-deny does not support.
@@ -106,6 +105,10 @@ confidence-threshold = 0.8
 # aren't accepted for every possible crate as with the normal allow list
 exceptions = [
   { allow = [ "EUPL-1.2" ], crate = "misstep" },
+  { allow = [ "EUPL-1.2" ], crate = "giallo" },
+  { allow = [ "BSD-3-Clause" ], crate = "zstd" },
+  { allow = [ "BSD-3-Clause" ], crate = "zstd-safe" },
+  { allow = [ "BSD-3-Clause" ], crate = "zstd-sys" },
   { allow = [ "EUPL-1.2" ], crate = "pound" },
   { allow = [ "EUPL-1.2" ], crate = "pound-derive" },
   { allow = [ "EUPL-1.2" ], crate = "pound-derive-impl" },

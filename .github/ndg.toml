@@ -46,7 +46,7 @@ generate_anchors = true
 # Whether to enable syntax highlighting for code blocks
 highlight_code = true
 
-# Path to user-defined Tree-sitter query overrides
+# Path to Tree-sitter query overrides (deprecated Syntastica backend only)
 # syntax_queries_path = "queries"
 
 # How to handle hard tabs in code blocks (one of "none", "warn", or "normalize")

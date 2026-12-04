@@ -95,6 +95,18 @@ changes.
   dependency graphs. Error context and backtraces should be preserved with no
   issues, but please do open issues if you notice anything.
 
+- Giallo replaces Syntastica as the default syntax highlighter in `ndg` and
+  `ndg-commonmark`. The `giallo` Cargo feature is independent of NDG's
+  `commonmark-ndg` Markdown extensions. Syntastica is still available in both
+  crates via the `syntastica` feature, which cannot be enabled alongside
+  `giallo`. Syntastica is **deprecated**, and will be removed in a future
+  release. Tree-sitter query overrides (`syntax_queries_path`) only work with
+  Syntastica, and will also be removed.
+
+### Removed
+
+- Remove the Syntect syntax highlighting backend from `ndg-commonmark`.
+
 ### Fixed
 
 - Fragment links that already resolve on the current page stay on that page.

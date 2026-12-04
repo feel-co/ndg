@@ -87,33 +87,9 @@ you can also consider NDG a _battle-tested_ solution.
 
 ## Usage
 
-The primary interface of NDG is the `ndg` CLI utility. There are several
-subcommands to handle different documentation tasks.
-
-```console
-$ ndg --help
-NDG: Not a Docs Generator
-
-Usage: ndg [OPTIONS] [COMMAND]
-
-Commands:
-  init      Initialize a new NDG configuration file
-  export    Export default templates to a directory for customization
-  html      Process documentation and generate HTML
-  diagnose  Check documentation sources without writing output
-  man       Generate manpage from options
-  pdf       Generate PDF from options
-  help      Print this message or the help of the given subcommand(s)
-
-Options:
-  -v, --verbose...                  Increase logging verbosity
-  -q, --quiet...                    Decrease logging verbosity
-  -c, --config-file <CONFIG_FILES>  Path to configuration file(s) (TOML or JSON, can be specified multiple times) Multiple files are merged in order, with later files overriding earl
-ier ones
-      --config <CONFIG_OVERRIDES>   Override configuration values (KEY=VALUE format, can be used multiple times)
-  -h, --help                        Print help
-  -V, --version                     Print version
-```
+NDG provides `init` and `export` for setup, `html`, `man`, and `pdf` for
+generation, and `diagnose` for checking sources without generating output.
+Run `ndg --help` to list the commands and global options.
 
 Run `ndg <command> --help` for command-specific options.
 
@@ -260,17 +236,19 @@ be used to provide ad-hoc overrides of specific NDG behaviour provided by the
 configuration file, or the default configuration, such as page indexing for
 search and code highlighting. Examples accepted by `ndg html`:
 
-- `--highlight-code`: Enables syntax highlighting for code blocks (disabled by
-  default if omitted).
-- `--serve`: _(requires the `serve` feature at compile time)_ Starts a local
-  HTTP server after generation to preview the output in your browser. Defaults
-  to port `3000`; override with `--serve-port <PORT>`.
-- `--watch`: _(requires the `serve` feature at compile time)_ Starts a local
-  preview, rebuilds after input changes, and reloads the browser. It uses port
-  `3000` by default; override it with `--serve-port <PORT>`. A failed rebuild
-  leaves the last successful output available. Use a dedicated output directory:
-  watch mode replaces its contents on a successful build. Changing `output_dir`
-  requires restarting the preview.
+- `--highlight-code`: Enables syntax highlighting for code blocks, overriding
+  `highlight_code = false` in configuration.
+- `--serve`: Build once, then serve the site locally.
+- `--watch`: Serve the generated site, rebuild on input changes, and reload
+  open preview pages after successful builds. Failed rebuilds leave the last
+  successful output available. Use a dedicated output directory: watch mode
+  replaces its contents on every successful build. Restart NDG to change that
+  directory.
+
+Both flags require the `serve` Cargo feature. The server listens on
+`127.0.0.1:3000` by default; use `--serve-port <PORT>` to choose another port.
+Open the printed URL in a browser, or add `--open` in watch mode to open it
+automatically.
 
 Example usage:
 
@@ -306,11 +284,9 @@ instead, for example `<command line>`.
 
 #### Checking local links and assets
 
-One can set `link_validation` in `ndg.toml` to check references authored in
-Markdown or inline HTML. With this optio set, NDG checks local page URLs,
-fragments, and copied assets. It reports missing or ambiguous targets _and_
-invalid paths at the referring source location. To check links in CI without
-generating a site, us
+Set `link_validation` in `ndg.toml` to check local page URLs, fragments, and
+asset references in Markdown and inline HTML. NDG reports missing or ambiguous
+targets and invalid paths at the location of the reference.
 
 - `"off"` (default): Skip local link checks.
 - `"warn"`: Report link problems without failing the command on those findings.
@@ -319,6 +295,8 @@ generating a site, us
 > [!NOTE]
 > An include-only file is not a link target unless it has its own published
 > page. NDG does not fetch external URLs or check links added by site templates.
+
+To fail CI on broken links without generating a site, run:
 
 ```bash
 ndg --config link_validation=error diagnose --json
@@ -421,8 +399,8 @@ Below is a comprehensive list of configuration options available in `ndg.toml`:
 - `sidebar.options.ordering` - Order option links and groups: `alphabetical`,
   `custom`, or input (`filesystem`)
 - `manpage_urls_path` - Path to manpage URL mappings JSON file
-- `syntax_queries_path` - Directory containing Tree-sitter query overrides for
-  Syntastica
+- `syntax_queries_path` - Directory containing Tree-sitter query overrides
+  (deprecated Syntastica backend only)
 - `revision` - Git revision for source file links (default: `"local"`)
 - `tab_style` - How to handle tabs in code blocks: `"none"`, `"warn"`, or
   `"normalize"` (default: `"none"`)
@@ -449,7 +427,6 @@ generate_anchors = true
 
 # Code block handling
 tab_style = "normalize"  # converts tabs to spaces
-syntax_queries_path = "queries" # expects '<lang>/{highlights,injections,locals}.scm'
 
 # Custom assets
 stylesheet_paths = ["custom.css"]
@@ -587,25 +564,30 @@ automatically link manpage citations in your documentation:
 }
 ```
 
-**Syntax Query Overrides (`syntax_queries_path`):**
+**Syntax Highlighting (`highlight_code`):**
 
-When using the default Syntastica syntax highlighter, you can override
-Tree-sitter queries per language.
+NDG uses [Giallo](https://github.com/getzola/giallo) to highlight fenced code
+blocks tagged with a supported language. The default theme is `dark-plus`.
+Set `highlight_code = false` for plain code blocks.
 
-Directory layout:
+The `giallo` Cargo feature is enabled by default and is independent of
+`commonmark-ndg`. If you build with `--no-default-features`, explicitly enable
+`giallo` to include syntax highlighting.
 
-```text
-queries/
-  markdown/
-    highlights.scm
-    injections.scm
-    locals.scm
+To keep using Syntastica, disable default features and enable `syntastica`
+instead of `giallo`. The two features are mutually exclusive. Syntastica is
+deprecated and will be removed in a future release.
+
+```bash
+cargo build -p ndg --no-default-features --features commonmark-ndg,nixdoc,syntastica
 ```
 
-- Any file you provide overrides the built-in query for that language/query
-  type.
-- Missing files fall back to Syntastica defaults.
-- Query overrides are preprocessed with Neovim-like compatibility enabled.
+With Syntastica, set `syntax_queries_path = "queries"` in `ndg.toml` to override
+Tree-sitter queries. Remove this setting when using Giallo, which uses TextMate
+grammars and rejects Tree-sitter overrides. See the [query override layout]
+for supported files and how they are applied.
+
+[query override layout]: https://ndg.feel-co.org/HIGHLIGHTING.html#tree-sitter-query-overrides
 
 **Custom Assets (`assets_dir`, `stylesheet_paths`, `script_paths`):**
 
@@ -644,65 +626,9 @@ robots = "index,follow"
 
 ### Generating HTML Documents
 
-As of `v2.0.0`, NDG features a more compartmentalized architecture with a focus
-on distinguishing between output formats more carefully. Prior to version 2.0.0,
-HTML was the "default" output format, and the only "blessed" one.
-
-In more recent versions of NDG, HTML support is fully mature and is available
-under the `html` subcommand. The `html` subcommand includes the following
-options:
-
-```console
-Usage: ndg html [OPTIONS]
-
-Options:
-  -i, --input-dir <INPUT_DIR>
-          Path to the directory containing markdown files
-  -o, --output-dir <OUTPUT_DIR>
-          Output directory for generated documentation
-  -p, --jobs <JOBS>
-          Number of threads to use for parallel processing
-  -t, --template <TEMPLATE>
-          Path to custom template file
-      --template-dir <TEMPLATE_DIR>
-          Path to directory containing template files. Templates override built-in ones (default.html, options.html, etc.)
-  -s, --stylesheet <STYLESHEET>
-          Path to custom stylesheet (can be specified multiple times)
-      --script <SCRIPT>
-          Path to custom JavaScript file (can be specified multiple times)
-  -T, --title <TITLE>
-          Title of the documentation. Will be used in various components via the templating options
-  -f, --footer <FOOTER>
-          Footer text for the documentation
-  -j, --module-options <MODULE_OPTIONS>
-          Path to a JSON file containing module options in the same format expected by nixos-render-docs
-      --options-filter-prefix <OPTION_FILTER_PREFIX>
-          Include only module options whose names start with this prefix
-      --options-filter-type <OPTION_FILTER_TYPE>
-          Include only module options whose type contains this text
-      --options-filter-search <OPTION_FILTER_SEARCH>
-          Include only module options whose name or description contains this text
-      --options-filter-has-default
-          Include only module options that define a default value
-      --options-filter-has-description
-          Include only module options that have a non-empty description
-      --options-filter-hide-internal
-          Hide module options marked internal or invisible
-      --manpage-urls <MANPAGE_URLS>
-          Path to manpage URL mappings JSON file
-      --highlight-code
-          Whether to enable syntax highlighting for code blocks
-      --revision <REVISION>
-          GitHub revision for linking to source files [default: local]
-  -h, --help
-          Print help
-```
-
-As covered in the previous chapters, you must NDG an **input directory**
-containing your markdown files (`--input-dir`), an **output directory**
-(`--output-dir`) to put the created files, and a **title** (`--title`) for basic
-functionality. Alternatively, those can all be read from a config file, passed
-to ndg through the `--config-file` option.
+Run `ndg html --help` to list the options supported by your build. Use
+`--input-dir` to select the Markdown sources and `--output-dir` to choose
+where to write the site. You can also set both paths in your configuration file.
 
 For example:
 
@@ -771,7 +697,7 @@ Nixdoc support is enabled in default builds. To omit `ndg-nixdoc`, `rnix`, and
 the parser dependencies, build with explicit features and leave out `nixdoc`:
 
 ```bash
-cargo build -p ndg --no-default-features --features commonmark-ndg
+cargo build -p ndg --no-default-features --features commonmark-ndg,giallo
 ```
 
 The extractor currently documents only statically named attribute bindings.

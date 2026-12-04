@@ -6,6 +6,7 @@ use std::{
   str::FromStr,
 };
 
+use ndg_commonmark::syntax::validate_syntax_queries_path;
 use ndg_macros::{ConfigTemplate, Configurable};
 use rustc_hash::FxHashMap;
 use serde::{Deserialize, Serialize};
@@ -132,7 +133,8 @@ pub struct Config {
   #[template(example = PathBuf::from("manpage-urls.json"))]
   pub manpage_urls_path: Option<PathBuf>,
 
-  /// Path to user-defined Tree-sitter query overrides.
+  /// Directory of Tree-sitter query overrides. Requires the `syntastica`
+  /// build feature; the default Giallo backend does not use this setting.
   #[config(key = "syntax_queries_path", allow_empty)]
   #[template(example = PathBuf::from("queries"))]
   pub syntax_queries_path: Option<PathBuf>,
@@ -158,6 +160,9 @@ pub struct Config {
   pub pretty_urls: bool,
 
   /// Check links to local pages, anchors, and assets.
+  ///
+  /// Defaults to `off`; set to `warn` to report issues or `error` to fail
+  /// the build when issues are found.
   #[config(key = "link_validation")]
   pub link_validation: LinkValidation,
 
@@ -383,6 +388,15 @@ impl Config {
       ));
     }
 
+    if let Some(path) = &self.syntax_queries_path {
+      validate_syntax_queries_path(path).map_err(|error| {
+        format!(
+          "invalid `syntax_queries_path` '{}': {error}",
+          path.display()
+        )
+      })?;
+    }
+
     if let Some(search) = &self.search {
       search.validate()?;
     }
@@ -412,8 +426,8 @@ impl Config {
   ///
   /// # Errors
   ///
-  /// Returns an error if the file cannot be read or parsed, or if the format is
-  /// unsupported.
+  /// Returns an error if the configuration is invalid, the file cannot be
+  /// read or parsed, or the format is unsupported.
   pub fn from_file<P: AsRef<Path>>(path: P) -> Result<Self, ConfigError> {
     fn inner(path: &Path) -> Result<Config, ConfigError> {
       let content = fs::read_to_string(path).map_err(|source| {
@@ -475,18 +489,15 @@ impl Config {
     inner(path.as_ref())
   }
 
-  /// Load configuration from file and CLI arguments, merging them.
+  /// Load and merge configuration files, then apply `KEY=VALUE` overrides.
   ///
-  /// This function loads configuration from a file (if provided or discovered),
-  /// then merges in CLI arguments, and validates required fields.
-  ///
-  /// # Arguments
-  ///
-  /// * `cli` - The parsed CLI arguments.
+  /// Files are merged in the order given. If none are listed, use the
+  /// discovered configuration file or fall back to the defaults.
   ///
   /// # Errors
   ///
-  /// Returns an error if required fields are missing or paths are invalid.
+  /// Returns an error if a configuration file cannot be read or parsed, or
+  /// if a field value or override is invalid.
   pub fn load(
     config_files: &[PathBuf],
     config_overrides: &[String],
@@ -524,18 +535,13 @@ impl Config {
       }
       Ok(config)
     };
-    let mut config = if !config_files.is_empty() {
-      // Config file(s) explicitly specified via CLI
-      // Load and merge them in order
-      let mut merged_config = read(&config_files[0])?;
-
-      // Merge additional config files if provided
-      for config_path in &config_files[1..] {
-        let additional_config = read(config_path)?;
-        merged_config.merge(additional_config);
+    let mut config = if let Some((first, rest)) = config_files.split_first() {
+      let mut merged_config = read(first)?;
+      for path in rest {
+        merged_config.merge(read(path)?);
       }
 
-      if config_files.len() > 1 {
+      if !rest.is_empty() {
         log::info!("Loaded and merged {} config files", config_files.len());
       }
 
@@ -635,21 +641,28 @@ impl Config {
     Ok(())
   }
 
-  /// Return the source of a configured path, if source tracking is active.
+  /// Return the recorded source for a path key, such as `script_paths.0`.
+  ///
+  /// Sources are configuration file paths or the marker `<command line>`.
+  /// Use [`Self::load_with_path_origins`] to request source tracking.
   #[must_use]
   pub fn path_origin(&self, key: &str) -> Option<&Path> {
     self.path_origins.get(key).map(PathBuf::as_path)
   }
 
   fn record_path_origins(&mut self, source: &Path) {
-    let origins = self
+    self.path_origins = self
       .configured_paths()
       .into_iter()
       .map(|(key, ..)| (key, source.to_path_buf()))
       .collect();
-    self.path_origins = origins;
   }
 
+  /// Merge another configuration into this one, giving it precedence.
+  ///
+  /// Lists append and optional values replace only when set. Other fields
+  /// take the incoming value. Recorded origins for appended paths follow
+  /// the paths to their new indices.
   pub fn merge(&mut self, other: Self) {
     let mut other = other;
     if other.meta.is_some() {
@@ -658,25 +671,24 @@ impl Config {
         .retain(|key, _| !key.starts_with("meta.favicon."));
     }
     let mut origins = mem::take(&mut self.path_origins);
+    // Shift origins for appended lists before the generated merge grows them.
+    let offsets = [
+      ("stylesheet_paths.", self.stylesheet_paths.len()),
+      ("script_paths.", self.script_paths.len()),
+      ("nixdoc_inputs.", self.nixdoc_inputs.len()),
+    ];
     for (key, source) in mem::take(&mut other.path_origins) {
-      let mut shifted = None;
-      for (field, offset) in [
-        ("stylesheet_paths.", self.stylesheet_paths.len()),
-        ("script_paths.", self.script_paths.len()),
-        ("nixdoc_inputs.", self.nixdoc_inputs.len()),
-      ] {
-        if offset != 0
-          && let Some(index) = key
-            .strip_prefix(field)
-            .and_then(|index| index.parse::<usize>().ok())
-        {
-          shifted = Some(format!("{field}{}", offset + index));
-          break;
+      let shifted = offsets.into_iter().find_map(|(field, offset)| {
+        if offset == 0 {
+          return None;
         }
-      }
+        let index = key.strip_prefix(field)?.parse::<usize>().ok()?;
+        Some(format!("{field}{}", offset + index))
+      });
       origins.insert(shifted.unwrap_or(key), source);
     }
     self.merge_fields(other);
+    // The generated merge replaces the runtime-only path origin map.
     self.path_origins = origins;
   }
 
@@ -805,7 +817,7 @@ impl Config {
       .map_or(Ok(()), |(_, message)| Err(ConfigError::Config(message)))
   }
 
-  /// Return the index and message of the first script destination error.
+  /// Return the first invalid script destination and its zero-based index.
   ///
   /// ```
   /// assert!(
@@ -843,11 +855,14 @@ impl Config {
     None
   }
 
-  /// Validate all paths specified in the configuration
+  /// Validate configured paths and custom script destinations.
+  ///
+  /// This does not report errors for `input_dir`. Use
+  /// [`Self::configured_path_errors`] to check it as well.
   ///
   /// # Errors
   ///
-  /// Returns an error if any configured path does not exist or is invalid.
+  /// Returns an error if a checked path or script destination is invalid.
   pub fn validate_paths(&self) -> Result<(), ConfigError> {
     self.validate_script_destinations()?;
     let errors: Vec<_> = self
@@ -867,6 +882,9 @@ impl Config {
   }
 
   /// Return invalid paths as configuration keys and error messages.
+  ///
+  /// List indices in keys such as `stylesheet_paths.0` are zero-based.
+  /// Use [`Self::path_origin`] to look up the source of a reported key.
   ///
   /// ```
   /// let config = ndg_config::Config::default();
@@ -1038,6 +1056,8 @@ mod tests {
     clippy::field_reassign_with_default,
     reason = "Fine in tests"
   )]
+
+  use std::slice::from_ref;
 
   use tempfile::TempDir;
 
@@ -1452,6 +1472,29 @@ mod tests {
 
     assert!(message.contains(&path.display().to_string()));
     assert!(message.contains("`jobs` must be greater than zero"));
+  }
+
+  #[test]
+  fn test_config_load_checks_syntax_query_backend() {
+    let temp = TempDir::new().unwrap();
+    let path = temp.path().join("ndg.toml");
+    fs::write(&path, "syntax_queries_path = 'queries'\n").unwrap();
+    let queries = Path::new("queries");
+    let loaded = Config::load_with_path_origins(from_ref(&path), &[]);
+
+    if validate_syntax_queries_path(queries).is_ok() {
+      let config = loaded.unwrap();
+      assert_eq!(config.syntax_queries_path.as_deref(), Some(queries));
+      assert_eq!(
+        config.path_origin("syntax_queries_path"),
+        Some(path.as_path())
+      );
+    } else {
+      let error = loaded.unwrap_err().to_string();
+      assert!(error.contains(&path.display().to_string()));
+      assert!(error.contains("`syntax_queries_path` 'queries'"));
+      assert!(error.contains("'syntastica'"));
+    }
   }
 
   #[test]

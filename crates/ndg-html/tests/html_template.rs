@@ -29,12 +29,6 @@ use rustc_hash::FxHashMap;
 use serde_json::json;
 use tempfile::TempDir;
 
-/// Checks for highlighted code HTML
-fn contains_highlighted_code(html: &str) -> bool {
-  // Accept either class-based or inline-style highlighting
-  html.contains("class=\"highlight\"") || html.contains("class=\"syntect\"")
-}
-
 fn minimal_config() -> Config {
   Config {
     title: "Test Site".to_string(),
@@ -568,10 +562,11 @@ fn render_page_with_syntax_highlighting() {
   let html =
     template::render(&config, &html_content, title, &headers, rel_path, None)
       .expect("Should render HTML with syntax highlighting");
-  assert!(
-    contains_highlighted_code(&html),
-    "HTML output should contain syntax-highlighted code"
+  assert_eq!(
+    html.contains("class=\"highlight\""),
+    processor.syntax_highlighting_backend().is_some()
   );
+  assert!(html.contains("language-rust"));
 }
 
 #[test]

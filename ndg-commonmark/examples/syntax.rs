@@ -1,3 +1,8 @@
+//! Demonstrate code highlighting with the compiled backend.
+//!
+//! Run with the default features for Giallo, or with
+//! `--no-default-features --features syntastica` for Syntastica.
+
 #![expect(clippy::print_stdout, reason = "This is an example file")]
 
 use std::error::Error;
@@ -34,7 +39,6 @@ fn demo_markdown_processor() {
 
   let options = MarkdownOptions {
     highlight_code: true,
-    highlight_theme: Some("one-dark".to_string()),
     ..Default::default()
   };
 
@@ -144,8 +148,7 @@ impl Default for Config {
 }
 "#;
 
-  let highlighted =
-    manager.highlight_code(rust_code, "rust", Some("one-dark"))?;
+  let highlighted = manager.highlight_code(rust_code, "rust", None)?;
   println!("Highlighted Rust code (excerpt):");
   if highlighted.len() > 200 {
     println!("{}...\n", &highlighted[..200]);

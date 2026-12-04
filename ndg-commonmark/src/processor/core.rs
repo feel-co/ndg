@@ -94,6 +94,9 @@ static HTML_TAG_RE: LazyLock<Regex> = LazyLock::new(|| {
 
 impl MarkdownProcessor {
   /// Create a new `MarkdownProcessor` with the given options.
+  ///
+  /// If the requested syntax backend cannot initialize, the processor logs
+  /// the error and renders without syntax highlighting.
   #[must_use]
   pub fn new(options: MarkdownOptions) -> Self {
     let manpage_urls = options.manpage_urls.clone();
@@ -133,6 +136,17 @@ impl MarkdownProcessor {
     &self.options
   }
 
+  /// Return the active syntax backend name, if any.
+  ///
+  /// Returns `None` if highlighting was disabled or initialization failed.
+  #[must_use]
+  pub fn syntax_highlighting_backend(&self) -> Option<&'static str> {
+    self
+      .syntax_manager
+      .as_ref()
+      .map(|manager| manager.highlighter().name())
+  }
+
   /// Set the base directory for resolving relative file paths.
   #[must_use]
   pub fn with_base_dir(mut self, base_dir: &Path) -> Self {
@@ -140,13 +154,15 @@ impl MarkdownProcessor {
     self
   }
 
-  /// Check if a specific feature is enabled.
+  /// Check whether a processor feature is active.
+  ///
+  /// Syntax highlighting is active only after its backend initializes.
   #[must_use]
   pub const fn has_feature(&self, feature: ProcessorFeature) -> bool {
     match feature {
       ProcessorFeature::Gfm => self.options.gfm,
       ProcessorFeature::Nixpkgs => self.options.nixpkgs,
-      ProcessorFeature::SyntaxHighlighting => self.options.highlight_code,
+      ProcessorFeature::SyntaxHighlighting => self.syntax_manager.is_some(),
       ProcessorFeature::ManpageUrls => self.manpage_urls.is_some(),
     }
   }
@@ -163,7 +179,7 @@ impl MarkdownProcessor {
     use kuchikikiki::parse_html;
     use tendril::TendrilSink;
 
-    if !self.options.highlight_code || self.syntax_manager.is_none() {
+    if self.syntax_manager.is_none() {
       return html.to_string();
     }
 
@@ -243,20 +259,6 @@ impl MarkdownProcessor {
     }
 
     result
-  }
-
-  /// Highlight code using the configured syntax highlighter, returns HTML
-  /// string
-  fn highlight_code_html(&self, code: &str, language: &str) -> Option<String> {
-    if !self.options.highlight_code {
-      return None;
-    }
-
-    let syntax_manager = self.syntax_manager.as_ref()?;
-
-    syntax_manager
-      .highlight_code(code, language, self.options.highlight_theme.as_deref())
-      .ok()
   }
 
   /// Render Markdown to HTML, extracting headers and title.
@@ -647,9 +649,9 @@ impl MarkdownProcessor {
   }
 
   fn highlight_codeblocks_document(&self, document: &kuchikikiki::NodeRef) {
-    if !self.options.highlight_code || self.syntax_manager.is_none() {
+    let Some(manager) = &self.syntax_manager else {
       return;
-    }
+    };
     let mut code_blocks = Vec::new();
     for code_node in safe_select(document, "pre > code") {
       if let Some(element) = code_node.as_element() {
@@ -666,8 +668,13 @@ impl MarkdownProcessor {
       }
     }
     for (pre_node, code, language) in code_blocks {
-      if let Some(highlighted) = self.highlight_code_html(&code, &language) {
+      if let Ok(highlighted) = manager.highlight_code(
+        &code,
+        &language,
+        self.options.highlight_theme.as_deref(),
+      ) {
         use tendril::TendrilSink;
+        let language = html_escape::encode_double_quoted_attribute(&language);
         let replacement = kuchikikiki::parse_html().one(format!(
           r#"<pre class="highlight"><code class="language-{language}">{highlighted}</code></pre>"#
         ));

@@ -17,7 +17,6 @@ workspace = true
 [features]
 commonmark-ndg = [
   "ndg-commonmark/ndg-flavored",
-  "ndg-commonmark/syntastica",
   "ndg-config/commonmark-ndg",
   "ndg-manpage/commonmark-ndg",
   "ndg-utils/commonmark-ndg",

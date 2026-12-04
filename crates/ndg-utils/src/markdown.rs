@@ -171,7 +171,7 @@ pub struct ProcessedMarkdown {
   pub conflicting_sources: Vec<PathBuf>,
 }
 
-const MARKDOWN_CACHE_SCHEMA: u8 = 3;
+const MARKDOWN_CACHE_SCHEMA: u8 = 4;
 
 #[derive(Serialize, Deserialize)]
 struct MarkdownCacheEntry {
@@ -538,11 +538,10 @@ fn digest_file(path: &Path) -> Option<String> {
   fs::read(path).ok().map(digest)
 }
 
-fn digest_tree(path: Option<&str>) -> String {
+fn digest_tree(path: Option<&Path>) -> String {
   let Some(path) = path else {
     return String::new();
   };
-  let path = Path::new(path);
   if path.is_file() {
     return digest_file(path).unwrap_or_default();
   }
@@ -564,18 +563,22 @@ fn digest_tree(path: Option<&str>) -> String {
 }
 
 fn processor_digest(processor: &MarkdownProcessor) -> String {
-  processor_digest_for_version(processor, env!("CARGO_PKG_VERSION"))
+  processor_digest_for_build(
+    processor,
+    env!("CARGO_PKG_VERSION"),
+    processor.syntax_highlighting_backend(),
+  )
 }
 
-fn processor_digest_for_version(
+fn processor_digest_for_build(
   processor: &MarkdownProcessor,
   version: &str,
+  backend: Option<&str>,
 ) -> String {
   let options = processor.options();
   digest(format!(
-    "{MARKDOWN_CACHE_SCHEMA}|{version}|{:?}|{}|{}|{}|{}",
-    options,
-    digest_tree(options.syntax_queries_path.as_deref()),
+    "{MARKDOWN_CACHE_SCHEMA}|{version}|{options:?}|{backend:?}|{}|{}|{}|{}",
+    digest_tree(options.syntax_queries_path.as_deref().map(Path::new)),
     cfg!(feature = "commonmark-ndg"),
     cfg!(feature = "commonmark-nixpkgs"),
     cfg!(feature = "commonmark-nixpkgs") || cfg!(feature = "commonmark-ndg"),
@@ -721,7 +724,7 @@ pub fn create_processor(
 
   if let Some(queries_path) = &config.syntax_queries_path {
     builder = builder
-      .syntax_queries_path(Some(queries_path.to_string_lossy().to_string()));
+      .syntax_queries_path(Some(queries_path.to_string_lossy().into_owned()));
   }
 
   if let Some(options) = valid_options {
@@ -772,7 +775,11 @@ pub fn extract_page_title(file_path: &Path, html_path: &Path) -> String {
 mod tests {
   #![allow(clippy::unwrap_used, reason = "Tests can unwrap")]
 
-  use ndg_commonmark::{IncludedFile, MarkdownResult};
+  use ndg_commonmark::{
+    IncludedFile,
+    MarkdownResult,
+    syntax::validate_syntax_queries_path,
+  };
   use ndg_config::sidebar::{SidebarConfig, SidebarTocConfig, TitleMatch};
   use tempfile::TempDir;
 
@@ -928,19 +935,40 @@ mod tests {
   }
 
   #[test]
+  fn processor_digest_tracks_highlighting_backend() {
+    let processor =
+      create_processor(&Config::default(), None).expect("create processor");
+    let version = env!("CARGO_PKG_VERSION");
+    let plain = processor_digest_for_build(&processor, version, None);
+    let giallo =
+      processor_digest_for_build(&processor, version, Some("Giallo"));
+    let syntastica =
+      processor_digest_for_build(&processor, version, Some("Syntastica"));
+
+    assert_ne!(plain, giallo);
+    assert_ne!(plain, syntastica);
+    assert_ne!(giallo, syntastica);
+  }
+
+  #[test]
   fn processor_digest_tracks_query_files() {
     let temp = TempDir::new().unwrap();
-    let queries = temp.path().join("queries");
-    fs::create_dir_all(&queries).unwrap();
-    fs::write(queries.join("highlights.scm"), "query v1").unwrap();
+    if validate_syntax_queries_path(temp.path()).is_err() {
+      return;
+    }
+    let rust_queries = temp.path().join("rust");
+    fs::create_dir(&rust_queries).unwrap();
+    let highlights = rust_queries.join("highlights.scm");
+    fs::write(&highlights, "(integer_literal) @number").unwrap();
     let config = Config {
-      syntax_queries_path: Some(queries.clone()),
+      syntax_queries_path: Some(temp.path().to_path_buf()),
       ..Config::default()
     };
-    let processor = create_processor(&config, None).expect("create processor");
+    let processor = create_processor(&config, None).unwrap();
+    assert_eq!(processor.syntax_highlighting_backend(), Some("Syntastica"));
     let before = processor_digest(&processor);
 
-    fs::write(queries.join("highlights.scm"), "query v2").unwrap();
+    fs::write(&highlights, "(integer_literal) @constant").unwrap();
 
     assert_ne!(
       before,
@@ -955,8 +983,8 @@ mod tests {
       create_processor(&Config::default(), None).expect("create processor");
 
     assert_ne!(
-      processor_digest_for_version(&processor, "2.9.0"),
-      processor_digest_for_version(&processor, "2.10.0"),
+      processor_digest_for_build(&processor, "2.9.0", None),
+      processor_digest_for_build(&processor, "2.10.0", None),
       "upgrading NDG should invalidate the cache"
     );
   }

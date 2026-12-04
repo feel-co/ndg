@@ -18,7 +18,10 @@ pub trait SyntaxHighlighter: Send + Sync {
   /// Get a list of supported languages
   fn supported_languages(&self) -> Vec<String>;
 
-  /// Get a list of available themes
+  /// List discoverable theme names.
+  ///
+  /// This list may not be exhaustive. Use [`Self::has_theme`] to check a
+  /// particular name.
   fn available_themes(&self) -> Vec<String>;
 
   /// Check if a language is supported
@@ -37,21 +40,15 @@ pub trait SyntaxHighlighter: Send + Sync {
       .any(|t| t.eq_ignore_ascii_case(theme))
   }
 
-  /// Highlight code with the specified language and theme.
+  /// Highlight `code` as an HTML fragment for the given language.
   ///
-  /// # Arguments
-  ///
-  /// * `code` - The source code to highlight
-  /// * `language` - The programming language (case-insensitive)
-  /// * `theme` - The theme name (case-insensitive, optional)
-  ///
-  /// # Returns
-  ///
-  /// Highlighted HTML string on success
+  /// Pass an exact theme name or `None` for the backend default. The backend
+  /// decides how to handle an unknown theme name.
   ///
   /// # Errors
   ///
-  /// Returns an error if the language or theme is unsupported.
+  /// Returns an error if the backend cannot highlight the code or rejects the
+  /// language or theme.
   fn highlight(
     &self,
     code: &str,
@@ -167,11 +164,16 @@ impl SyntaxManager {
       .unwrap_or_else(|| language.to_string())
   }
 
-  /// Highlight code with automatic language resolution and fallback
+  /// Highlight code using configured aliases and theme defaults.
+  ///
+  /// If `theme` is `None`, uses the configured default theme or the backend's
+  /// default if none is configured. With fallback enabled, unsupported
+  /// languages are passed to the backend as plain text when possible.
   ///
   /// # Errors
   ///
-  /// Returns an error if the language is unsupported and fallback is disabled.
+  /// Returns an error if no supported language is available or the backend
+  /// fails to highlight the code.
   pub fn highlight_code(
     &self,
     code: &str,

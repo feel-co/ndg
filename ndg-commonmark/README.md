@@ -13,15 +13,14 @@ Features AST-based processing, syntax highlighting, and generous documentation.
 - **CommonMark Compliance**: Full CommonMark specification support
 - **GitHub Flavored Markdown (GFM)**: Tables, strikethrough, task lists, and
   more via Comrak
-- **Extensible Syntax Highlighting**: Modern tree-sitter based highlighting with
-  Syntastica
+- **Extensible Syntax Highlighting**: TextMate grammars and themes via
+  [Giallo](https://github.com/getzola/giallo)
 - **Memory Safe**: Built in Rust with zero-cost abstractions
 - **High Performance**: AST-based processing for optimal speed
 
 ### Nix Ecosystem Support
 
-- **Nix Language Highlighting**: First-class support for Nix syntax via
-  Syntastica [^1]
+- **Nix Language Highlighting**: Bundled with both Giallo and Syntastica
 - **Role Markup**: MySt-like roles such as:
   - {command}`ls -la`,
   - {file}`/etc/nixos/configuration.nix`,
@@ -31,10 +30,6 @@ Features AST-based processing, syntax highlighting, and generous documentation.
 - **File Includes**: Process `{=include=}` blocks for modular documentation
 - **Manpage Integration**: Automatic linking to system manuals using a `{man}`
   role and a manpage map.
-
-[^1]: Nix syntax highlighting is available only if using Syntastica as the
-    highlighting backend. Syntect requires an external parser collection, which
-    we no longer support.
 
 ### Other Markup Features
 
@@ -69,7 +64,7 @@ use ndg_commonmark::{MarkdownProcessor, MarkdownOptions};
 
 let mut options = MarkdownOptions::default();
 options.highlight_code = true;
-options.highlight_theme = Some("one-dark".to_string());
+options.highlight_theme = Some("dark-plus".to_string());
 
 let processor = MarkdownProcessor::new(options);
 
@@ -109,7 +104,7 @@ let options = MarkdownOptionsBuilder::new()
   .gfm(true)
   .nixpkgs(true)
   .highlight_code(true)
-  .highlight_theme(Some("gruvbox-dark"))
+  .highlight_theme(Some("dark-plus"))
   .extensions(vec![
     MarkdownExtension::MathDollars,
     MarkdownExtension::MathCode,
@@ -149,32 +144,41 @@ converted the delimiters into annotated HTML elements.
 
 ### Cargo Feature Flags
 
-Some of ndg-commonmark's features are gated behind feature flags. This allows
-compile-time control over what will be made available. Namely you can decide
-which parts of the flavored CommonMark will be supported.
+Choose Markdown extensions and a syntax highlighting backend at build time:
 
-- `default`: Enables `ndg-flavored`
-- `ndg-flavored`: All NDG-specific features (`gfm` + `nixpkgs` + `syntastica`)
+- `default`: Enables `ndg-flavored` and `giallo`
+- `ndg-flavored`: NDG-specific Markdown extensions (`gfm`, `nixpkgs`, and `wiki`)
 - `gfm`: GitHub Flavored Markdown extensions
 - `nixpkgs`: NixOS/Nixpkgs documentation features
-- `syntastica`: Modern tree-sitter based syntax highlighting (recommended)
-- `syntect`: Legacy, less robust and more lightweight syntax highlighting
+- `wiki`: Wiki-style Markdown extensions
+- `giallo`: TextMate-based syntax highlighting (default)
+- `syntastica`: Tree-sitter syntax highlighting (deprecated; will be removed
+  in a future release)
 
 > [!NOTE]
-> The `syntastica` and `syntect` features are mutually exclusive. Enable only
-> one at a time.
+> The `giallo` and `syntastica` features are mutually exclusive. Disable default
+> features before selecting Syntastica or building without highlighting.
 
 ```toml
 [dependencies]
-# Recommended: Modern syntax highlighting
-ndg-commonmark = { version = "2.6.0", features = ["gfm", "nixpkgs", "syntastica"] }
-
-# Alternative: Legacy syntax highlighting
-ndg-commonmark = { version = "2.6.0", features = ["gfm", "nixpkgs", "syntect"] }
-
-# No syntax highlighting
-ndg-commonmark = { version = "2.6.0", features = ["gfm", "nixpkgs"] }
+# Giallo highlighting (default)
+ndg-commonmark = "2"
 ```
+
+```toml
+[dependencies]
+# Deprecated Syntastica highlighting with NDG Markdown extensions
+ndg-commonmark = { version = "2", default-features = false, features = ["ndg-flavored", "syntastica"] }
+```
+
+```toml
+[dependencies]
+# NDG Markdown extensions without syntax highlighting
+ndg-commonmark = { version = "2", default-features = false, features = ["ndg-flavored"] }
+```
+
+See the [syntax highlighting guide](docs/HIGHLIGHTING.md) for theme selection,
+direct highlighting, and Syntastica-only Tree-sitter query overrides.
 
 ## API Reference
 
@@ -239,12 +243,12 @@ pub struct MarkdownResult {
 For advanced syntax highlighting control:
 
 ```rust
-use ndg_commonmark::syntax::{create_default_manager, SyntaxManager};
+use ndg_commonmark::syntax::create_default_manager;
 
-let manager = create_default_manager()?;
+let manager = create_default_manager(None)?;
 
 // Highlight code directly
-let html = manager.highlight_code("fn main() {}", "rust", Some("one-dark"))?;
+let html = manager.highlight_code("fn main() {}", "rust", None)?;
 
 // Language detection
 if let Some(lang) = manager.highlighter().language_from_filename("script.py") {
@@ -253,7 +257,7 @@ if let Some(lang) = manager.highlighter().language_from_filename("script.py") {
 
 // Available languages and themes
 println!("Languages: {:?}", manager.highlighter().supported_languages());
-println!("Themes: {:?}", manager.highlighter().available_themes());
+println!("Example themes: {:?}", manager.highlighter().available_themes());
 ```
 
 ## Examples
@@ -307,7 +311,7 @@ let mut options = MarkdownOptions::default();
 options.gfm = true;
 options.nixpkgs = true;
 options.highlight_code = true;
-options.highlight_theme = Some("gruvbox-dark".to_string());
+options.highlight_theme = Some("dark-plus".to_string());
 options.manpage_urls = Some(load_manpage_urls("manpages.json")?);
 
 let processor = MarkdownProcessor::new(options);
