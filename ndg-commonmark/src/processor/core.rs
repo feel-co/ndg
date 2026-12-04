@@ -427,10 +427,10 @@ impl MarkdownProcessor {
           NodeValue::Text(value) => text.push_str(value),
           NodeValue::Code(value) => text.push_str(&value.literal),
           NodeValue::Link(..)
-          | NodeValue::Emph
-          | NodeValue::Strong
+          | NodeValue::Emph(_)
+          | NodeValue::Strong(_)
           | NodeValue::Subscript
-          | NodeValue::Strikethrough
+          | NodeValue::Strikethrough(_)
           | NodeValue::Superscript
           | NodeValue::FootnoteReference(..) => {
             text.push_str(&extract_inline_text(child));
@@ -1362,9 +1362,9 @@ pub fn extract_inline_text<'a>(node: &'a AstNode<'a>) -> String {
         NodeValue::Text(t) => text.push_str(t),
         NodeValue::Code(t) => text.push_str(&t.literal),
         NodeValue::Link(..)
-        | NodeValue::Emph
-        | NodeValue::Strong
-        | NodeValue::Strikethrough
+        | NodeValue::Emph(_)
+        | NodeValue::Strong(_)
+        | NodeValue::Strikethrough(_)
         | NodeValue::Superscript
         | NodeValue::Subscript
         | NodeValue::FootnoteReference(..) => {

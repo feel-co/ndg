@@ -885,8 +885,10 @@ impl CommonMarkRenderer {
           self.indent_raw(&md_make_code(literal, &code.info, Some(true)))
         ))
       },
-      NodeValue::Emph => Ok(format!("*{}*", self.render_children(node)?)),
-      NodeValue::Strong => Ok(format!("**{}**", self.render_children(node)?)),
+      NodeValue::Emph(_) => Ok(format!("*{}*", self.render_children(node)?)),
+      NodeValue::Strong(_) => {
+        Ok(format!("**{}**", self.render_children(node)?))
+      },
       NodeValue::Link(link) => {
         self.current_paragraph().continuing = true;
         self.link_stack.push(link.url);
@@ -955,7 +957,7 @@ impl CommonMarkRenderer {
         Ok(self.indent_raw(&md_escape(&html)))
       },
       NodeValue::Raw(raw) => Ok(raw),
-      NodeValue::ThematicBreak => {
+      NodeValue::ThematicBreak(_) => {
         Ok(format!("{}---", self.maybe_paragraph_break()))
       },
       unsupported => {
@@ -1092,13 +1094,13 @@ impl ManpageRenderer {
           man_escape(literal)
         ))
       },
-      NodeValue::Emph => {
+      NodeValue::Emph(_) => {
         self.font_stack.push("\\fI");
         let rendered = self.render_inline_children(node)?;
         self.font_stack.pop();
         Ok(format!("\\fI{}{}", rendered, self.current_font()))
       },
-      NodeValue::Strong => {
+      NodeValue::Strong(_) => {
         self.font_stack.push("\\fB");
         let rendered = self.render_inline_children(node)?;
         self.font_stack.pop();
@@ -1227,7 +1229,7 @@ impl ManpageRenderer {
         Self::render_text(&html)
       },
       NodeValue::Raw(raw) => Ok(raw),
-      NodeValue::ThematicBreak => {
+      NodeValue::ThematicBreak(_) => {
         Ok(format!("{}\n---", self.maybe_paragraph_break("")))
       },
       unsupported => {

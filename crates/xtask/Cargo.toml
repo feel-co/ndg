@@ -6,10 +6,10 @@ edition.workspace = true
 publish           = false
 
 [dependencies]
-pound.workspace         = true
-caress.workspace        = true
-misstep.workspace       = true
-ndg                     = { workspace = true, features = [ "commonmark-ndg" ] }
+caress.workspace = true
+misstep          = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
+ndg              = { workspace = true, features = [ "commonmark-ndg" ] }
+pound.workspace  = true
 
 [lints]
 workspace = true

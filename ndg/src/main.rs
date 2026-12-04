@@ -3,8 +3,10 @@ use std::{
   fs,
   io::{self, Write},
   iter::once,
+  num::NonZeroUsize,
   path::{Path, PathBuf},
   process::ExitCode,
+  thread::available_parallelism,
 };
 
 use log::info;
@@ -552,9 +554,12 @@ fn validate_pretty_outputs(
 
 /// Main documentation generation process
 fn generate_documentation(config: &mut Config, cache_dir: &Path) -> Result<()> {
-  let pool = rayon::ThreadPoolBuilder::new()
-    .num_threads(config.jobs.unwrap_or_else(num_cpus::get))
-    .build()?;
+  let pool =
+    rayon::ThreadPoolBuilder::new()
+      .num_threads(config.jobs.unwrap_or_else(|| {
+        available_parallelism().map_or(1, NonZeroUsize::get)
+      }))
+      .build()?;
   pool.install(|| build_html(config, cache_dir))
 }
 

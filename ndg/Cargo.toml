@@ -29,46 +29,45 @@ commonmark-nixpkgs = [
 ]
 default = [ "commonmark-ndg", "giallo", "nixdoc" ]
 giallo = [ "ndg-commonmark/giallo" ]
-syntastica = [ "ndg-commonmark/syntastica" ]
 nixdoc = [ "ndg-html/nixdoc" ]
 nrd = [ "commonmark-nixpkgs" ]
 serve = [ "dep:axum", "dep:tokio", "dep:tower-http", "dep:tempfile", "dep:walkdir" ]
+syntastica = [ "ndg-commonmark/syntastica" ]
 
 [dependencies]
+ndg-commonmark.workspace = true
 ndg-config.workspace     = true
 ndg-html.workspace       = true
 ndg-manpage.workspace    = true
 ndg-pdf.workspace        = true
 ndg-utils.workspace      = true
-ndg-commonmark.workspace = true
 
-pound.workspace               = true
-percent-encoding.workspace    = true
-kuchikikiki.workspace         = true
-caress.workspace              = true
-comrak.workspace              = true
-env_logger.workspace          = true
-log.workspace                 = true
-misstep.workspace             = true
-num_cpus.workspace            = true
-open.workspace                = true
-rayon.workspace               = true
-regex.workspace               = true
-rustc-hash                    = "2.1.2"
-serde_json.workspace          = true
-tera.workspace                = true
-thiserror.workspace           = true
-toml.workspace                = true
+caress.workspace           = true
+comrak.workspace           = true
+env_logger.workspace       = true
+kuchikikiki.workspace      = true
+log.workspace              = true
+misstep                    = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
+open.workspace             = true
+percent-encoding.workspace = true
+pound.workspace            = true
+rayon.workspace            = true
+regex.workspace            = true
+rustc-hash.workspace       = true
+serde_json                 = { workspace = true, features = [ "preserve_order" ] }
+tera.workspace             = true
+thiserror.workspace        = true
+toml                       = { workspace = true, features = [ "parse", "serde" ] }
 
 axum       = { workspace = true, optional = true, features = [ "tokio", "http1" ] }
+tempfile   = { workspace = true, optional = true }
 tokio      = { workspace = true, optional = true, features = [ "rt-multi-thread", "net", "sync" ] }
 tower-http = { workspace = true, optional = true, features = [ "fs" ] }
-tempfile   = { workspace = true, optional = true }
 walkdir    = { workspace = true, optional = true }
 
 [dev-dependencies]
-criterion.workspace = true
-tempfile.workspace  = true
+criterion          = { workspace = true, features = [ "html_reports" ] }
+tempfile.workspace = true
 
 [[bench]]
 harness = false

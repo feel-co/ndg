@@ -18,7 +18,7 @@ default            = [ "commonmark-ndg" ]
 
 [dependencies]
 html-escape.workspace    = true
-misstep.workspace        = true
+misstep                  = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
 ndg-commonmark.workspace = true
 ndg-utils.workspace      = true
 printpdf.workspace       = true

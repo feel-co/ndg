@@ -39,14 +39,14 @@ ndg-templates.workspace  = true
 ndg-utils.workspace      = true
 
 html-escape.workspace = true
-indexmap.workspace    = true
+indexmap              = { workspace = true, features = [ "serde" ] }
 log.workspace         = true
-misstep.workspace     = true
+misstep               = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
 rayon.workspace       = true
 regex.workspace       = true
 rustc-hash.workspace  = true
-serde.workspace       = true
-serde_json.workspace  = true
+serde                 = { workspace = true, features = [ "derive" ] }
+serde_json            = { workspace = true, features = [ "preserve_order" ] }
 tera.workspace        = true
 walkdir.workspace     = true
 

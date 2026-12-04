@@ -22,13 +22,13 @@ ndg-utils.workspace      = true
 
 jiff.workspace       = true
 log.workspace        = true
-misstep.workspace    = true
+misstep              = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
 regex.workspace      = true
 rustc-hash.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
-tempfile.workspace   = true
+serde_json         = { workspace = true, features = [ "preserve_order" ] }
+tempfile.workspace = true
 
 [lints]
 workspace = true

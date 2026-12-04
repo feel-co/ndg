@@ -171,7 +171,7 @@ pub struct ProcessedMarkdown {
   pub conflicting_sources: Vec<PathBuf>,
 }
 
-const MARKDOWN_CACHE_SCHEMA: u8 = 4;
+const MARKDOWN_CACHE_SCHEMA: u8 = 5;
 
 #[derive(Serialize, Deserialize)]
 struct MarkdownCacheEntry {

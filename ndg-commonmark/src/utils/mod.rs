@@ -92,9 +92,9 @@ fn extract_inline_text_from_node<'a>(node: &'a AstNode<'a>) -> String {
       NodeValue::Text(t) => text.push_str(t),
       NodeValue::Code(t) => text.push_str(&t.literal),
       NodeValue::Link(..)
-      | NodeValue::Emph
-      | NodeValue::Strong
-      | NodeValue::Strikethrough
+      | NodeValue::Emph(_)
+      | NodeValue::Strong(_)
+      | NodeValue::Strikethrough(_)
       | NodeValue::Superscript
       | NodeValue::FootnoteReference(..) => {
         text.push_str(&extract_inline_text_from_node(child));

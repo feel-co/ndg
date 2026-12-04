@@ -25,7 +25,7 @@ nixpkgs      = [  ]
 wiki         = [  ]
 
 # Mutually exclusive syntax highlighting backends.
-giallo  = [ "dep:giallo" ]
+giallo = [ "dep:giallo" ]
 # Deprecated: use `giallo` for new builds.
 syntastica = [
   "dep:syntastica",
@@ -37,15 +37,15 @@ syntastica = [
 
 [dependencies]
 comrak.workspace              = true
-giallo = { version = "0.6.0", features = ["dump"], optional = true }
+giallo                        = { workspace = true, features = [ "dump" ], optional = true }
 html-escape.workspace         = true
 kuchikikiki.workspace         = true
 log.workspace                 = true
 markup5ever.workspace         = true
 regex.workspace               = true
 rustc-hash.workspace          = true
-serde.workspace               = true
-serde_json.workspace          = true
+serde                         = { workspace = true, features = [ "derive" ] }
+serde_json                    = { workspace = true, features = [ "preserve_order" ] }
 syntastica                    = { version = "0.6.1", optional = true }
 syntastica-core               = { version = "0.6.1", optional = true }
 syntastica-parsers            = { version = "0.6.1", features = [ "most" ], optional = true }
