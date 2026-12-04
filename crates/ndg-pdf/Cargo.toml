@@ -17,12 +17,11 @@ commonmark-nixpkgs = [ "ndg-commonmark/nixpkgs", "ndg-utils/commonmark-nixpkgs" 
 default            = [ "commonmark-ndg" ]
 
 [dependencies]
-html-escape.workspace    = true
+kuchikikiki.workspace    = true
 misstep                  = { workspace = true, features = [ "pretty", "color", "backtrace", "panic-hook" ] }
 ndg-commonmark.workspace = true
 ndg-utils.workspace      = true
 printpdf.workspace       = true
-rustc-hash.workspace     = true
 
 [lints]
 workspace = true

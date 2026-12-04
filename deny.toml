@@ -115,6 +115,11 @@ exceptions = [
   { allow = [ "EUPL-1.2" ], crate = "pound-derive-impl" },
   { allow = [ "EUPL-1.2" ], crate = "caress" },
   { allow = [ "Unicode-DFS-2016" ], crate = "finl_unicode" },
+  { allow = [ "BSD-3-Clause" ], crate = "alloc-no-stdlib" },
+  { allow = [ "BSD-3-Clause" ], crate = "alloc-stdlib" },
+  { allow = [ "BSD-3-Clause" ], crate = "encoding_rs" },
+  { allow = [ "BSD-3-Clause" ], crate = "glyph-names" },
+  { allow = [ "BSD-3-Clause" ], crate = "printpdf" },
   # Each entry is the crate and version constraint, and its specific allow
   # list
   #{ allow = ["Zlib"], crate = "adler32" },

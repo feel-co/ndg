@@ -109,6 +109,8 @@ changes.
 
 ### Fixed
 
+- PDF generation preserves all pages and splits long code blocks across pages.
+
 - Fragment links that already resolve on the current page stay on that page.
   Cross-page anchor links no longer target Markdown files that are only included
   in other pages and have no published page of their own.

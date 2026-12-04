@@ -25,12 +25,10 @@ fn render_pdf_bytes(options_json: &str) -> Vec<u8> {
   fs::read(&output_path).expect("read pdf")
 }
 
-fn parse_pdf_page_count(pdf_bytes: &[u8]) -> usize {
+fn parse_pdf(pdf_bytes: &[u8]) -> PdfDocument {
   let mut warnings = Vec::new();
-  let document =
-    PdfDocument::parse(pdf_bytes, &PdfParseOptions::default(), &mut warnings)
-      .expect("parse generated pdf");
-  document.page_count()
+  PdfDocument::parse(pdf_bytes, &PdfParseOptions::default(), &mut warnings)
+    .expect("parse generated pdf")
 }
 
 #[test]
@@ -53,21 +51,25 @@ fn test_pdf_semantic_markdown_rendering() {
 }
 "#;
 
-  let pdf_bytes = render_pdf_bytes(options_json);
-  let pdf_text = String::from_utf8_lossy(&pdf_bytes);
+  let text = parse_pdf(&render_pdf_bytes(options_json))
+    .extract_text()
+    .into_iter()
+    .flatten()
+    .collect::<Vec<_>>()
+    .join(" ");
 
-  assert!(!pdf_text.contains("{option}`"), "role syntax leaked");
-  assert!(!pdf_text.contains(":::{.note}"), "admonition syntax leaked");
-  assert!(
-    !pdf_text.contains("options.html#option-"),
-    "option role links must not be rendered as raw internal URLs"
-  );
-
-  assert!(pdf_bytes.starts_with(b"%PDF-"), "PDF header missing");
-  assert!(
-    parse_pdf_page_count(&pdf_bytes) >= 1,
-    "generated PDF has no pages"
-  );
+  for expected in [
+    "hjem.<user>.files",
+    "This linker is currently experimental.",
+    "Nested number",
+    "# keep line breaks",
+    "(https://example.com/docs)",
+  ] {
+    assert!(text.contains(expected), "expected {expected:?} in {text}");
+  }
+  for markup in ["{option}`", ":::{.note}", "options.html#option-"] {
+    assert!(!text.contains(markup), "unexpected {markup:?} in {text}");
+  }
 }
 
 #[test]
@@ -91,12 +93,21 @@ fn test_pdf_stress_with_large_blocks() {
   );
 
   let pdf_bytes = render_pdf_bytes(&options_json);
-  let pdf_text = String::from_utf8_lossy(&pdf_bytes);
-
-  assert!(!pdf_text.contains(":::{{.warning}}"));
-  assert!(!pdf_text.contains("```nix"));
-  assert!(
-    parse_pdf_page_count(&pdf_bytes) >= 1,
-    "generated PDF has no pages"
-  );
+  let pages = parse_pdf(&pdf_bytes).extract_text();
+  let first = pages.first().expect("first page").join(" ");
+  let last = pages.last().expect("last page").join(" ");
+  assert!(pages.len() > 1, "expected a multipage PDF");
+  assert!(first.contains("Module Options"), "first page was lost");
+  assert!(last.contains("Footer"), "footer was lost");
+  assert!(last.contains("line-159"), "last code line was lost");
+  let code_pages = pages
+    .iter()
+    .filter(|page| page.iter().any(|line| line.contains("line-")))
+    .count();
+  assert!(code_pages > 1, "long code was not split across pages");
+  let text = pages.into_iter().flatten().collect::<Vec<_>>().join(" ");
+  for n in 0..160 {
+    let line = format!("line-{n:03}");
+    assert_eq!(text.matches(&line).count(), 1, "lost or duplicated {line}");
+  }
 }

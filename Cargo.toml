@@ -67,7 +67,7 @@ oxc_codegen        = { version = "0.161.0", default-features = false }
 oxc_minifier       = "0.161.0"
 oxc_parser         = "0.161.0"
 oxc_span           = "0.161.0"
-printpdf           = "0.12.8"
+printpdf           = "0.13.1"
 
 
 axum       = { version = "0.8.9", default-features = false }
