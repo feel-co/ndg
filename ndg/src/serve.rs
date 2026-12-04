@@ -21,6 +21,7 @@ use axum::{
 };
 use misstep::{Result, ResultExt, bail, report};
 use ndg::{
+  cli::{Cli, Commands},
   config::Config,
   html::template::clear_template_caches,
   utils::assets::visit_asset_destinations,
@@ -29,11 +30,7 @@ use tokio::{net::TcpListener, sync::RwLock, task::spawn_blocking};
 use tower_http::services::ServeDir;
 use walkdir::WalkDir;
 
-use crate::{
-  cli::{Cli, Commands},
-  generate_documentation,
-  load_config,
-};
+use crate::{generate_documentation, load_config};
 
 const POLL_INTERVAL: Duration = Duration::from_millis(250);
 const REVISION_ROUTE: &str = "/__ndg/revision";
@@ -578,7 +575,7 @@ fn inject_reload(
 
 #[cfg(test)]
 mod tests {
-  use clap::Parser;
+  use pound::Parse;
 
   use super::*;
 
@@ -599,7 +596,7 @@ mod tests {
       jobs: Some(1),
       ..Config::default()
     };
-    let cli = Cli::parse_from(["ndg", "html", "--watch"]);
+    let cli = Cli::try_parse_from(["html", "--watch"])?;
     let preview = Preview::new(&config.output_dir)?;
     let output = config.output_dir.join("index.html");
     for (revision, title) in [(0, "Initial"), (1, "Updated")] {

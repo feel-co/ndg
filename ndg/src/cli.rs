@@ -1,237 +1,353 @@
+//! NDG's command-line arguments and defaults.
+//!
+//! With no subcommand, NDG generates HTML, manpage, and PDF outputs.
+//! Manpage and PDF outputs require module options.
+
 use std::path::PathBuf;
 
-use clap::{Parser, Subcommand};
-use clap_verbosity_flag::Verbosity;
+use log::LevelFilter;
+use pound::{Parse, ValueEnum};
 
-/// Command line interface for ndg
-#[derive(Parser, Debug)]
-#[command(author, version, about = "NDG: Not a Docs Generator")]
+/// NDG: Not a Docs Generator
+#[derive(Parse, Debug)]
+#[pound(name = "ndg")]
 pub struct Cli {
   /// Subcommand to execute (see [`Commands`])
-  #[command(subcommand)]
+  #[pound(subcommand)]
   pub command: Option<Commands>,
 
-  /// Logging verbosity (-v for info, -vv for debug, -vvv for trace, -q for
-  /// quiet)
-  #[command(flatten)]
-  pub verbose: Verbosity,
+  /// Increase logging verbosity (-v for warnings, -vv for info, -vvv for
+  /// debug; four or more for trace).
+  #[pound(short, long, count, conflicts_with = quiet)]
+  verbose: u8,
 
-  /// Path to configuration file(s) (TOML or JSON, can be specified multiple
-  /// times) Multiple files are merged in order, with later files overriding
-  /// earlier ones
-  #[arg(short = 'c', long = "config-file", action = clap::ArgAction::Append)]
+  /// Suppress logging.
+  #[pound(short, long, count)]
+  quiet: u8,
+
+  /// Configuration file (TOML or JSON). Repeat to merge files in order, with
+  /// later files overriding earlier ones.
+  #[pound(short = 'c', long = "config-file")]
   pub config_files: Vec<PathBuf>,
 
-  /// Override configuration values (KEY=VALUE format, can be used multiple
-  /// times)
-  #[arg(long = "config", action = clap::ArgAction::Append)]
+  /// Override a configuration value with `KEY=VALUE`. Repeat for more values.
+  #[pound(long = "config")]
   pub config_overrides: Vec<String>,
 }
 
 /// All supported subcommands for the ndg CLI.
-#[derive(Subcommand, Debug)]
+#[derive(Parse, Debug)]
 #[expect(
   clippy::large_enum_variant,
-  reason = "Clap subcommands keep their parsed fields inline for \
-            straightforward access"
+  reason = "Subcommand fields are kept inline for the derived parser"
 )]
 pub enum Commands {
   /// Initialize a new NDG configuration file
   Init {
     /// Path to create the configuration file at
-    #[arg(short, long, default_value = "ndg.toml")]
+    #[pound(short, long, default = "ndg.toml")]
     output: PathBuf,
 
     /// Format of the configuration file.
-    #[arg(short = 'F', long, default_value = "toml", value_parser = ["toml", "json"])]
-    format: String,
+    #[pound(short = 'F', long, default = ConfigFormat::Toml)]
+    format: ConfigFormat,
 
     /// Force overwrite if file already exists
-    #[arg(short, long)]
+    #[pound(short, long)]
     force: bool,
   },
 
   /// Export default templates to a directory for customization.
   Export {
     /// Output directory for template files.
-    #[arg(short, long, default_value = "templates")]
+    #[pound(short, long, default = "templates")]
     output_dir: PathBuf,
 
     /// Whether to overwrite existing files.
-    #[arg(long)]
+    #[pound(long)]
     force: bool,
 
     /// Specific templates to export (e.g., html, css, js). If not specified,
     /// exports all.
-    #[arg(short, long, action = clap::ArgAction::Append)]
+    #[pound(short, long)]
     templates: Vec<String>,
   },
 
   /// Process documentation and generate HTML.
   Html {
     /// Path to the directory containing markdown files.
-    #[arg(short, long)]
+    #[pound(short, long)]
     input_dir: Option<PathBuf>,
 
     /// Output directory for generated documentation.
-    #[arg(short, long, alias = "dest-dir")]
+    #[pound(short, long, alias = "dest-dir")]
     output_dir: Option<PathBuf>,
 
     /// Number of threads to use for parallel processing.
-    #[arg(short = 'p', long = "jobs")]
+    #[pound(short = 'p', long = "jobs")]
     jobs: Option<usize>,
 
     /// Path to custom template file.
-    #[arg(short, long)]
+    #[pound(short, long)]
     template: Option<PathBuf>,
 
     /// Path to directory containing template files. Templates override
     /// built-in ones (default.html, options.html, etc.)
-    #[arg(long = "template-dir")]
+    #[pound(long = "template-dir")]
     template_dir: Option<PathBuf>,
 
     /// Path to custom stylesheet (can be specified multiple times)
-    #[arg(short, long, action = clap::ArgAction::Append)]
+    #[pound(short, long)]
     stylesheet: Vec<PathBuf>,
 
     /// Path to custom JavaScript file (can be specified multiple times)
-    #[arg(long, action = clap::ArgAction::Append)]
+    #[pound(long)]
     script: Vec<PathBuf>,
 
     /// Title of the documentation. Will be used in various components via
     /// the templating options.
-    #[arg(short = 'T', long)]
+    #[pound(short = 'T', long)]
     title: Option<String>,
 
     /// Footer text for the documentation.
-    #[arg(short = 'f', long)]
+    #[pound(short = 'f', long)]
     footer: Option<String>,
 
     /// Path to a JSON file containing module options in the same format
     /// expected by nixos-render-docs.
-    #[arg(short = 'j', long)]
+    #[pound(short = 'j', long)]
     module_options: Option<PathBuf>,
 
     /// Include only module options whose names start with this prefix.
-    #[arg(long = "options-filter-prefix")]
+    #[pound(long = "options-filter-prefix")]
     option_filter_prefix: Option<String>,
 
     /// Include only module options whose type contains this text.
-    #[arg(long = "options-filter-type")]
+    #[pound(long = "options-filter-type")]
     option_filter_type: Option<String>,
 
     /// Include only module options whose name or description contains this
     /// text.
-    #[arg(long = "options-filter-search")]
+    #[pound(long = "options-filter-search")]
     option_filter_search: Option<String>,
 
     /// Include only module options that define a default value.
-    #[arg(long = "options-filter-has-default", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "options-filter-has-default")]
     options_has_default: bool,
 
     /// Include only module options that have a non-empty description.
-    #[arg(long = "options-filter-has-description", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "options-filter-has-description")]
     options_has_description: bool,
 
     /// Hide module options marked internal or invisible.
-    #[arg(long = "options-filter-hide-internal", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "options-filter-hide-internal")]
     options_hide_internal: bool,
 
     /// Path to manpage URL mappings JSON file.
-    #[arg(long = "manpage-urls")]
+    #[pound(long = "manpage-urls")]
     manpage_urls: Option<PathBuf>,
 
     /// Whether to enable syntax highlighting for code blocks.
-    #[arg(long = "highlight-code", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "highlight-code")]
     highlight_code: bool,
 
     /// GitHub revision for linking to source files.
-    #[arg(long)]
+    #[pound(long)]
     revision: Option<String>,
 
-    /// Serve the generated documentation locally after generation
+    /// Serve the generated documentation locally after building it once.
     #[cfg(feature = "serve")]
-    #[arg(long = "serve", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "serve")]
     serve: bool,
 
-    /// Serve HTML locally and rebuild when inputs change.
+    /// Serve locally and reload the preview after successful rebuilds.
     #[cfg(feature = "serve")]
-    #[arg(long)]
+    #[pound(long)]
     watch: bool,
 
     /// Port for the local server (`--serve` or `--watch`).
     #[cfg(feature = "serve")]
-    #[arg(long = "serve-port", default_value = "3000")]
+    #[pound(long = "serve-port", default = "3000")]
     serve_port: u16,
 
     /// Open the generated documentation in the default browser.
-    #[arg(long = "open", action = clap::ArgAction::SetTrue)]
+    #[pound(long = "open")]
     open: bool,
   },
 
-  /// Check documentation sources without writing output.
+  /// Check configuration and documentation sources without writing output.
+  ///
+  /// Exit with status 1 when the report contains errors.
+  /// Warnings alone do not fail the check.
   Diagnose {
     /// Print diagnostics as JSON.
-    #[arg(long)]
+    #[pound(long)]
     json: bool,
   },
 
   /// Generate manpage from options.
-  #[command(alias = "manpage")]
+  #[pound(alias = "manpage")]
   Man {
     /// Path to a JSON file containing module options.
-    #[arg(short = 'j', long, required = true)]
+    #[pound(short = 'j', long)]
     module_options: PathBuf,
 
     /// Output file for the generated manpage
-    #[arg(short, long)]
+    #[pound(short, long)]
     output_file: Option<PathBuf>,
 
     /// Header text to include at the beginning of the manpage
-    #[arg(short = 'H', long)]
+    #[pound(short = 'H', long)]
     header: Option<String>,
 
     /// Footer text to include at the end of the manpage
-    #[arg(short = 'F', long)]
+    #[pound(short = 'F', long)]
     footer: Option<String>,
 
     /// Title for the manpage
-    #[arg(short = 'T', long)]
+    #[pound(short = 'T', long)]
     title: Option<String>,
 
     /// Section number for the manpage
-    #[arg(short = 's', long, default_value = "5")]
+    #[pound(short = 's', long, default = "5")]
     section: u8,
   },
 
   /// Generate PDF from options.
   Pdf {
     /// Path to a JSON file containing module options.
-    #[arg(short = 'j', long, required = true)]
+    #[pound(short = 'j', long)]
     module_options: PathBuf,
 
     /// Output file for the generated PDF.
-    #[arg(short, long)]
+    #[pound(short, long)]
     output_file: Option<PathBuf>,
 
     /// Header text to include at the beginning of the document.
-    #[arg(short = 'H', long)]
+    #[pound(short = 'H', long)]
     header: Option<String>,
 
     /// Footer text to include at the end of the document.
-    #[arg(short = 'F', long)]
+    #[pound(short = 'F', long)]
     footer: Option<String>,
 
     /// Title for the PDF document.
-    #[arg(short = 'T', long)]
+    #[pound(short = 'T', long)]
     title: Option<String>,
   },
 }
 
+/// Formats accepted by `ndg init`.
+#[derive(Clone, Copy, Debug, ValueEnum)]
+pub enum ConfigFormat {
+  Toml,
+  Json,
+}
+
+impl ConfigFormat {
+  /// Return the format name used by the configuration writer.
+  #[must_use]
+  pub const fn as_str(self) -> &'static str {
+    match self {
+      Self::Toml => "toml",
+      Self::Json => "json",
+    }
+  }
+}
+
 impl Cli {
+  /// Convert counted verbosity flags into a logging filter.
+  #[must_use]
+  pub const fn log_level_filter(&self) -> LevelFilter {
+    match (self.quiet, self.verbose) {
+      (1.., _) => LevelFilter::Off,
+      (0, 0) => LevelFilter::Error,
+      (0, 1) => LevelFilter::Warn,
+      (0, 2) => LevelFilter::Info,
+      (0, 3) => LevelFilter::Debug,
+      (0, _) => LevelFilter::Trace,
+    }
+  }
+
   /// Parse command line arguments into a [`Cli`] struct.
   #[must_use]
   pub fn parse_args() -> Self {
     Self::parse()
+  }
+}
+
+#[cfg(test)]
+mod tests {
+  use pound::{Error, ErrorKind};
+
+  use super::*;
+
+  #[test]
+  fn test_cli_preserves_config_order_and_html_alias() -> Result<(), Error> {
+    let cli = Cli::try_parse_from([
+      "-c",
+      "base.toml",
+      "--config-file=local.json",
+      "--config",
+      "jobs=1",
+      "--config=jobs=2",
+      "html",
+      "--dest-dir",
+      "site",
+      "-s",
+      "base.css",
+      "--stylesheet=local.css",
+      "-p2",
+    ])?;
+    assert_eq!(cli.config_files, [
+      PathBuf::from("base.toml"),
+      PathBuf::from("local.json")
+    ]);
+    assert_eq!(cli.config_overrides, ["jobs=1", "jobs=2"]);
+    assert!(matches!(cli.command, Some(Commands::Html {
+      output_dir: Some(output), stylesheet, jobs: Some(2), ..
+    }) if output.as_os_str() == "site" && stylesheet == [PathBuf::from("base.css"), PathBuf::from("local.css")]));
+    Ok(())
+  }
+
+  #[test]
+  fn test_cli_preserves_implicit_mode_and_logging_levels() -> Result<(), Error>
+  {
+    for (args, expected) in [
+      ([].as_slice(), LevelFilter::Error),
+      (["-v"].as_slice(), LevelFilter::Warn),
+      (["-vv"].as_slice(), LevelFilter::Info),
+      (["-vvv"].as_slice(), LevelFilter::Debug),
+      (["-vvv", "--verbose"].as_slice(), LevelFilter::Trace),
+      (["--quiet"].as_slice(), LevelFilter::Off),
+    ] {
+      let cli = Cli::try_parse_from(args.iter().copied())?;
+      assert!(cli.command.is_none());
+      assert_eq!(cli.log_level_filter(), expected);
+    }
+    assert!(matches!(
+      Cli::try_parse_from(["-qv"]),
+      Err(Error {
+        kind: ErrorKind::Conflict { .. },
+        ..
+      })
+    ));
+    Ok(())
+  }
+
+  #[test]
+  fn test_cli_preserves_required_options_and_defaults() -> Result<(), Error> {
+    let cli = Cli::try_parse_from(["manpage", "-j", "options.json"])?;
+    assert!(matches!(
+      cli.command,
+      Some(Commands::Man { section: 5, .. })
+    ));
+    assert!(Cli::try_parse_from(["pdf"]).is_err());
+    let cli = Cli::try_parse_from(["init"])?;
+    assert!(
+      matches!(cli.command, Some(Commands::Init { output, format: ConfigFormat::Toml, force: false }) if output.as_os_str() == "ndg.toml")
+    );
+    assert!(Cli::try_parse_from(["init", "-F", "yaml"]).is_err());
+    Ok(())
   }
 }

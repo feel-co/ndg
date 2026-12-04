@@ -8,6 +8,7 @@ use std::{
 };
 
 use misstep::Result;
+use ndg::cli::Cli;
 use ndg_commonmark::{collect_markdown_files, validate_rendered_anchor_ids};
 use ndg_config::{
   Config,
@@ -18,7 +19,7 @@ use ndg_config::{
 use ndg_utils::{create_processor, parse_page_frontmatter};
 use serde_json::json;
 
-use crate::{cli::Cli, link_check};
+use crate::link_check;
 
 const COMMAND_LINE: &str = "<command line>";
 

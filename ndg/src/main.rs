@@ -12,6 +12,7 @@ use misstep::{Result, ResultExt, bail, report};
 #[cfg(feature = "nixdoc")]
 use ndg::html::nixdoc::{PreparedNixdoc, prepare_nixdoc};
 use ndg::{
+  cli::{Cli, Commands},
   config,
   html::{
     options::OptionsSnapshot,
@@ -31,8 +32,6 @@ use rayon::prelude::*;
 use rustc_hash::{FxHashMap, FxHashSet};
 #[cfg(feature = "serve")] use tokio::runtime::Runtime;
 
-mod cli;
-use cli::{Cli, Commands};
 mod diagnostics;
 mod link_check;
 mod link_validation;
@@ -46,6 +45,13 @@ use config::{
 #[cfg(feature = "serve")] mod serve;
 
 fn main() -> ExitCode {
+  #[cfg(feature = "nrd")]
+  if !nrd::invoked_as_nrd() {
+    caress::handle(<Cli as pound::Parse>::SPEC);
+  }
+  #[cfg(not(feature = "nrd"))]
+  caress::handle(<Cli as pound::Parse>::SPEC);
+
   misstep::install_panic_hook();
 
   match run() {
@@ -66,11 +72,9 @@ fn run() -> Result<ExitCode> {
   let cli = Cli::parse_args();
 
   env_logger::Builder::new()
-    .filter_level(cli.verbose.log_level_filter())
+    .filter_level(cli.log_level_filter())
     .write_style(env_logger::WriteStyle::Always)
     .init();
-
-  let output_mode = output_mode(cli.command.as_ref());
 
   if let Some(command) = &cli.command {
     match command {
@@ -95,12 +99,14 @@ fn run() -> Result<ExitCode> {
           info!("Created directory: {}", parent.display());
         }
 
-        Config::generate_default_config(format, output).with_context(|| {
-          format!(
-            "Failed to generate configuration file: {}",
-            output.display()
-          )
-        })?;
+        Config::generate_default_config(format.as_str(), output).with_context(
+          || {
+            format!(
+              "Failed to generate configuration file: {}",
+              output.display()
+            )
+          },
+        )?;
         update_gitignore(output)?;
 
         info!(
@@ -160,7 +166,7 @@ fn run() -> Result<ExitCode> {
 
       Commands::Diagnose { json } => return diagnostics::run(&cli, *json),
 
-      // HTML and "all outputs" modes are handled below.
+      // Only explicit HTML and implicit all-output builds continue below.
       Commands::Html { .. } => {},
     }
   }
@@ -178,34 +184,26 @@ fn run() -> Result<ExitCode> {
     return Ok(ExitCode::SUCCESS);
   }
 
-  if output_mode.generate_html() {
-    generate_documentation(
-      &mut config,
-      &project_root.join(".ndg-cache/markdown"),
-    )?;
-  }
-  if output_mode.generate_man() {
+  generate_documentation(
+    &mut config,
+    &project_root.join(".ndg-cache/markdown"),
+  )?;
+  if cli.command.is_none() {
     generate_man_output(&config)?;
-  }
-  if output_mode.generate_pdf() {
     generate_pdf_output(&config)?;
   }
 
   handle_open_flag(cli.command.as_ref(), &config.output_dir);
 
-  // Handle --serve if enabled
   #[cfg(feature = "serve")]
+  if let Some(Commands::Html {
+    serve: true,
+    serve_port,
+    ..
+  }) = &cli.command
   {
-    let output_dir = config.output_dir.clone();
-    if let Some(Commands::Html {
-      serve: true,
-      serve_port,
-      ..
-    }) = &cli.command
-    {
-      let runtime = Runtime::new()?;
-      runtime.block_on(serve::serve_docs(&output_dir, *serve_port))?;
-    }
+    let runtime = Runtime::new()?;
+    runtime.block_on(serve::serve_docs(&config.output_dir, *serve_port))?;
   }
 
   Ok(ExitCode::SUCCESS)
@@ -279,42 +277,6 @@ fn project_root(config_files: &[PathBuf]) -> PathBuf {
       || current_dir().unwrap_or_else(|_| PathBuf::from(".")),
       Path::to_path_buf,
     )
-}
-
-#[derive(Clone, Copy, Debug)]
-enum OutputMode {
-  All,
-  Html,
-  Man,
-  Pdf,
-}
-
-const fn output_mode(command: Option<&Commands>) -> OutputMode {
-  match command {
-    None => OutputMode::All,
-    Some(
-      Commands::Html { .. }
-      | Commands::Init { .. }
-      | Commands::Export { .. }
-      | Commands::Diagnose { .. },
-    ) => OutputMode::Html,
-    Some(Commands::Man { .. }) => OutputMode::Man,
-    Some(Commands::Pdf { .. }) => OutputMode::Pdf,
-  }
-}
-
-impl OutputMode {
-  const fn generate_html(self) -> bool {
-    matches!(self, Self::All | Self::Html)
-  }
-
-  const fn generate_man(self) -> bool {
-    matches!(self, Self::All | Self::Man)
-  }
-
-  const fn generate_pdf(self) -> bool {
-    matches!(self, Self::All | Self::Pdf)
-  }
 }
 
 /// Handle the --open flag to open the generated documentation in browser.

@@ -1,3 +1,5 @@
+//! `nixos-render-docs` compatibility for rendering NixOS module options.
+
 use std::{
   cmp::Ordering,
   collections::HashMap,
@@ -8,7 +10,6 @@ use std::{
   sync::LazyLock,
 };
 
-use clap::{Args, Parser, Subcommand};
 use comrak::{
   Arena,
   Options,
@@ -16,6 +17,7 @@ use comrak::{
   parse_document,
 };
 use misstep::{Result, ResultExt, bail, report};
+use pound::{Parse, ValueEnum};
 use rayon::ThreadPoolBuilder;
 use regex::Regex;
 use serde_json::{Map, Value};
@@ -35,132 +37,126 @@ static ROFF_UNICODE: LazyLock<Regex> = LazyLock::new(|| {
     .expect("roff unicode regex should compile")
 });
 
-#[derive(Debug, Parser)]
-#[command(
-  name = "nixos-render-docs",
-  about = "render nixos manual bits",
-  disable_version_flag = true
-)]
+/// Render NixOS module options in CommonMark or manpage format.
+#[derive(Debug, Parse)]
+#[pound(name = "nixos-render-docs", version = "", help_if_empty)]
 struct NrdCli {
-  #[arg(short = 'j', long = "jobs")]
+  /// Number of threads to use for rendering.
+  #[pound(short, long)]
   jobs: Option<usize>,
 
-  #[command(subcommand)]
+  #[pound(subcommand)]
   command: NrdCommand,
 }
 
-#[derive(Debug, Subcommand)]
+#[derive(Debug, Parse)]
 enum NrdCommand {
-  Options(OptionsCommand),
-  Manual(ManualCommand),
+  #[pound(help_if_empty)]
+  Options {
+    #[pound(subcommand)]
+    format: OptionsFormat,
+  },
+  #[pound(help_if_empty)]
+  Manual {
+    #[pound(subcommand)]
+    format: ManualFormat,
+  },
 }
 
-#[derive(Debug, Args)]
-struct OptionsCommand {
-  #[command(subcommand)]
-  format: OptionsFormat,
-}
-
-#[derive(Debug, Subcommand)]
+#[derive(Debug, Parse)]
 enum OptionsFormat {
-  Commonmark(CommonMarkArgs),
-  Manpage(ManpageArgs),
-  Asciidoc(AsciiDocArgs),
+  Commonmark {
+    #[pound(flatten)]
+    args: CommonMarkArgs,
+  },
+  Manpage {
+    #[pound(flatten)]
+    args: ManpageArgs,
+  },
+  Asciidoc {
+    #[pound(long)]
+    manpage_urls: PathBuf,
+
+    #[pound(long)]
+    revision: String,
+
+    infile:  PathBuf,
+    outfile: PathBuf,
+  },
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Parse)]
 struct CommonMarkArgs {
-  #[arg(long = "manpage-urls", required = true)]
+  #[pound(long)]
   manpage_urls: PathBuf,
 
-  #[arg(long, required = true)]
+  #[pound(long)]
   revision: String,
 
-  #[arg(long = "anchor-style", default_value = "none", value_parser = ["none", "legacy"])]
-  anchor_style: String,
+  #[pound(long, default = AnchorStyle::None)]
+  anchor_style: AnchorStyle,
 
-  #[arg(long = "anchor-prefix", default_value = "")]
+  #[pound(long, default = "")]
   anchor_prefix: String,
 
   infile:  PathBuf,
   outfile: PathBuf,
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Parse)]
 struct ManpageArgs {
-  #[arg(long, required = true)]
+  #[pound(long)]
   revision: String,
 
-  #[arg(long)]
+  #[pound(long)]
   header: Option<PathBuf>,
 
-  #[arg(long)]
+  #[pound(long)]
   footer: Option<PathBuf>,
 
   infile:  PathBuf,
   outfile: PathBuf,
 }
 
-#[derive(Debug, Args)]
-struct AsciiDocArgs {
-  #[arg(long = "manpage-urls", required = true)]
-  manpage_urls: PathBuf,
-
-  #[arg(long, required = true)]
-  revision: String,
-
-  infile:  PathBuf,
-  outfile: PathBuf,
-}
-
-#[derive(Debug, Args)]
-struct ManualCommand {
-  #[command(subcommand)]
-  format: ManualFormat,
-}
-
-#[derive(Debug, Subcommand)]
+#[derive(Debug, Parse)]
 enum ManualFormat {
-  Html(ManualHtmlArgs),
+  Html {
+    #[pound(long)]
+    manpage_urls: PathBuf,
+
+    #[pound(long)]
+    revision: String,
+
+    #[pound(long, default = "nixos-render-docs")]
+    generator: String,
+
+    #[pound(long)]
+    stylesheet: Vec<String>,
+
+    #[pound(long)]
+    script: Vec<String>,
+
+    #[pound(long, default = "1")]
+    toc_depth: usize,
+
+    #[pound(long, default = "1")]
+    chunk_toc_depth: usize,
+
+    #[pound(long, default = "0")]
+    section_toc_depth: usize,
+
+    #[pound(long, default = "media")]
+    media_dir: PathBuf,
+
+    #[pound(long)]
+    redirects: Option<PathBuf>,
+
+    infile:  PathBuf,
+    outfile: PathBuf,
+  },
 }
 
-#[derive(Debug, Args)]
-struct ManualHtmlArgs {
-  #[arg(long = "manpage-urls", required = true)]
-  manpage_urls: PathBuf,
-
-  #[arg(long, required = true)]
-  revision: String,
-
-  #[arg(long, default_value = "nixos-render-docs")]
-  generator: String,
-
-  #[arg(long = "stylesheet", action = clap::ArgAction::Append)]
-  stylesheet: Vec<String>,
-
-  #[arg(long = "script", action = clap::ArgAction::Append)]
-  script: Vec<String>,
-
-  #[arg(long = "toc-depth", default_value_t = 1)]
-  toc_depth: usize,
-
-  #[arg(long = "chunk-toc-depth", default_value_t = 1)]
-  chunk_toc_depth: usize,
-
-  #[arg(long = "section-toc-depth", default_value_t = 0)]
-  section_toc_depth: usize,
-
-  #[arg(long = "media-dir", default_value = "media")]
-  media_dir: PathBuf,
-
-  #[arg(long)]
-  redirects: Option<PathBuf>,
-
-  infile:  PathBuf,
-  outfile: PathBuf,
-}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq, ValueEnum)]
 enum AnchorStyle {
   None,
   Legacy,
@@ -236,8 +232,7 @@ struct ListState {
   first_item_seen: bool,
 }
 
-/// Return true when this binary was invoked through the nixos-render-docs
-/// compatibility names.
+/// Return whether NDG was invoked as `nrd` or `nixos-render-docs`.
 pub fn invoked_as_nrd() -> bool {
   let Some(arg0) = env::args_os().next() else {
     return false;
@@ -260,38 +255,29 @@ pub fn run() -> Result<()> {
   }
 
   match cli.command {
-    NrdCommand::Options(command) => run_options(command),
-    NrdCommand::Manual(command) => run_manual(&command),
-  }
-}
-
-fn run_options(command: OptionsCommand) -> Result<()> {
-  match command.format {
-    OptionsFormat::Commonmark(args) => run_options_commonmark(args),
-    OptionsFormat::Manpage(args) => run_options_manpage(args),
-    OptionsFormat::Asciidoc(_) => {
-      bail!("nixos-render-docs options asciidoc is not implemented yet")
-    },
-  }
-}
-
-fn run_manual(command: &ManualCommand) -> Result<()> {
-  match command.format {
-    ManualFormat::Html(_) => {
-      bail!("nixos-render-docs manual html is not implemented yet")
-    },
+    NrdCommand::Options {
+      format: OptionsFormat::Commonmark { args },
+    } => run_options_commonmark(args),
+    NrdCommand::Options {
+      format: OptionsFormat::Manpage { args },
+    } => run_options_manpage(args),
+    NrdCommand::Options {
+      format: OptionsFormat::Asciidoc { .. },
+    } => bail!("nixos-render-docs options asciidoc is not implemented yet"),
+    NrdCommand::Manual {
+      format: ManualFormat::Html { .. },
+    } => bail!("nixos-render-docs manual html is not implemented yet"),
   }
 }
 
 fn run_options_commonmark(args: CommonMarkArgs) -> Result<()> {
   let manpage_urls = read_string_map(&args.manpage_urls)?;
   let options = read_options(&args.infile)?;
-  let anchor_style = parse_anchor_style(&args.anchor_style)?;
 
   let mut converter = CommonMarkConverter::new(
     manpage_urls,
     args.revision,
-    anchor_style,
+    args.anchor_style,
     args.anchor_prefix,
   );
   converter.add_options(&options)?;
@@ -358,14 +344,6 @@ fn read_string_map(path: &PathBuf) -> Result<HashMap<String, String>> {
     serde_json::from_str(&content)
       .with_context(|| format!("failed to parse {}", path.display()))?,
   )
-}
-
-fn parse_anchor_style(value: &str) -> Result<AnchorStyle> {
-  match value {
-    "none" => Ok(AnchorStyle::None),
-    "legacy" => Ok(AnchorStyle::Legacy),
-    _ => bail!("invalid anchor style: {value}"),
-  }
 }
 
 impl CommonMarkConverter {
@@ -1649,6 +1627,8 @@ fn make_xml_id(value: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+  use pound::{Error, ErrorKind};
+
   use super::*;
 
   const SIMPLE_OPTIONS: &str = r#"{
@@ -1877,6 +1857,116 @@ mod tests {
   fn render_manpage(markdown: &str) -> String {
     let mut renderer = ManpageRenderer::new(HashMap::new());
     renderer.render_markdown(markdown).unwrap()
+  }
+
+  #[test]
+  fn test_nrd_commonmark_flags_and_defaults() {
+    let args = [
+      "-j",
+      "4",
+      "options",
+      "commonmark",
+      "--manpage-urls=urls.json",
+      "--revision",
+      "local",
+      "options.json",
+      "options.md",
+    ];
+
+    assert!(matches!(
+      NrdCli::try_parse_from(args),
+      Ok(NrdCli {
+        jobs: Some(4),
+        command: NrdCommand::Options {
+          format: OptionsFormat::Commonmark { args },
+        },
+      }) if args.anchor_style == AnchorStyle::None
+        && args.anchor_prefix.is_empty()
+        && args.manpage_urls.as_os_str() == "urls.json"
+        && args.infile.as_os_str() == "options.json"
+        && args.outfile.as_os_str() == "options.md"
+        && args.revision == "local"
+    ));
+    assert!(matches!(
+      NrdCli::try_parse_from(args.into_iter().chain([
+        "--anchor-style=legacy",
+        "--anchor-prefix=opt-",
+      ])),
+      Ok(NrdCli {
+        command: NrdCommand::Options {
+          format: OptionsFormat::Commonmark { args },
+        },
+        ..
+      }) if args.anchor_style == AnchorStyle::Legacy && args.anchor_prefix == "opt-"
+    ));
+    assert!(matches!(
+      NrdCli::try_parse_from(args.into_iter().chain(["--anchor-style=other"])),
+      Err(Error {
+        kind: ErrorKind::Value { value, .. },
+        ..
+      }) if value == "other"
+    ));
+  }
+
+  #[test]
+  fn test_nrd_unimplemented_formats_still_parse() {
+    let required = [
+      "--manpage-urls=urls.json",
+      "--revision=local",
+      "input",
+      "output",
+    ];
+    assert!(matches!(
+      NrdCli::try_parse_from(
+        ["options", "asciidoc"].into_iter().chain(required)
+      ),
+      Ok(NrdCli {
+        command: NrdCommand::Options {
+          format: OptionsFormat::Asciidoc { .. },
+        },
+        ..
+      })
+    ));
+    assert!(matches!(
+      NrdCli::try_parse_from(["manual", "html"].into_iter().chain(required).chain([
+        "--stylesheet=main.css",
+        "--script=main.js",
+        "--stylesheet=extra.css",
+        "--script=extra.js",
+      ])),
+      Ok(NrdCli {
+        command: NrdCommand::Manual {
+          format: ManualFormat::Html {
+            generator, stylesheet, script, toc_depth: 1, chunk_toc_depth: 1,
+            section_toc_depth: 0, media_dir, redirects: None, ..
+          },
+        },
+        ..
+      }) if generator == "nixos-render-docs"
+        && stylesheet == ["main.css", "extra.css"]
+        && script == ["main.js", "extra.js"]
+        && media_dir.as_os_str() == "media"
+    ));
+  }
+
+  #[test]
+  fn test_nrd_help_without_version_flag() {
+    assert!(matches!(
+      NrdCli::try_parse_from(["help", "options", "manpage"]),
+      Err(Error {
+        kind: ErrorKind::Help(_),
+        ..
+      })
+    ));
+    for flag in ["--version", "-V"] {
+      assert!(matches!(
+        NrdCli::try_parse_from([flag]),
+        Err(Error {
+          kind: ErrorKind::Unknown { .. },
+          ..
+        })
+      ));
+    }
   }
 
   #[test]

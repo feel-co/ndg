@@ -99,11 +99,12 @@ in
       ''
       + lib.optionalString (!nrdCompat && stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
         # Install required files with the 'dist' task
-        $out/bin/xtask dist
+        $out/bin/xtask dist --output-dir .
 
         # Install the generated completions/ and man/ artifacts
         installManPage ./man/*
-        installShellCompletion --cmd ${finalAttrs.meta.mainProgram} ./completions/*
+        installShellCompletion --cmd ${finalAttrs.meta.mainProgram} \
+          --bash ./completions/ndg.bash --zsh ./completions/_ndg --fish ./completions/ndg.fish
 
         # Avoid populating PATH with an 'xtask' cmd
         rm $out/bin/xtask

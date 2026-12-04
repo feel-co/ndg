@@ -41,10 +41,10 @@ ndg-pdf.workspace        = true
 ndg-utils.workspace      = true
 ndg-commonmark.workspace = true
 
-clap.workspace                = true
+pound.workspace               = true
 percent-encoding.workspace    = true
 kuchikikiki.workspace         = true
-clap-verbosity-flag.workspace = true
+caress.workspace              = true
 comrak.workspace              = true
 env_logger.workspace          = true
 log.workspace                 = true
