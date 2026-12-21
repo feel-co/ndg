@@ -35,17 +35,22 @@ pub fn process_html(
 
   let html_opts = config.html_options();
 
+  #[cfg(feature = "minify-inline-js")]
   let cfg = html_minifier::Cfg {
-    #[cfg(feature = "minify-inline-js")]
     minify_js: true,
     keep_comments: !html_opts.remove_comments,
     ..html_minifier::Cfg::default()
+  };
+  #[cfg(not(feature = "minify-inline-js"))]
+  let cfg = html_minifier::Config {
+    keep_comments: !html_opts.remove_comments,
+    ..html_minifier::Config::default()
   };
 
   #[cfg(feature = "minify-inline-js")]
   let minified = html_minifier::minify(content.as_bytes(), &cfg);
   #[cfg(not(feature = "minify-inline-js"))]
-  let minified = html_minifier::minify(content.as_bytes(), Some(cfg));
+  let minified = html_minifier::minify_str(content, Some(cfg));
   String::from_utf8(minified)
     .map_err(|e| report!("Minified HTML contains invalid UTF-8: {}", e))
 }

@@ -270,10 +270,6 @@ fn visit_custom_assets(
       .context("Failed to compute relative path")?;
     let file_type = entry.file_type();
     let is_dir = file_type.is_dir();
-    #[expect(
-      clippy::filetype_is_file,
-      reason = "Skip symlinks and special files"
-    )]
     if is_dir || file_type.is_file() {
       visit(path, rel_path, is_dir)?;
     }

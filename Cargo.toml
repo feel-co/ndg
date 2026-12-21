@@ -29,50 +29,49 @@ ndg-utils     = { path = "./crates/ndg-utils", version = "2.10.2", default-featu
 ndg-commonmark = { path = "./ndg-commonmark", version = "2.10.2", default-features = false }
 
 caress     = "0.3.0"
-env_logger = "0.11.12"
+env_logger = "0.11.13"
 indicatif  = "0.18.6"
-jiff       = "1.1.0"
+jiff       = "1.1.1"
 log        = "0.4.35"
 misstep    = "0.4.1"
 open       = "5.4.5"
-pound      = "0.6.1"
-rustc-hash = "2.1.3"
+pound      = "0.6.2"
+rustc-hash = "2.1.5"
 
-comrak = { version = "1.3.0", default-features = false }
+comrak = { version = "1.4.0", default-features = false }
 giallo = "0.6.0"
 grass  = { version = "0.13.4", default-features = false }
 nixdoc = "0.3.0"
-nixon  = "0.1.0"
+nixon  = "0.2.0"
 
 percent-encoding    = "2.3.2"
 rayon               = "1.12.0"
 regex               = "1.13.2"
-serde               = "1.0.229"
-serde_json          = { version = "1.0.154", default-features = false }
+serde               = "1.0.230"
+serde_json          = { version = "1.0.157", default-features = false }
 serde_path_to_error = "0.1.20"
 tendril             = "0.5.1"
 tera                = { version = "2.4.0", default-features = false }
 thiserror           = "2.0.21"
 toml                = { version = "1.2.3", default-features = false }
-walkdir             = "2.5.1"
+walkdir             = "3.1.1"
 
 html-escape        = "0.3.1"
-indexmap           = "2.14.2"
+indexmap           = "2.15.0"
 kuchikikiki        = "0.13.0"
 lightningcss       = { version = "=1.0.0-alpha.72", default-features = false }
 markup5ever        = "0.40.0"
 minify-html        = "0.18.1"
-oxc_allocator      = "0.161.0"
-oxc_codegen        = { version = "0.161.0", default-features = false }
-oxc_minifier       = "0.161.0"
-oxc_parser         = "0.161.0"
-oxc_span           = "0.161.0"
-printpdf           = "0.13.1"
-simple-minify-html = { version = "0.17.2", default-features = false }
-
+oxc_allocator      = "0.163.0"
+oxc_codegen        = { version = "0.163.0", default-features = false }
+oxc_minifier       = "0.163.0"
+oxc_parser         = "0.163.0"
+oxc_span           = "0.163.0"
+printpdf           = "0.14.0"
+simple-minify-html = { version = "0.18.0", default-features = false }
 
 axum       = { version = "0.8.9", default-features = false }
-tokio      = { version = "1.54.1", default-features = false }
+tokio      = { version = "1.54.2", default-features = false }
 tower-http = { version = "0.7.1", default-features = false }
 
 proc-macro2 = "1.0.107"
