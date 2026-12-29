@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["processor","syntax","types","utils"]};
+window.SIDEBAR_ITEMS = {"enum":["ReferenceKind"],"fn":["source_references"],"mod":["processor","source_references","syntax","types","utils"],"struct":["SourceReference"]};

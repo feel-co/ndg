@@ -209,9 +209,10 @@ may override them as you wish to make your documentation site truly unique.</p>
 <p>Using the template directory is the recommended way of overriding default
 templates of NDG. In this method, you must use a template directory containing
 all your custom templates:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">html</span>&nbsp;<span style="color:rgb(232,102,113);">--template-dir</span>&nbsp;<span style="color:rgb(232,102,113);">./my-templates</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --template-dir</span><span style="color:#CE9178;"> ./my-templates</span>
+</code></pre>
 <p>Or in your <code>ndg.toml</code>:</p>
-<pre><code class="language-toml">template_dir = "./my-templates"
+<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">template_dir</span> =<span style="color:#CE9178;"> "./my-templates"</span>
 </code></pre>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -229,7 +230,8 @@ components.</p>
 template</strong>, which may be useful if you only want to override styles for
 arbitrary generated pages, and not special pages or components such as the
 navbar.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">html</span>&nbsp;<span style="color:rgb(232,102,113);">--template</span>&nbsp;<span style="color:rgb(232,102,113);">./my-custom-template.html</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --template</span><span style="color:#CE9178;"> ./my-custom-template.html</span>
+</code></pre>
 <p>This will use <code>my-custom-template.html</code> as the default.html template.</p>
 <h2 id="per-file-templates">Per-File Templates</h2>
 <p>You can create file-specific templates that will be used instead of
@@ -246,9 +248,9 @@ documentation. It can also be used for, e.g., <code>404.html</code> to generate 
 404 page with Markdown.</p>
 <p>You can also select a template for a specific page using the <code>template</code> field in
 its <a href="./FRONTMATTER">frontmatter</a>:</p>
-<pre><code class="language-toml">+++
-template = "landing"   # uses landing.html from your template directory
-+++
+<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
+<span style="color:#9CDCFE;">template</span> =<span style="color:#CE9178;"> "landing"</span><span style="color:#6A9955;">   # uses landing.html from your template directory</span>
+<span style="color:#F44747;">+++</span>
 </code></pre>
 <p>This takes priority over the file-stem template selection described above.</p>
 <h2 id="template-components">Template Components</h2>
@@ -263,7 +265,18 @@ template = "landing"   # uses landing.html from your template directory
 <li><code>{{ search_path }}</code> - Relative path to search page</li>
 </ul>
 <h4 id="example">Example</h4>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">nav</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"header-nav"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">ul</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span>&nbsp;<span style="color:rgb(229,192,123);">{{</span>&nbsp;<span style="color:rgb(229,192,123);">has_options|safe</span>&nbsp;<span style="color:rgb(229,192,123);">}}</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;options_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Options</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;{%&nbsp;if&nbsp;generate_search&nbsp;%}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;search_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Search</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;{%&nbsp;endif&nbsp;%}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">/about.html</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">About</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">ul</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">nav</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">nav</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"header-nav"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">ul</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#9CDCFE;"> {{ has_options|safe }}</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ options_path }}"</span><span style="color:#808080;">&gt;</span>Options<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+    {% if generate_search %}
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ search_path }}"</span><span style="color:#808080;">&gt;</span>Search<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+    {% endif %}
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"/about.html"</span><span style="color:#808080;">&gt;</span>About<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">ul</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">nav</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 <h3 id="footer-template--footer-html">Footer Template (<code>footer.html</code>)</h3>
 <p>Customize the footer that appears at the bottom of all pages.</p>
 <p><strong>Available Variables:</strong></p>
@@ -271,14 +284,20 @@ template = "landing"   # uses landing.html from your template directory
 <li><code>{{ footer_text }}</code> - Footer text from configuration</li>
 </ul>
 <h4 id="example-1">Example</h4>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">footer</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span>{{&nbsp;footer_text&nbsp;}}<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span>Built&nbsp;with&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">https://github.com/feel-co/ndg</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">ndg</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">footer</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>{{ footer_text }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>Built with <span style="color:#808080;">&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"https://github.com/feel-co/ndg"</span><span style="color:#808080;">&gt;</span>ndg<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 <h2 id="exporting-default-templates">Exporting Default Templates</h2>
 <p>To export all default templates for customization:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">export-templates</span>&nbsp;<span style="color:rgb(232,102,113);">--output</span>&nbsp;<span style="color:rgb(232,102,113);">./templates</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export-templates</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ./templates</span>
+</code></pre>
 <p>This will create a directory with all default templates that you can then
 modify.</p>
 <p>Use <code>--force</code> to overwrite existing files:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">export-templates</span>&nbsp;<span style="color:rgb(232,102,113);">--output</span>&nbsp;<span style="color:rgb(232,102,113);">./templates</span>&nbsp;<span style="color:rgb(232,102,113);">--force</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export-templates</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ./templates</span><span style="color:#569CD6;"> --force</span>
+</code></pre>
 <h2 id="template-variables">Template Variables</h2>
 <h3 id="common-variables--available-in-all-templates">Common Variables (Available in all templates)</h3>
 <ul>
@@ -305,12 +324,14 @@ example <code>{{ next_page.title|safe }}</code>. The search page is not in this 
 <p>You can define arbitrary site-wide variables in <code>ndg.toml</code> under the <code>[vars]</code>
 table. These are injected into every template and accessible like any other
 variable.</p>
-<pre><code class="language-toml">[vars]
-project_version = "1.2.3"
-repo_url = "https://github.com/org/repo"
+<pre class="highlight"><code class="language-toml">[vars]
+<span style="color:#9CDCFE;">project_version</span> =<span style="color:#CE9178;"> "1.2.3"</span>
+<span style="color:#9CDCFE;">repo_url</span> =<span style="color:#CE9178;"> "https://github.com/org/repo"</span>
 </code></pre>
 <p>In any template:</p>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">span</span><span style="color:rgb(198,120,221);">&gt;</span>Version:&nbsp;{{&nbsp;project_version&nbsp;}}<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">span</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;repo_url&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Source</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">span</span><span style="color:#808080;">&gt;</span>Version: {{ project_version }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">span</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ repo_url }}"</span><span style="color:#808080;">&gt;</span>Source<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
 <p>Built-in variables (e.g. <code>site_title</code>, <code>content</code>, <code>footer_text</code>) always take
@@ -350,54 +371,108 @@ templates. Below are some examples provided for your convenience. Please refer
 to the <a href="https://keats.github.io/tera/docs/#templates">Tera's documentation</a> for more details. Everything supported by Tera is
 supported in NDG's templated documents.</p>
 <h3 id="variables">Variables</h3>
-<pre class="highlight"><code class="language-html">{{&nbsp;variable_name&nbsp;}}<br></code></pre>
+<pre class="highlight"><code class="language-html">{{ variable_name }}
+</code></pre>
 <p>Use the <code>safe</code> filter to render HTML without escaping:</p>
-<pre class="highlight"><code class="language-html">{{&nbsp;html_content|safe&nbsp;}}<br></code></pre>
+<pre class="highlight"><code class="language-html">{{ html_content|safe }}
+</code></pre>
 <h3 id="conditionals">Conditionals</h3>
-<pre class="highlight"><code class="language-html">{%&nbsp;if&nbsp;generate_search&nbsp;%}<br><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">div</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"search"</span><span style="color:rgb(198,120,221);">&gt;</span>...<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">div</span><span style="color:rgb(198,120,221);">&gt;</span><br>{%&nbsp;endif&nbsp;%}<br></code></pre>
+<pre class="highlight"><code class="language-html">{% if generate_search %}
+<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"search"</span><span style="color:#808080;">&gt;</span>...<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+{% endif %}
+</code></pre>
 <h3 id="loops">Loops</h3>
-<pre class="highlight"><code class="language-html">{%&nbsp;for&nbsp;item&nbsp;in&nbsp;items&nbsp;%}<br><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span>{{&nbsp;item&nbsp;}}<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>{%&nbsp;endfor&nbsp;%}<br></code></pre>
+<pre class="highlight"><code class="language-html">{% for item in items %}
+<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>{{ item }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+{% endfor %}
+</code></pre>
 <h2 id="example--custom-theme">Example: Custom Theme</h2>
 <p>Here's an example of creating a custom theme:</p>
 <ol>
 <li>
 <p>Export the default templates:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">export-templates</span>&nbsp;<span style="color:rgb(232,102,113);">--output</span>&nbsp;<span style="color:rgb(232,102,113);">./my-theme</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export-templates</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ./my-theme</span>
+</code></pre>
 </li>
 <li>
 <p>Customize the templates in <code>./my-theme/</code></p>
 </li>
 <li>
 <p>Modify <code>navbar.html</code> to add custom links:</p>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">nav</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"header-nav"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">ul</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">/docs.html</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Docs</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span>&nbsp;<span style="color:rgb(229,192,123);">{{</span>&nbsp;<span style="color:rgb(229,192,123);">has_options|safe</span>&nbsp;<span style="color:rgb(229,192,123);">}}</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;options_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Options</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">/blog.html</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Blog</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;{%&nbsp;if&nbsp;generate_search&nbsp;%}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;search_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Search</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">li</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;{%&nbsp;endif&nbsp;%}<br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">ul</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">nav</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">nav</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"header-nav"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">ul</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"/docs.html"</span><span style="color:#808080;">&gt;</span>Docs<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#9CDCFE;"> {{ has_options|safe }}</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ options_path }}"</span><span style="color:#808080;">&gt;</span>Options<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"/blog.html"</span><span style="color:#808080;">&gt;</span>Blog<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+    {% if generate_search %}
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ search_path }}"</span><span style="color:#808080;">&gt;</span>Search<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">li</span><span style="color:#808080;">&gt;</span>
+    {% endif %}
+<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">ul</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">nav</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 </li>
 <li>
 <p>Update <code>footer.html</code>:</p>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">footer</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">div</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"footer-content"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span>{{&nbsp;footer_text&nbsp;}}<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;©&nbsp;2025&nbsp;My&nbsp;Project&nbsp;|&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">/privacy.html</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">Privacy</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span>&nbsp;|&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">href="/terms.html"</span><span style="color:rgb(198,120,221);">&gt;</span>Terms<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">p</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">div</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">footer</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"footer-content"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>{{ footer_text }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+      © 2025 My Project | <span style="color:#808080;">&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"/privacy.html"</span><span style="color:#808080;">&gt;</span>Privacy<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span> | <span style="color:#808080;">&lt;</span><span style="color:#569CD6;">a</span>
+<span style="color:#808080;">      &gt;</span>href="/terms.html"&gt;Terms<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 </li>
 <li>
 <p>Create a custom template for your homepage (<code>index.html</code>):</p>
 </li>
 </ol>
-<pre class="highlight"><code class="language-html"><span style="color:rgb(198,120,221);">&lt;!</span><span style="color:rgb(209,154,102);">DOCTYPE&nbsp;html</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">html</span>&nbsp;<span style="color:rgb(229,192,123);">lang</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"en"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">head</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">meta</span>&nbsp;<span style="color:rgb(229,192,123);">charset</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"UTF-8"</span>&nbsp;<span style="color:rgb(198,120,221);">/&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">title</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(209,154,102);font-weight: bold;">{{&nbsp;title&nbsp;}}</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">title</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">link</span>&nbsp;<span style="color:rgb(229,192,123);">rel</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"stylesheet"</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;stylesheet_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span>&nbsp;<span style="color:rgb(198,120,221);">/&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">head</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">body</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">header</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">h1</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"site-title"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">a</span>&nbsp;<span style="color:rgb(229,192,123);">href</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(232,102,113);">{{&nbsp;index_path&nbsp;}}</span><span style="color:rgb(152,195,121);">"</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(97,175,239);">{{&nbsp;site_title&nbsp;}}</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">a</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">h1</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{&nbsp;navbar_html|safe&nbsp;}}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">header</span><span style="color:rgb(198,120,221);">&gt;</span><br><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">main</span>&nbsp;<span style="color:rgb(229,192,123);">class</span><span style="color:rgb(171,178,191);">=</span><span style="color:rgb(152,195,121);">"hero"</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;</span><span style="color:rgb(198,120,221);">h1</span><span style="color:rgb(198,120,221);">&gt;</span><span style="color:rgb(209,154,102);font-weight: bold;">Welcome&nbsp;to&nbsp;My&nbsp;Documentation</span><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">h1</span><span style="color:rgb(198,120,221);">&gt;</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{&nbsp;content|safe&nbsp;}}<br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">main</span><span style="color:rgb(198,120,221);">&gt;</span><br><br>&nbsp;&nbsp;&nbsp;&nbsp;{{&nbsp;footer_html|safe&nbsp;}}<br>&nbsp;&nbsp;<span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">body</span><span style="color:rgb(198,120,221);">&gt;</span><br><span style="color:rgb(198,120,221);">&lt;/</span><span style="color:rgb(198,120,221);">html</span><span style="color:rgb(198,120,221);">&gt;</span><br></code></pre>
+<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;!</span><span style="color:#569CD6;">DOCTYPE</span><span style="color:#9CDCFE;"> html</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">html</span><span style="color:#9CDCFE;"> lang</span>=<span style="color:#CE9178;">"en"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> charset</span>=<span style="color:#CE9178;">"UTF-8"</span><span style="color:#808080;"> /&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>{{ title }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">link</span><span style="color:#9CDCFE;"> rel</span>=<span style="color:#CE9178;">"stylesheet"</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ stylesheet_path }}"</span><span style="color:#808080;"> /&gt;</span>
+<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">header</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">h1</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"site-title"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">        &lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ index_path }}"</span><span style="color:#808080;">&gt;</span>{{ site_title }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">      &lt;/</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>
+      {{ navbar_html|safe }}
+<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">header</span><span style="color:#808080;">&gt;</span>
+
+<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">main</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"hero"</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>Welcome to My Documentation<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>
+      {{ content|safe }}
+<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">main</span><span style="color:#808080;">&gt;</span>
+
+    {{ footer_html|safe }}
+<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
+<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">html</span><span style="color:#808080;">&gt;</span>
+</code></pre>
 <p>Now you may use the custom theme freely using the <code>--template-dir</code> option.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">option</span>&nbsp;<span style="color:rgb(232,102,113);">--template-dir</span>&nbsp;<span style="color:rgb(232,102,113);">./my-theme</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> option</span><span style="color:#569CD6;"> --template-dir</span><span style="color:#CE9178;"> ./my-theme</span>
+</code></pre>
 <h2 id="configuration-example">Configuration Example</h2>
 <p>In <code>ndg.toml</code>:</p>
-<pre><code class="language-toml">title = "My Awesome Site"
-footer_text = "Built with ☕ and ♥️ "
-template_dir = "./templates"
-stylesheet_paths = ["./assets/custom.css"]
-script_paths = ["./assets/custom.js"]
+<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "My Awesome Site"</span>
+<span style="color:#9CDCFE;">footer_text</span> =<span style="color:#CE9178;"> "Built with ☕ and ♥️ "</span>
+<span style="color:#9CDCFE;">template_dir</span> =<span style="color:#CE9178;"> "./templates"</span>
+<span style="color:#9CDCFE;">stylesheet_paths</span> = [<span style="color:#CE9178;">"./assets/custom.css"</span>]
+<span style="color:#9CDCFE;">script_paths</span> = [<span style="color:#CE9178;">"./assets/custom.js"</span>]
 
 [meta.opengraph]
-"og:title" = "My Documentation"
-"og:description" = "Comprehensive documentation for my project"
-"og:image" = "./assets/banner.png"
+<span style="color:#9CDCFE;">"</span>og:title<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "My Documentation"</span>
+<span style="color:#9CDCFE;">"</span>og:description<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "Comprehensive documentation for my project"</span>
+<span style="color:#9CDCFE;">"</span>og:image<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "./assets/banner.png"</span>
 
 [meta.tags]
-description = "My amazing documentation"
-keywords = "docs, markdown, documentation"
+<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "My amazing documentation"</span>
+<span style="color:#9CDCFE;">keywords</span> =<span style="color:#CE9178;"> "docs, markdown, documentation"</span>
 </code></pre>
 <h2 id="best-practices">Best Practices</h2>
 <p>For a clean(er) experience, we recommend that you:</p>

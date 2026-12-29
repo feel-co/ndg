@@ -235,9 +235,22 @@ designed to enhance documentation, particularly for Nix-related projects.</p>
 <p>Admonitions are colored callout boxes that highlight important information. They
 use a fenced block syntax with a class indicator.</p>
 <!-- markdownlint-disable MD040 -->
-<pre class="highlight"><code class="language-markdown">:::&nbsp;{.note}&nbsp;This&nbsp;is&nbsp;a&nbsp;note&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.warning}&nbsp;This&nbsp;is&nbsp;a&nbsp;warning&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.tip}&nbsp;This&nbsp;is&nbsp;a&nbsp;tip&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.important}&nbsp;This&nbsp;is&nbsp;an&nbsp;important&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.caution}&nbsp;This&nbsp;is&nbsp;a&nbsp;caution&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.danger}&nbsp;This&nbsp;is&nbsp;a&nbsp;danger&nbsp;admonition.&nbsp;:::<br><br>:::&nbsp;{.info}&nbsp;This&nbsp;is&nbsp;an&nbsp;info&nbsp;admonition.&nbsp;:::<br></code></pre>
+<pre class="highlight"><code class="language-markdown">::: {.note} This is a note admonition. :::
+
+::: {.warning} This is a warning admonition. :::
+
+::: {.tip} This is a tip admonition. :::
+
+::: {.important} This is an important admonition. :::
+
+::: {.caution} This is a caution admonition. :::
+
+::: {.danger} This is a danger admonition. :::
+
+::: {.info} This is an info admonition. :::
+</code></pre>
 <p>You can also add an ID to an admonition for direct linking:</p>
-<pre><code class="language-plaintext">::: {.note #custom-id}
+<pre class="highlight"><code class="language-plaintext">::: {.note #custom-id}
 This note has a custom ID and can be linked to with
 [link](#custom-id).
 :::
@@ -245,22 +258,35 @@ This note has a custom ID and can be linked to with
 <h4 id="nesting-admonitions">Nesting admonitions</h4>
 <p>Fenced admonitions process block elements in their contents recursively. You can
 nest a GitHub-style callout inside a fenced admonition without writing HTML:</p>
-<pre class="highlight"><code class="language-markdown">:::&nbsp;{.example}&nbsp;This&nbsp;is&nbsp;an&nbsp;example.<br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!NOTE</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">With&nbsp;a&nbsp;nested&nbsp;note!</span><br><br>:::<br></code></pre>
+<pre class="highlight"><code class="language-markdown">::: {.example} This is an example.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!NOTE</span>]
+<span style="color:#6A9955;">&gt;</span> With a nested note!
+
+:::
+</code></pre>
 <p>For nested fenced admonitions, use a longer fence for the outer block than for
 the inner block. A fence at least as long as the opening fence closes that
 block, so using the same length for both would close the outer block early.</p>
-<pre class="highlight"><code class="language-markdown">::::&nbsp;{.example}&nbsp;Outer&nbsp;content.<br><br>:::&nbsp;{.note}&nbsp;Inner&nbsp;content.&nbsp;:::<br><br>More&nbsp;outer&nbsp;content.<br><br>::::<br></code></pre>
+<pre class="highlight"><code class="language-markdown">:::: {.example} Outer content.
+
+::: {.note} Inner content. :::
+
+More outer content.
+
+::::
+</code></pre>
 <h3 id="text-roles">Text Roles</h3>
 <p>Text roles provide semantic markup for specific types of content. They use a
 special syntax with curly braces and backticks.</p>
-<pre><code class="language-plaintext">{command}`ls -la`                    # Terminal command
+<pre class="highlight"><code class="language-plaintext">{command}`ls -la`                    # Terminal command
 {file}`/etc/nixos/configuration.nix` # File path
 {option}`services.nginx.enable`      # NixOS option
 {env}`HOME`                          # Environmentvariable
 {var}`myVariable`                    # Nix variable
 {manpage}`man(1)`                    # Man page reference
 </code></pre>
-<!-- markdownlint-enable MD040 -->
+
 <p>Each role applies specific styling in the HTML output, making it easier to
 distinguish different types of technical content.</p>
 <div class="admonition tip">
@@ -272,13 +298,32 @@ feature is <em>not</em> specific to Nix variables.</p>
 </div>
 <h3 id="command-and-repl-prompts">Command and REPL Prompts</h3>
 <p>Terminal commands with prompts can be typed with a shorthand syntax:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(152,195,121);">`$&nbsp;echo&nbsp;"Hello&nbsp;World"`</span><br></code></pre>
+<pre class="highlight"><code class="language-markdown"><span style="color:#CE9178;">`$ echo "Hello World"`</span>
+</code></pre>
 <p>This renders as a command prompt with styling.</p>
 <p>Similarly, for Nix REPL prompts:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(152,195,121);">`nix-repl&gt;&nbsp;1&nbsp;+&nbsp;2`</span><br></code></pre>
+<pre class="highlight"><code class="language-markdown"><span style="color:#CE9178;">`nix-repl&gt; 1 + 2`</span>
+</code></pre>
 <h3 id="github-callouts">GitHub Callouts</h3>
 <p>ndg supports GitHub-style callouts:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!NOTE</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;a&nbsp;note&nbsp;callout&nbsp;using&nbsp;GitHub's&nbsp;syntax.</span><br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!WARNING</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;a&nbsp;warning&nbsp;callout.</span><br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!TIP</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;a&nbsp;tip&nbsp;callout.</span><br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!IMPORTANT</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;an&nbsp;important&nbsp;callout.</span><br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!CAUTION</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;a&nbsp;caution&nbsp;callout.</span><br><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">!DANGER</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(232,102,113);"></span><br><span style="color:rgb(232,102,113);">&gt;&nbsp;</span><span style="color:rgb(232,102,113);">This&nbsp;is&nbsp;a&nbsp;danger&nbsp;callout.</span><br></code></pre>
+<pre class="highlight"><code class="language-markdown"><span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!NOTE</span>]
+<span style="color:#6A9955;">&gt;</span> This is a note callout using GitHub's syntax.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!WARNING</span>]
+<span style="color:#6A9955;">&gt;</span> This is a warning callout.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!TIP</span>]
+<span style="color:#6A9955;">&gt;</span> This is a tip callout.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!IMPORTANT</span>]
+<span style="color:#6A9955;">&gt;</span> This is an important callout.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!CAUTION</span>]
+<span style="color:#6A9955;">&gt;</span> This is a caution callout.
+
+<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!DANGER</span>]
+<span style="color:#6A9955;">&gt;</span> This is a danger callout.
+</code></pre>
 <p>These are converted to the same styled admonition blocks as the fenced
 admonition syntax.</p>
 <p>Callout type names currently require uppercase letters in NDG. Nesting one
@@ -286,36 +331,62 @@ GitHub-style callout inside another is not supported; use a fenced outer
 admonition as shown in <a href="#nesting-admonitions">Nesting admonitions</a>.</p>
 <h3 id="headers-with-anchors">Headers with Anchors</h3>
 <p>You can add custom anchor IDs to headers for more reliable linking:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(209,154,102);font-weight: bold;">##&nbsp;Installation&nbsp;{#installation}</span><br><br>Refer&nbsp;to&nbsp;the&nbsp;<span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">installation&nbsp;section</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(97,175,239);">(</span><span style="color:rgb(86,182,194);text-decoration: underline;">#installation</span><span style="color:rgb(97,175,239);">)</span>.<br></code></pre>
+<pre class="highlight"><code class="language-markdown"><span style="color:#569CD6;font-weight:bold;">## Installation {#installation}</span>
+
+Refer to the [<span style="color:#CE9178;">installation section</span>](<span style="text-decoration:underline;">#installation</span>).
+</code></pre>
 <p>This creates a header with a specific ID that won't change even if you rename
 the section.</p>
 <h3 id="inline-anchors">Inline Anchors</h3>
 <p>You can create anchor points anywhere in your document:</p>
-<pre class="highlight"><code class="language-markdown">[]{#my-anchor}<br><br>...&nbsp;some&nbsp;content&nbsp;...<br><br><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">Link&nbsp;to&nbsp;the&nbsp;anchor</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(97,175,239);">(</span><span style="color:rgb(86,182,194);text-decoration: underline;">#my-anchor</span><span style="color:rgb(97,175,239);">)</span><br></code></pre>
+<pre class="highlight"><code class="language-markdown">[]{#my-anchor}
+
+... some content ...
+
+[<span style="color:#CE9178;">Link to the anchor</span>](<span style="text-decoration:underline;">#my-anchor</span>)
+</code></pre>
 <p>This adds an invisible anchor that you can link to from elsewhere in the
 document.</p>
 <h3 id="list-items-with-anchors">List Items with Anchors</h3>
 <p>Add anchors to specific list items:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(232,102,113);">-&nbsp;</span>[]{#item1}&nbsp;First&nbsp;item<br><span style="color:rgb(232,102,113);">-&nbsp;</span>[]{#item2}&nbsp;Second&nbsp;item<br><br>See&nbsp;the&nbsp;<span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">second&nbsp;item</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(97,175,239);">(</span><span style="color:rgb(86,182,194);text-decoration: underline;">#item2</span><span style="color:rgb(97,175,239);">)</span>.<br></code></pre>
+<pre class="highlight"><code class="language-markdown"><span style="color:#6796E6;">-</span> []{#item1} First item
+<span style="color:#6796E6;">-</span> []{#item2} Second item
+
+See the [<span style="color:#CE9178;">second item</span>](<span style="text-decoration:underline;">#item2</span>).
+</code></pre>
 <h3 id="figures">Figures</h3>
 <p>Create figures with captions:</p>
-<pre class="highlight"><code class="language-markdown">:::&nbsp;{.figure&nbsp;#sample-figure}<br><br><span style="color:rgb(209,154,102);font-weight: bold;">#&nbsp;Sample&nbsp;Figure&nbsp;Caption</span><br><br><span style="color:rgb(97,175,239);">!</span><span style="color:rgb(97,175,239);">[</span><span style="color:rgb(97,175,239);">Alt&nbsp;text&nbsp;for&nbsp;image</span><span style="color:rgb(97,175,239);">]</span><span style="color:rgb(97,175,239);">(</span><span style="color:rgb(86,182,194);text-decoration: underline;">path/to/image.png</span><span style="color:rgb(97,175,239);">)</span>&nbsp;:::<br></code></pre>
+<pre class="highlight"><code class="language-markdown">::: {.figure #sample-figure}
+
+<span style="color:#569CD6;font-weight:bold;"># Sample Figure Caption</span>
+
+![<span style="color:#CE9178;">Alt text for image</span>](<span style="text-decoration:underline;">path/to/image.png</span>) :::
+</code></pre>
 <p>This creates a figure with proper semantic HTML including a caption.</p>
 <h3 id="definition-lists">Definition Lists</h3>
 <p>Create definition lists with a simple syntax:</p>
-<pre class="highlight"><code class="language-markdown">Term&nbsp;:&nbsp;Definition&nbsp;for&nbsp;the&nbsp;term.<br><br>Another&nbsp;term&nbsp;:&nbsp;Definition&nbsp;for&nbsp;another&nbsp;term.<br></code></pre>
+<pre class="highlight"><code class="language-markdown">Term : Definition for the term.
+
+Another term : Definition for another term.
+</code></pre>
 <h3 id="file-includes">File Includes</h3>
 <p>Include the contents of other files in your documentation:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:rgb(152,195,121);">```</span><span style="color:rgb(232,102,113);">{</span><span style="color:rgb(232,102,113);">=include=</span><span style="color:rgb(232,102,113);">}</span><span style="color:rgb(152,195,121);"></span><br><span style="color:rgb(152,195,121);">path/to/file1.md</span><br><span style="color:rgb(152,195,121);">path/to/file2.md</span><br><span style="color:rgb(152,195,121);">```</span><span style="color:rgb(152,195,121);"></span><br></code></pre>
+<pre class="highlight"><code class="language-markdown">```{=include=}
+path/to/file1.md
+path/to/file2.md
+```
+</code></pre>
 <p>This is useful for creating modular documentation from multiple smaller files.</p>
 <h3 id="autolinks">Autolinks</h3>
 <p>URLs are automatically converted to clickable links even without explicit
 Markdown link syntax:</p>
-<pre class="highlight"><code class="language-markdown">Visit&nbsp;https://nixos.org&nbsp;for&nbsp;more&nbsp;information.<br></code></pre>
+<pre class="highlight"><code class="language-markdown">Visit https://nixos.org for more information.
+</code></pre>
 <h3 id="option-references">Option References</h3>
 <p>References to NixOS options are automatically linked to the options
 documentation page:</p>
-<pre class="highlight"><code class="language-markdown">Configure&nbsp;<span style="color:rgb(152,195,121);">`services.nginx.enable`</span>&nbsp;to&nbsp;start&nbsp;the&nbsp;web&nbsp;server.<br></code></pre>
+<pre class="highlight"><code class="language-markdown">Configure <span style="color:#CE9178;">`services.nginx.enable`</span> to start the web server.
+</code></pre>
 <p>When you have included a module options JSON file in your build, option
 references like this will be automatically linked to the corresponding entry in
 the options page. <sup class="footnote-ref"><a href="#fn-1" id="fnref-1" data-footnote-ref="">1</a></sup></p>
@@ -331,7 +402,10 @@ automatically rendered with:</p>
 <li>Declaration locations (with links to source if available)</li>
 </ul>
 <p>To include options documentation:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(232,102,113);">$</span>&nbsp;<span style="color:rgb(171,178,191);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">html</span>&nbsp;<span style="color:rgb(232,102,113);">--module-options</span>&nbsp;<span style="color:rgb(232,102,113);">./options.json</span>&nbsp;<span style="color:rgb(232,102,113);">...</span><br><span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;=&gt;&nbsp;This&nbsp;will&nbsp;generate&nbsp;the&nbsp;document&nbsp;with&nbsp;an&nbsp;options.html&nbsp;page,&nbsp;also&nbsp;linked&nbsp;in</span><br><span style="color:rgb(92,99,112);font-style: italic;">#&nbsp;the&nbsp;navbar&nbsp;by&nbsp;default</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> --module-options</span><span style="color:#CE9178;"> ./options.json ...</span>
+<span style="color:#6A9955;"># =&gt; This will generate the document with an options.html page, also linked in</span>
+<span style="color:#6A9955;"># the navbar by default</span>
+</code></pre>
 <p>Options are presented in a hierarchical structure for easier navigation, with
 the depth of parent categories controlled by the <code>sidebar.options.depth</code> config
 key.</p>
@@ -349,7 +423,9 @@ treatment:</p>
 <li>Links show both the link text and URL</li>
 </ul>
 <p>To generate manpages from options:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(232,102,113);">$</span>&nbsp;<span style="color:rgb(171,178,191);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">manpage</span>&nbsp;<span style="color:rgb(232,102,113);">--module-options</span>&nbsp;<span style="color:rgb(232,102,113);">./options.json</span>&nbsp;<span style="color:rgb(232,102,113);">--output</span>&nbsp;<span style="color:rgb(232,102,113);">./man/myproject.5</span>&nbsp;\<br>&nbsp;&nbsp;<span style="color:rgb(232,102,113);">--title</span>&nbsp;<span style="color:rgb(152,195,121);">"My&nbsp;Project"</span>&nbsp;<span style="color:rgb(232,102,113);">--section</span>&nbsp;<span style="color:rgb(209,154,102);">5</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg manpage</span><span style="color:#569CD6;"> --module-options</span><span style="color:#CE9178;"> ./options.json</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ./man/myproject.5</span><span style="color:#D7BA7D;"> \</span>
+<span style="color:#569CD6;">  --title</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --section</span><span style="color:#B5CEA8;"> 5</span>
+</code></pre>
 <hr>
 <p>Please refer to manpages and the README for direct command usage.</p>
 <section class="footnotes" data-footnotes="">
@@ -359,7 +435,7 @@ treatment:</p>
 </li>
 </ol>
 </section>
-</body></html>
+</body></html><!-- markdownlint-enable MD040 -->
           
           <nav class="page-nav" aria-label="Previous and next pages">
             

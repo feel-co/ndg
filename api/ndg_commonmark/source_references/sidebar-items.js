@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["ReferenceKind"],"fn":["collect_html_references","source_references"],"struct":["SourceReference"]};

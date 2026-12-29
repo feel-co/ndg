@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"enum":["FontKind"],"fn":["char_width_factor","font_handle","inlines_to_words","render_pdf","sanitize_for_pdf","text_width_pt","wrap_words"],"struct":["PdfBuilder","Word"]};

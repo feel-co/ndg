@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"enum":["Commands"],"struct":["Cli"]};
+window.SIDEBAR_ITEMS = {"enum":["Commands","ConfigFormat"],"struct":["Cli"]};

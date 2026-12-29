@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["format_location"],"struct":["LibDocEntryView","LibDocPage"]};
+window.SIDEBAR_ITEMS = {"fn":["entry_id","format_location"],"struct":["LibDocEntryView","LibDocPage"]};

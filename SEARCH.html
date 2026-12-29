@@ -165,12 +165,13 @@ optional and can be configured to control indexing depth and behavior.</p>
 <h2 id="configuration">Configuration</h2>
 <p>Search behavior is configured through the <code>[search]</code> section in your <code>ndg.toml</code>
 file or via CLI flags.</p>
-<pre><code class="language-toml">[search]
-enable = true
-max_heading_level = 3
+<pre class="highlight"><code class="language-toml">[search]
+<span style="color:#9CDCFE;">enable</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:#9CDCFE;">max_heading_level</span> =<span style="color:#B5CEA8;"> 3</span>
 </code></pre>
 <p>Or using CLI overrides:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:rgb(97,175,239);">ndg</span>&nbsp;<span style="color:rgb(232,102,113);">html</span>&nbsp;<span style="color:rgb(232,102,113);">--config</span>&nbsp;<span style="color:rgb(232,102,113);">search.enable=true</span>&nbsp;<span style="color:rgb(232,102,113);">--config</span>&nbsp;<span style="color:rgb(232,102,113);">search.max_heading_level=4</span><br></code></pre>
+<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.enable=</span><span style="color:#569CD6;">true --config</span><span style="color:#CE9178;"> search.max_heading_level=</span><span style="color:#B5CEA8;">4</span>
+</code></pre>
 <h2 id="options">Options</h2>
 <!-- markdownlint-disable MD013 -->
 <table>
@@ -202,7 +203,7 @@ max_heading_level = 3
 <h3 id="hierarchical-results">Hierarchical Results</h3>
 <p>Search results are displayed hierarchically with pages as parent items and
 matching headings as nested children beneath them:</p>
-<pre><code class="language-plaintext">Getting Started                    (page result)
+<pre class="highlight"><code class="language-plaintext">Getting Started                    (page result)
   ↳ Installation Requirements      (H2 heading)
   ↳ Quick Start Guide              (H2 heading)
 

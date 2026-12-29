@@ -183,19 +183,19 @@ navigation items in your generated documentation.</p>
 <h2 id="configuration-structure">Configuration Structure</h2>
 <p>Sidebar behavior is configured through the <code>[sidebar]</code> section in your
 <code>ndg.toml</code> file or via the equivalent JSON structure.</p>
-<pre><code class="language-toml">[sidebar]
-numbered = false
-number_special_files = false
-ordering = "alphabetical"
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> false</span>
+<span style="color:#9CDCFE;">number_special_files</span> =<span style="color:#569CD6;"> false</span>
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "alphabetical"</span>
 
 [[sidebar.matches]]
-# Pattern-based matching rules
+<span style="color:#6A9955;"># Pattern-based matching rules</span>
 
 [sidebar.toc]
-# Per-page table of contents configuration
+<span style="color:#6A9955;"># Per-page table of contents configuration</span>
 
 [sidebar.options]
-# NixOS options-specific configuration
+<span style="color:#6A9955;"># NixOS options-specific configuration</span>
 </code></pre>
 <h2 id="top-level-options">Top-Level Options</h2>
 <h3 id="numbered"><code>numbered</code></h3>
@@ -210,11 +210,11 @@ ordering = "alphabetical"
 "2.1. Title" and "2.1.1. Title". Setting <code>numbered = false</code> removes the numbers
 without changing the hierarchy.</p>
 <p><strong>Example:</strong></p>
-<pre><code class="language-toml">[sidebar]
-numbered = true
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
 </code></pre>
 <p>Result:</p>
-<pre><code class="language-plaintext">Getting Started
+<pre class="highlight"><code class="language-plaintext">Getting Started
 1. Installation
 2. Configuration
 3. Usage
@@ -227,12 +227,12 @@ numbering sequence. Only has effect when <code>numbered = true</code>.</p>
 <li><strong>Default</strong>: <code>false</code></li>
 </ul>
 <p><strong>Example with <code>number_special_files = false</code>:</strong></p>
-<pre><code class="language-plaintext">Getting Started  # index.md - not numbered
+<pre class="highlight"><code class="language-plaintext">Getting Started  # index.md - not numbered
 1. Installation
 2. Configuration
 </code></pre>
 <p><strong>Example with <code>number_special_files = true</code>:</strong></p>
-<pre><code class="language-plaintext">1. Getting Started  # index.md - numbered
+<pre class="highlight"><code class="language-plaintext">1. Getting Started  # index.md - numbered
 2. Installation
 3. Configuration
 </code></pre>
@@ -253,13 +253,13 @@ numbering sequence. Only has effect when <code>numbered = true</code>.</p>
 <p>The <code>sidebar.toc</code> section controls the generated per-page table of contents used
 by both the sidebar Contents section and the desktop On this page navigation.
 Use <code>exclude</code> entries to omit headings by exact title or regular expression.</p>
-<pre><code class="language-toml">[sidebar.toc]
+<pre class="highlight"><code class="language-toml">[sidebar.toc]
 
 [[sidebar.toc.exclude]]
-exact = "Internal details"
+<span style="color:#9CDCFE;">exact</span> =<span style="color:#CE9178;"> "Internal details"</span>
 
 [[sidebar.toc.exclude]]
-regex = "^(Inputs|Type|Examples)$"
+<span style="color:#9CDCFE;">regex</span> =<span style="color:#CE9178;"> "^(Inputs|Type|Examples)$"</span>
 </code></pre>
 <p>Exclusions only remove matching headings from the navigation; the headings and
 their content remain in the rendered page. Exclusion entries use the same title
@@ -356,43 +356,43 @@ wins</strong>.</p>
 </ul>
 <h3 id="shorthand-syntax">Shorthand Syntax</h3>
 <p>For exact matches, shorthand syntax is available:</p>
-<pre><code class="language-toml"># Shorthand (recommended for exact matches)
+<pre class="highlight"><code class="language-toml"><span style="color:#6A9955;"># Shorthand (recommended for exact matches)</span>
 [[sidebar.matches]]
-path = "installation.md"
-position = 1
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
-# Full nested syntax (required for regex)
+<span style="color:#6A9955;"># Full nested syntax (required for regex)</span>
 [[sidebar.matches]]
-path.regex = "^api/.*\\.md$"
-position = 2
+<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Mixed styles allowed
+<span style="color:#6A9955;"># Mixed styles allowed</span>
 [[sidebar.matches]]
-path = "getting-started.md"
-title.regex = ".*Guide.*"
-new_title = "Setup Guide"
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
+<span style="color:#9CDCFE;">title.regex</span> =<span style="color:#CE9178;"> ".*Guide.*"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "Setup Guide"</span>
 </code></pre>
 <h2 id="examples">Examples</h2>
 <h3 id="basic-numbering">Basic Numbering</h3>
-<pre><code class="language-toml">[sidebar]
-numbered = true
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
 </code></pre>
 <h3 id="custom-ordering">Custom Ordering</h3>
-<pre><code class="language-toml">[sidebar]
-numbered = true
-ordering = "custom"
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
 
 [[sidebar.matches]]
-path = "getting-started.md"
-position = 1
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.matches]]
-path = "installation.md"
-position = 2
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 
 [[sidebar.matches]]
-path = "api-reference.md"
-position = 3
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "api-reference.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 3</span>
 </code></pre>
 <h3 id="sub-chapters">Sub-chapters</h3>
 <p>Set <code>parent</code> on a page's matching rule to nest it under another page. Both
@@ -400,7 +400,7 @@ position = 3
 do not identify page titles or generated HTML URLs, even when an included file
 has a custom output path. Pages without a parent remain root items.</p>
 <p>For example, create these source files with the titles shown below:</p>
-<pre><code class="language-plaintext">docs/index.md                       # Introduction
+<pre class="highlight"><code class="language-plaintext">docs/index.md                       # Introduction
 docs/getting-started.md             # Getting Started
 docs/installation.md                # Installation
 docs/usage.md                       # Usage
@@ -410,43 +410,43 @@ docs/configuration/deep/advanced.md # Advanced
 docs/configuration/profiles.md      # Profiles
 </code></pre>
 <p>With <code>input_dir = "docs"</code>, configure their relationships as follows:</p>
-<pre><code class="language-toml">[sidebar]
-numbered = true
-ordering = "custom"
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
 
 [[sidebar.matches]]
-path = "getting-started.md"
-position = 1
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.matches]]
-path = "installation.md"
-position = 2
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 
 [[sidebar.matches]]
-path = "usage.md"
-position = 3
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "usage.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 3</span>
 
 [[sidebar.matches]]
-path = "configuration.md"
-position = 4
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 4</span>
 
 [[sidebar.matches]]
-path = "configuration/session.md"
-parent = "configuration.md"
-position = 1
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/session.md"</span>
+<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.matches]]
-path = "configuration/deep/advanced.md"
-parent = "configuration/session.md"
-position = 1
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/deep/advanced.md"</span>
+<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration/session.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.matches]]
-path = "configuration/profiles.md"
-parent = "configuration.md"
-position = 2
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/profiles.md"</span>
+<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration.md"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 </code></pre>
 <p>The sidebar renders clickable parent pages with indented sub-chapters:</p>
-<pre><code class="language-plaintext">Introduction
+<pre class="highlight"><code class="language-plaintext">Introduction
 1. Getting Started
 2. Installation
 3. Usage
@@ -472,47 +472,47 @@ be combined with <code>sidebar.group_by_dir = true</code>, which groups pages by
 instead of page relationships.</p>
 <h3 id="collapsible-sub-chapters">Collapsible Sub-chapters</h3>
 <p>A large hierarchy makes a long sidebar. Set <code>collapsible</code> to fold it:</p>
-<pre><code class="language-toml">[sidebar]
-collapsible = true
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">collapsible</span> =<span style="color:#569CD6;"> true</span>
 </code></pre>
 <p>Each page with sub-chapters then becomes a <code>&lt;details&gt;</code> element. The link of the
 parent page stays clickable, and a marker next to it opens and closes the
 sub-chapters. On each page, only the chain from the root to that page is open.
 <code>collapsible</code> has no effect with <code>sidebar.group_by_dir = true</code>.</p>
 <h3 id="custom-titles">Custom Titles</h3>
-<pre><code class="language-toml">[sidebar]
-numbered = false
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> false</span>
 
 [[sidebar.matches]]
-path = "getting-started.md"
-new_title = "🚀 Quick Start"
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "🚀 Quick Start"</span>
 
 [[sidebar.matches]]
-path = "api-reference.md"
-new_title = "📚 API Reference"
+<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "api-reference.md"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "📚 API Reference"</span>
 </code></pre>
 <h3 id="regex-pattern-matching">Regex Pattern Matching</h3>
-<pre><code class="language-toml">[sidebar]
-ordering = "custom"
+<pre class="highlight"><code class="language-toml">[sidebar]
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
 
-# Match all API documentation files
+<span style="color:#6A9955;"># Match all API documentation files</span>
 [[sidebar.matches]]
-path.regex = "^api/.*\\.md$"
-new_title = "API Documentation"
-position = 50
+<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "API Documentation"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
 
-# Match files with "Release" in the title
+<span style="color:#6A9955;"># Match files with "Release" in the title</span>
 [[sidebar.matches]]
-title.regex = "^Release.*"
-new_title = "What's New"
-position = 999
+<span style="color:#9CDCFE;">title.regex</span> =<span style="color:#CE9178;"> "^Release.*"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "What's New"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 999</span>
 </code></pre>
 <h3 id="combined-conditions">Combined Conditions</h3>
-<pre><code class="language-toml">[[sidebar.matches]]
-path.regex = "^api/.*\\.md$"
-title = "API Functions"
-new_title = "API: Core Functions"
-position = 50
+<pre class="highlight"><code class="language-toml">[[sidebar.matches]]
+<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
+<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "API Functions"</span>
+<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "API: Core Functions"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
 </code></pre>
 <p>This rule matches files that are both in the <code>api/</code> directory AND have the exact
 title "API Functions".</p>
@@ -520,14 +520,14 @@ title "API Functions".</p>
 <p>The <code>sidebar.options</code> section provides specialized configuration for NixOS
 module options, controlling how options appear in the options table of contents.</p>
 <h3 id="structure">Structure</h3>
-<pre><code class="language-toml">[sidebar.options]
-depth = 2
-nested = false
-nested_depth = 0
-ordering = "alphabetical"
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<span style="color:#9CDCFE;">nested</span> =<span style="color:#569CD6;"> false</span>
+<span style="color:#9CDCFE;">nested_depth</span> =<span style="color:#B5CEA8;"> 0</span>
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "alphabetical"</span>
 
 [[sidebar.options.matches]]
-# Option-specific matching rules
+<span style="color:#6A9955;"># Option-specific matching rules</span>
 </code></pre>
 <h3 id="options-fields">Options Fields</h3>
 <h4 id="depth"><code>depth</code></h4>
@@ -539,11 +539,11 @@ ordering = "alphabetical"
 <p>A depth of 2 groups options by their first two components (e.g.,
 <code>services.nginx</code> groups all <code>services.nginx.*</code> options).</p>
 <p><strong>Example with <code>depth = 2</code>:</strong></p>
-<pre><code class="language-plaintext">- services.nginx (contains nginx.enable, nginx.package, nginx.virtualHosts.*)
+<pre class="highlight"><code class="language-plaintext">- services.nginx (contains nginx.enable, nginx.package, nginx.virtualHosts.*)
 - programs.git (contains git.enable, git.package, git.config.*)
 </code></pre>
 <p><strong>Example with <code>depth = 3</code>:</strong></p>
-<pre><code class="language-plaintext">- services.nginx.virtualHosts (contains only virtualHosts.* options)
+<pre class="highlight"><code class="language-plaintext">- services.nginx.virtualHosts (contains only virtualHosts.* options)
 - services.nginx (contains nginx.enable, nginx.package)
 </code></pre>
 <h4 id="nested"><code>nested</code></h4>
@@ -555,7 +555,7 @@ recursive tree.</p>
 </ul>
 <p>When disabled, child options are shown as a flat list under each category. When
 enabled, common child prefixes become nested dropdowns.</p>
-<pre><code class="language-plaintext"># nested = false
+<pre class="highlight"><code class="language-plaintext"># nested = false
 rum.programs
 ├── alacritty.enable
 ├── alacritty.package
@@ -666,80 +666,80 @@ applies within each section.</p>
 </tbody>
 </table>
 <h3 id="shorthand-syntax-1">Shorthand Syntax</h3>
-<pre><code class="language-toml"># Shorthand for exact matches
+<pre class="highlight"><code class="language-toml"><span style="color:#6A9955;"># Shorthand for exact matches</span>
 [[sidebar.options.matches]]
-name = "services.nginx.enable"
-position = 1
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.nginx.enable"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
-# Full nested syntax for regex
+<span style="color:#6A9955;"># Full nested syntax for regex</span>
 [[sidebar.options.matches]]
-name.regex = "^internal\\..*"
-hidden = true
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
 </code></pre>
 <h3 id="options-examples">Options Examples</h3>
 <h4 id="hiding-internal-options">Hiding Internal Options</h4>
-<pre><code class="language-toml">[sidebar.options]
-depth = 2
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Hide all internal.* options
+<span style="color:#6A9955;"># Hide all internal.* options</span>
 [[sidebar.options.matches]]
-name.regex = "^internal\\..*"
-hidden = true
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
 
-# Hide module system internals
+<span style="color:#6A9955;"># Hide module system internals</span>
 [[sidebar.options.matches]]
-name = "_module.args"
-hidden = true
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "_module.args"</span>
+<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
 </code></pre>
 <h4 id="custom-display-names">Custom Display Names</h4>
-<pre><code class="language-toml">[sidebar.options]
-depth = 2
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
 
 [[sidebar.options.matches]]
-name = "programs.git"
-new_name = "Git Configuration"
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "programs.git"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "Git Configuration"</span>
 
 [[sidebar.options.matches]]
-name = "services.nginx"
-new_name = "NGINX Web Server"
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.nginx"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "NGINX Web Server"</span>
 </code></pre>
 <h4 id="custom-ordering-1">Custom Ordering</h4>
-<pre><code class="language-toml">[sidebar.options]
-ordering = "custom"
-depth = 2
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Prioritize important options
+<span style="color:#6A9955;"># Prioritize important options</span>
 [[sidebar.options.matches]]
-name = "networking.firewall"
-new_name = "Firewall Settings"
-position = 1
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "networking.firewall"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "Firewall Settings"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.options.matches]]
-name = "services.openssh"
-new_name = "SSH Server"
-position = 2
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.openssh"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "SSH Server"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Group remaining services
+<span style="color:#6A9955;"># Group remaining services</span>
 [[sidebar.options.matches]]
-name.regex = "^services\\..*"
-position = 100
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 100</span>
 </code></pre>
 <h4 id="per-option-depth-override">Per-Option Depth Override</h4>
-<pre><code class="language-toml">[sidebar.options]
-depth = 2
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Use deeper grouping for complex hierarchies
+<span style="color:#6A9955;"># Use deeper grouping for complex hierarchies</span>
 [[sidebar.options.matches]]
-name.regex = "^services\\.nginx\\..*"
-depth = 3
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.nginx</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
 
-# Use shallower grouping for simple options
+<span style="color:#6A9955;"># Use shallower grouping for simple options</span>
 [[sidebar.options.matches]]
-name.regex = "^programs\\..*"
-depth = 1
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^programs</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 1</span>
 </code></pre>
 <p>Result:</p>
-<pre><code class="language-plaintext"># Default depth = 2:
+<pre class="highlight"><code class="language-plaintext"># Default depth = 2:
 - services.nginx (all nginx.* options)
 
 # With depth = 3 override:
@@ -755,66 +755,126 @@ depth = 1
 split across generated group pages. This is separate from <code>[sidebar.options]</code>:
 page routing decides where an option lives, while sidebar options decide how
 links are grouped.</p>
-<pre><code class="language-toml">[options.pages]
-enabled = true
-depth = 1
-root = "options"
+<pre class="highlight"><code class="language-toml">[options.pages]
+<span style="color:#9CDCFE;">enabled</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 1</span>
+<span style="color:#9CDCFE;">root</span> =<span style="color:#CE9178;"> "options"</span>
 
 [[options.pages.matches]]
-name.regex = "^foo\\.bar\\.baz(\\.|$)"
-depth = 3
-title = "Foo Bar Baz"
-position = 10
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^foo</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.bar</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.baz(</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.|$)"</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
+<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "Foo Bar Baz"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 10</span>
 </code></pre>
 <p>With this configuration:</p>
-<pre><code class="language-plaintext">options.html                  option group index
+<pre class="highlight"><code class="language-plaintext">options.html                  option group index
 options/foo.html              owns foo.*
 options/foo.bar.baz.html      owns foo.bar.baz.*
 </code></pre>
 <p>Root-level options, such as <code>enable</code>, stay on <code>options.html</code> unless a page match
 routes them elsewhere.</p>
 <h4 id="combined-example">Combined Example</h4>
-<pre><code class="language-toml">[sidebar.options]
-depth = 2
-ordering = "custom"
+<pre class="highlight"><code class="language-toml">[sidebar.options]
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
 
-# Hide internals
+<span style="color:#6A9955;"># Hide internals</span>
 [[sidebar.options.matches]]
-name.regex = "^internal\\..*"
-hidden = true
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
 
-# Important options with custom names and positions
+<span style="color:#6A9955;"># Important options with custom names and positions</span>
 [[sidebar.options.matches]]
-name = "networking.firewall"
-new_name = "🔥 Firewall"
-position = 1
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "networking.firewall"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🔥 Firewall"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
 
 [[sidebar.options.matches]]
-name = "services.openssh"
-new_name = "🔐 SSH Server"
-position = 2
+<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.openssh"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🔐 SSH Server"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
 
-# Deeper grouping for nginx
+<span style="color:#6A9955;"># Deeper grouping for nginx</span>
 [[sidebar.options.matches]]
-name.regex = "^services\\.nginx\\..*"
-new_name = "🌐 NGINX Web Server"
-depth = 3
-position = 10
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.nginx</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🌐 NGINX Web Server"</span>
+<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 10</span>
 
-# Group other services
+<span style="color:#6A9955;"># Group other services</span>
 [[sidebar.options.matches]]
-name.regex = "^services\\..*"
-position = 50
+<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
 </code></pre>
 <h2 id="json-configuration">JSON Configuration</h2>
 <p>The sidebar configuration can be specified in JSON format with either shorthand
 or nested syntax:</p>
 <p><strong>Shorthand syntax:</strong></p>
-<pre class="highlight"><code class="language-json"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"sidebar"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"numbered"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"ordering"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"custom"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"matches"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"path"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"getting-started.md"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"new_title"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"🚀&nbsp;Quick&nbsp;Start"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"position"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">1</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"path"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"installation.md"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"new_title"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"📦&nbsp;Installation"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"position"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">2</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">]</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br><span style="color:rgb(132,139,152);">}</span><br></code></pre>
+<pre class="highlight"><code class="language-json">{
+<span style="color:#9CDCFE;">  "sidebar"</span>: {
+<span style="color:#9CDCFE;">    "numbered"</span>:<span style="color:#569CD6;"> true</span>,
+<span style="color:#9CDCFE;">    "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
+<span style="color:#9CDCFE;">    "matches"</span>: [
+      {
+<span style="color:#9CDCFE;">        "path"</span>:<span style="color:#CE9178;"> "getting-started.md"</span>,
+<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "🚀 Quick Start"</span>,
+<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 1</span>
+      },
+      {
+<span style="color:#9CDCFE;">        "path"</span>:<span style="color:#CE9178;"> "installation.md"</span>,
+<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "📦 Installation"</span>,
+<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 2</span>
+      }
+    ]
+  }
+}
+</code></pre>
 <p><strong>Nested syntax (required for regex):</strong></p>
-<pre class="highlight"><code class="language-json"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"sidebar"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"numbered"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"ordering"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"custom"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"matches"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"path"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"exact"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"getting-started.md"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"new_title"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"🚀&nbsp;Quick&nbsp;Start"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"position"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">1</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"path"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"regex"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"^api/.*</span><span style="color:rgb(232,102,113);">\\</span><span style="color:rgb(152,195,121);">.md$"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"position"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">2</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">]</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br><span style="color:rgb(132,139,152);">}</span><br></code></pre>
+<pre class="highlight"><code class="language-json">{
+<span style="color:#9CDCFE;">  "sidebar"</span>: {
+<span style="color:#9CDCFE;">    "numbered"</span>:<span style="color:#569CD6;"> true</span>,
+<span style="color:#9CDCFE;">    "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
+<span style="color:#9CDCFE;">    "matches"</span>: [
+      {
+<span style="color:#9CDCFE;">        "path"</span>: {
+<span style="color:#9CDCFE;">          "exact"</span>:<span style="color:#CE9178;"> "getting-started.md"</span>
+        },
+<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "🚀 Quick Start"</span>,
+<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 1</span>
+      },
+      {
+<span style="color:#9CDCFE;">        "path"</span>: {
+<span style="color:#9CDCFE;">          "regex"</span>:<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
+        },
+<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 2</span>
+      }
+    ]
+  }
+}
+</code></pre>
 <p><strong>Options configuration:</strong></p>
-<pre class="highlight"><code class="language-json"><span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"sidebar"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"options"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"depth"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">2</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"ordering"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"custom"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"matches"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">[</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"name"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"regex"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"^internal</span><span style="color:rgb(232,102,113);">\\</span><span style="color:rgb(152,195,121);">..*"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"hidden"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">true</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">{</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"name"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"programs.git"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"new_name"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(152,195,121);">"Git&nbsp;Configuration"</span><span style="color:rgb(132,139,152);">,</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(86,182,194);">"position"</span><span style="color:rgb(132,139,152);">:</span>&nbsp;<span style="color:rgb(209,154,102);">5</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">]</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br>&nbsp;&nbsp;<span style="color:rgb(132,139,152);">}</span><br><span style="color:rgb(132,139,152);">}</span><br></code></pre>
+<pre class="highlight"><code class="language-json">{
+<span style="color:#9CDCFE;">  "sidebar"</span>: {
+<span style="color:#9CDCFE;">    "options"</span>: {
+<span style="color:#9CDCFE;">      "depth"</span>:<span style="color:#B5CEA8;"> 2</span>,
+<span style="color:#9CDCFE;">      "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
+<span style="color:#9CDCFE;">      "matches"</span>: [
+        {
+<span style="color:#9CDCFE;">          "name"</span>: {
+<span style="color:#9CDCFE;">            "regex"</span>:<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+          },
+<span style="color:#9CDCFE;">          "hidden"</span>:<span style="color:#569CD6;"> true</span>
+        },
+        {
+<span style="color:#9CDCFE;">          "name"</span>:<span style="color:#CE9178;"> "programs.git"</span>,
+<span style="color:#9CDCFE;">          "new_name"</span>:<span style="color:#CE9178;"> "Git Configuration"</span>,
+<span style="color:#9CDCFE;">          "position"</span>:<span style="color:#B5CEA8;"> 5</span>
+        }
+      ]
+    }
+  }
+}
+</code></pre>
 </body></html>
           
           <nav class="page-nav" aria-label="Previous and next pages">
