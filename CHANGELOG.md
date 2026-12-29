@@ -157,6 +157,10 @@ changes.
   opened by click or keyboard. Highlighting no longer corrupts text that
   contains `<` or `&`.
 
+- Search reports a failure to load its data and can retry, instead of showing
+  "No results". Queries without letters or digits no longer match every page,
+  and the search page notes when it omits weaker matches.
+
 - Links to an option hidden by the filter clear the filter and show the option.
 
 - `new_name` in `[[sidebar.options.matches]]` applies to the flat option sidebar

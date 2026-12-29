@@ -114,6 +114,24 @@ Deno.test("a query without words matches only literal text", async () => {
   assertEquals((await engine.search("日本")).length, 0);
 });
 
+Deno.test("a search fails when the search data does not load", async () => {
+  const { fetch } = globalThis;
+  const { error } = console;
+  globalThis.fetch = () => Promise.resolve({ ok: false });
+  console.error = () => {};
+  engine.isLoaded = false;
+  let failed = false;
+  try {
+    await engine.search("sidebar");
+  } catch {
+    failed = true;
+  } finally {
+    globalThis.fetch = fetch;
+    console.error = error;
+  }
+  assertEquals(failed, true);
+});
+
 // Ranking
 Deno.test("title match ranks above content-only match", async () => {
   await loadDocs([
