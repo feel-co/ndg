@@ -1776,6 +1776,32 @@ pub fn process_wikilinks(content: &str) -> String {
   result.trim_end().to_string()
 }
 
+/// Consume an inline code span starting after its opening backtick, preserving
+/// delimiters.
+///
+/// If no matching closing backtick run exists, only the opening run is
+/// consumed.
+#[cfg(feature = "wiki")]
+fn take_code_span(chars: &mut Peekable<Chars<'_>>) -> String {
+  let mut opening = String::from('`');
+  while chars.next_if_eq(&'`').is_some() {
+    opening.push('`');
+  }
+
+  let mut span = opening.clone();
+  let mut rest = chars.clone();
+  let mut run = 0;
+  while let Some(ch) = rest.next() {
+    span.push(ch);
+    run = if ch == '`' { run + 1 } else { 0 };
+    if run == opening.len() && rest.peek() != Some(&'`') {
+      *chars = rest;
+      return span;
+    }
+  }
+  opening
+}
+
 /// Process wikilinks in a single line.
 #[cfg(feature = "wiki")]
 fn process_line_wikilinks(line: &str) -> String {
@@ -1783,7 +1809,9 @@ fn process_line_wikilinks(line: &str) -> String {
   let mut chars = line.chars().peekable();
 
   while let Some(ch) = chars.next() {
-    if ch == '[' && chars.peek() == Some(&'[') {
+    if ch == '`' {
+      result.push_str(&take_code_span(&mut chars));
+    } else if ch == '[' && chars.peek() == Some(&'[') {
       chars.next();
 
       let mut inner = String::new();
@@ -1970,6 +1998,18 @@ mod tests {
     let result = process_wikilinks(input);
     assert!(result.contains("[[Wiki Link]]"));
     assert!(result.contains("href=\"Another.html\""));
+  }
+
+  #[cfg(feature = "wiki")]
+  #[test]
+  fn test_wikilink_in_inline_code() {
+    for code in ["`[[sidebar.matches]]`", "``a ` [[b]]``"] {
+      let result = process_wikilinks(&format!("{code} and [[Page]]"));
+      assert!(result.starts_with(code), "code must not change: {result}");
+      assert!(result.contains("href=\"Page.html\""));
+    }
+    let unclosed = process_wikilinks("a ` tick and [[Page]]");
+    assert!(unclosed.contains("href=\"Page.html\""));
   }
 
   #[cfg(feature = "wiki")]

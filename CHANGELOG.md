@@ -113,6 +113,9 @@ changes.
 
 ### Fixed
 
+- Wiki links inside inline code (e.g. `[[sidebar.matches]]`) are left intact
+  instead of rendering as raw link HTML.
+
 - PDF generation preserves all pages and splits long code blocks across pages.
 
 - Fragment links that already resolve on the current page stay on that page.
