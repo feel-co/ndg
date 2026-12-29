@@ -153,9 +153,13 @@ pub(crate) struct OptionsSidebarHtml<'a> {
   pub(crate) option_page_nav:   Option<&'a str>,
 }
 
-/// Cache for template content strings to avoid repeated disk I/O
-static TEMPLATE_CONTENT_CACHE: LazyLock<RwLock<FxHashMap<String, Arc<str>>>> =
-  LazyLock::new(|| RwLock::new(FxHashMap::default()));
+/// Cache for custom template content to avoid repeated disk I/O.
+///
+/// `None` caches the absence of a custom template. Fallbacks are excluded
+/// because callers may request the same name with different fallbacks.
+static TEMPLATE_CONTENT_CACHE: LazyLock<
+  RwLock<FxHashMap<String, Option<Arc<str>>>>,
+> = LazyLock::new(|| RwLock::new(FxHashMap::default()));
 
 /// Cache for compiled Tera instances keyed by template configuration
 /// This eliminates the overhead of re-parsing templates on every render
@@ -972,12 +976,12 @@ fn get_template_content(
       .read()
       .expect("template content cache lock not poisoned");
     if let Some(cached) = cache.get(&cache_key) {
-      return Ok(cached.as_ref().to_string());
+      return Ok(cached.as_deref().unwrap_or(fallback).to_string());
     }
   }
 
   // Load template content (not cached, this is the first call)
-  let content = load_template_content(config, template_name, fallback)?;
+  let content = load_template_content(config, template_name)?;
 
   // Insert into cache (write lock)
   {
@@ -986,26 +990,25 @@ fn get_template_content(
       .expect("template content cache lock not poisoned");
     cache
       .entry(cache_key)
-      .or_insert_with(|| Arc::from(content.as_str()));
+      .or_insert_with(|| content.as_deref().map(Arc::from));
   }
 
-  Ok(content)
+  Ok(content.unwrap_or_else(|| fallback.to_string()))
 }
 
-/// Actually load the template content from disk or embedded defaults
+/// Load a custom template from disk, returning `None` if not present.
 fn load_template_content(
   config: &Config,
   template_name: &str,
-  fallback: &str,
-) -> Result<String> {
+) -> Result<Option<String>> {
   // Try to get the template from the configured template directory
   if let Some(template_dir) = config.get_template_path() {
     let template_path = template_dir.join(template_name);
     if template_path.exists() {
       log::debug!("Loading custom template: {}", template_path.display());
-      return Ok(fs::read_to_string(&template_path).context({
+      return Ok(Some(fs::read_to_string(&template_path).context({
         format!("Failed to read template file: {}", template_path.display())
-      })?);
+      })?));
     }
     // Custom template directory is set but this specific template is missing
     log::warn!(
@@ -1025,18 +1028,16 @@ fn load_template_content(
       "Loading custom template (backward compat): {}",
       template_path.display()
     );
-    return Ok(fs::read_to_string(template_path).context({
+    return Ok(Some(fs::read_to_string(template_path).context({
       format!(
         "Failed to read custom template file: {}. Check file permissions and \
          ensure the file is valid UTF-8",
         template_path.display()
       )
-    })?);
+    })?));
   }
-  // Use fallback embedded template if no custom template found
-  // If fallback is empty, return empty string (used for optional templates)
-  log::debug!("Using embedded default template: {template_name}");
-  Ok(fallback.to_string())
+  log::debug!("No custom template: {template_name}");
+  Ok(None)
 }
 
 /// Represents a discovered source page and its navigation metadata.

@@ -116,6 +116,9 @@ changes.
 
 ### Fixed
 
+- A document named `search.md`, `options.md`, or `lib.md` in any directory no
+  longer causes the generated page of the same name to render empty.
+
 - Wiki links inside inline code (e.g. `[[sidebar.matches]]`) are left intact
   instead of rendering as raw link HTML.
 

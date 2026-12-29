@@ -2018,6 +2018,40 @@ fn render_options_id_attribute_is_safe_for_angle_bracket_names() {
   );
 }
 
+#[test]
+fn test_render_search_after_a_document_with_the_same_file_name() {
+  let config = Config {
+    search: None,
+    ..minimal_config()
+  };
+  let document = template::render(
+    &config,
+    "<p>Document body</p>",
+    "Search guide",
+    &[],
+    Path::new("reference/search.html"),
+    None,
+  )
+  .expect("render document");
+  assert!(document.contains("Document body"));
+
+  let context = FxHashMap::default();
+  let search =
+    template::render_search(&config, &context).expect("render search page");
+  assert!(search.contains("id=\"search-page-input\""));
+
+  let document = template::render(
+    &config,
+    "<p>Document body</p>",
+    "Search guide",
+    &[],
+    Path::new("reference/search.html"),
+    None,
+  )
+  .expect("render document again");
+  assert!(document.contains("Document body"));
+}
+
 // `type_name` is rendered inside a `<code>` element. Values like
 // `null or (submodule)` are benign, but the field is free-form and must be
 // escaped to prevent injection.
