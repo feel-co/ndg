@@ -78,15 +78,41 @@ changes.
   each document page, and as arrows next to the content on wide screens.
   Templates get the links through `prev_page` and `next_page`.
 
-- The sidebar marks the link of the current page with the `active` class and
-  `aria-current="page"`. The sidebar keeps its scroll position between pages. If
-  the link of the current page is then out of view, the sidebar scrolls to put
-  it in the center.
+- The sidebar marks the current page with the `active` class and
+  `aria-current="page"`. It preserves scroll position between pages and centers
+  the active link if it would otherwise be out of view.
+
+- Code blocks have a copy button, headings have keyboard-accessible anchor
+  links, and pages start with a "Skip to content" link.
 
 - `ndg-commonmark` adds an `adaptive` highlight theme for Giallo that emits
   light and dark token colors using CSS `light-dark()`.
 
 ### Changed
+
+- Redesigned the default HTML theme. Features and layout are preserved, and
+  custom stylesheets can still override CSS variables except `--purple-*` and
+  `--orange-*`, which are replaced by `--primary-*` and `--accent-*`.
+  - Syntax highlighting follows both light and dark themes (previously dark
+    colors on a light background).
+  - The open sidebar no longer covers option-page content below 1560px, and now
+    collapses automatically below 1100px (previously 1400px).
+  - Module options render as a flat list with inline values instead of cards,
+    emphasizing the last segment of each option name over its parent path.
+  - The options and library filter bar stays sticky while scrolling.
+  - The page outline renders either beside the content or in the sidebar, never
+    both.
+  - Pages cross-fade via cross-document view transitions where supported.
+    `prefers-reduced-motion` disables movement and smooth scrolling.
+  - The mobile search button is now visible in light theme.
+  - Content width increased to 896px (wider on large screens), with the page
+    outline pinned to the right edge of the viewport.
+  - Side previous/next arrows appear from 1640px (1440px with sidebar hidden).
+  - Embedded Public Sans and JetBrains Mono fonts (Latin subsets, SIL Open Font
+    License 1.1) add ~90 KB to the stylesheet. Override `--font-sans` and
+    `--font-mono` to use other fonts.
+- Removed the `copy-feedback` element from option names. Customized exported
+  templates should be re-exported with `ndg export` and compared.
 
 - HTML minification no longer requires a second JavaScript minifier by default.
   Build with `--features minify-inline-js` to minify inline script blocks when
@@ -122,8 +148,13 @@ changes.
 - Wiki links inside inline code (e.g. `[[sidebar.matches]]`) are left intact
   instead of rendering as raw link HTML.
 
+- Bold text renders properly in Firefox on systems with the static `Inter.ttc`
+  font.
+
 - `new_name` in `[[sidebar.options.matches]]` applies to the flat option sidebar
   and to groups that are not options themselves.
+
+- Wide tables scroll instead of splitting short values across lines.
 
 - HTML minification no longer drops closing tags after Markdown content, which
   previously misnested the footer and subsequent options.

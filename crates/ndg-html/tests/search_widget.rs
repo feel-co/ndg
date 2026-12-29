@@ -260,9 +260,9 @@ fn test_split_options_pages_update_html_and_search_paths() {
     .expect("Failed to read foo options page");
   assert!(foo_html.contains("option-page-breadcrumb"));
   assert!(foo_html.contains("../options.html"));
-  assert!(foo_html.contains("option-page-meta"));
+  assert!(foo_html.contains("option-page-count"));
   assert!(foo_html.contains("data-section=\"option-groups\""));
-  assert!(foo_html.contains("Option Groups"));
+  assert!(foo_html.contains("Option groups"));
   assert!(foo_html.contains("option-page-sidebar-nav"));
   assert!(foo_html.contains("option-page-sidebar-next"));
   assert!(foo_html.contains("class=\"active\" href=\"../options/foo.html\""));

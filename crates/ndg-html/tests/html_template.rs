@@ -2090,6 +2090,30 @@ fn test_render_search_after_a_document_with_the_same_file_name() {
   assert!(document.contains("Document body"));
 }
 
+#[test]
+fn test_options_name_separates_parent_path_from_last_component() {
+  let mut config = minimal_config();
+  config.module_options = Some("dummy.json".into());
+  config.title = "Demo <name>".to_string();
+  let name = "users.<name>.enable";
+  let mut options = IndexMap::new();
+  options.insert(name.to_string(), NixOption {
+    loc: ["users", "<name>", "enable"].map(String::from).to_vec(),
+    ..create_basic_option(name, "desc")
+  });
+
+  let html = template::render_options(&config, &options).expect("render");
+
+  assert!(html.contains(
+    "<span class=\"option-path\">users.<wbr>&lt;name&gt;.<wbr></span>enable</\
+     a>"
+  ));
+  assert!(
+    html.contains("<h1>Demo &lt;name&gt; Options</h1>"),
+    "the page heading must show a placeholder and not parse it as a tag"
+  );
+}
+
 // `type_name` is rendered inside a `<code>` element. Values like
 // `null or (submodule)` are benign, but the field is free-form and must be
 // escaped to prevent injection.

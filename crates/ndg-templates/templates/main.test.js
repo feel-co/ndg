@@ -684,7 +684,6 @@ function sidebarBrowser(matches) {
   class Element {}
   const sidebarLink = new Element();
   const toggle = new Element();
-  toggle.setAttribute = () => {};
   toggle.focus = () => {
     browser.document.activeElement = toggle;
   };

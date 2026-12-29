@@ -1781,10 +1781,9 @@ pub(crate) fn generate_options_html<'a>(
       "  <h3 class=\"option-name\">\n    <a href=\"#{}\" \
        class=\"option-anchor\">{}</a>\n    <button type=\"button\" \
        class=\"copy-link\" aria-label=\"Copy link to this option\" \
-       title=\"Copy link to this option\"></button>\n    <span \
-       class=\"copy-feedback\">Link copied!</span>\n  </h3>\n",
+       title=\"Copy link to this option\"></button>\n  </h3>\n",
       option_id,
-      encode_text(&option.name)
+      option_name_html(option)
     );
 
     // Option metadata (internal/readOnly)
@@ -1857,6 +1856,22 @@ pub(crate) fn generate_options_html<'a>(
   }
 
   options_html
+}
+
+/// Render an option name with `<wbr>` break opportunities after each dot in its
+/// parent path.
+fn option_name_html(option: &NixOption) -> String {
+  let Some((path, leaf)) = option.loc.last().and_then(|leaf| {
+    let path = option.name.strip_suffix(leaf.as_str())?;
+    path.ends_with('.').then_some((path, leaf))
+  }) else {
+    return encode_text(&option.name).into_owned();
+  };
+  format!(
+    "<span class=\"option-path\">{}</span>{}",
+    encode_text(path).replace('.', ".<wbr>"),
+    encode_text(leaf)
+  )
 }
 
 /// Add source locations to options HTML.
