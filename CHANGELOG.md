@@ -125,6 +125,9 @@ changes.
 - HTML minification no longer drops closing tags after Markdown content, which
   previously misnested the footer and subsequent options.
 
+- Split option page headings escape placeholders such as `<name>` instead of
+  parsing them as HTML tags.
+
 - PDF generation preserves all pages and splits long code blocks across pages.
 
 - Fragment links that already resolve on the current page stay on that page.
