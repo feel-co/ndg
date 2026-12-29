@@ -23,6 +23,12 @@ compile_error!(
 #[cfg(feature = "syntastica")] mod syntastica;
 #[cfg(feature = "syntastica")] pub use syntastica::*;
 
+/// Giallo theme that emits CSS `light-dark()` token colors following
+/// `color-scheme`.
+///
+/// Syntastica does not provide this theme.
+pub const ADAPTIVE_THEME: &str = "adaptive";
+
 /// Check that the compiled backend accepts a Tree-sitter query directory.
 ///
 /// This checks feature support only. It does not access the file system or
