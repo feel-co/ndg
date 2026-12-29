@@ -85,6 +85,18 @@ Deno.test("highlighted terms do not match escaped text or other marks", () => {
   );
 });
 
+Deno.test("a result link keeps the section and carries the query", () => {
+  assertEquals(
+    engine.resultHref("a/b.html", "x & <y>", "part"),
+    "a/b.html?highlight=x%20%26%20%3Cy%3E#part",
+  );
+  assertEquals(
+    engine.resultHref("options.html#option-a.b", "a"),
+    "options.html?highlight=a#option-a.b",
+  );
+  assertEquals(engine.resultHref("a.html", "a"), "a.html?highlight=a");
+});
+
 Deno.test("a query without words matches only literal text", async () => {
   await loadDocs([
     { id: "1", title: "Globs", content: "Use .* here.", path: "a.html", anchors: [] },

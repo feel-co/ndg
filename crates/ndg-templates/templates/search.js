@@ -419,6 +419,13 @@ class SearchEngine {
     return this.rootPath + path;
   }
 
+  // Link to a result. The page highlights the words of the query.
+  resultHref(path, query, anchorId = "") {
+    const [page, fragment = ""] = this.resolvePath(path).split("#");
+    const target = anchorId || fragment;
+    return `${page}?highlight=${encodeURIComponent(query)}${target ? `#${target}` : ""}`;
+  }
+
   // Lazy loading for search results
   lazyLoadDocuments(docIds, limit = 10) {
     return docIds.slice(0, limit).map((id) => this.documents[id]);
@@ -509,29 +516,11 @@ class SearchKeyboardNav {
       const link = this.items[this.activeIndex].querySelector("a");
       if (link) {
         this.navigationPending = true;
-
-        // Add search query to URL if it's a result link
-        const currentQuery =
-          this.container.closest(".search-container")?.querySelector("input")
-            ?.value || document.getElementById("search-page-input")?.value;
-        if (currentQuery) {
-          const url = new URL(link.href, window.location.origin);
-          url.searchParams.set("highlight", currentQuery);
-
-          // Clear flag after navigation starts
-          setTimeout(() => {
-            this.navigationPending = false;
-          }, 100);
-
-          link.href = url.toString();
-          link.click();
-        } else {
-          // Clear flag before click to allow navigation
-          setTimeout(() => {
-            this.navigationPending = false;
-          }, 100);
-          link.click();
-        }
+        // Clear flag after navigation starts
+        setTimeout(() => {
+          this.navigationPending = false;
+        }, 100);
+        link.click();
         return true;
       }
     }
@@ -713,13 +702,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     doc.title,
                     queryTerms,
                   );
-                const resolvedPath = window.searchNamespace.engine.resolvePath(
-                  doc.path,
-                );
+                const resultHref = (anchorId) =>
+                  window.searchNamespace.engine.resultHref(
+                    doc.path,
+                    searchTerm,
+                    anchorId,
+                  );
 
                 let html = `
                 <div class="search-result-item search-result-page">
-                  <a href="${resolvedPath}">${highlightedTitle}</a>
+                  <a href="${resultHref()}">${highlightedTitle}</a>
                 </div>
               `;
 
@@ -743,10 +735,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         anchor.text,
                         queryTerms,
                       );
-                    const anchorPath = `${resolvedPath}#${anchor.id}`;
                     html += `
                     <div class="search-result-item search-result-anchor">
-                      <a href="${anchorPath}">${highlightedAnchor}</a>
+                      <a href="${resultHref(anchor.id)}">${highlightedAnchor}</a>
                     </div>
                   `;
                   });
@@ -1047,14 +1038,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     doc.title,
                     queryTerms,
                   );
-                const resolvedPath = window.searchNamespace.engine.resolvePath(
-                  doc.path,
-                );
+                const resultHref = (anchorId) =>
+                  window.searchNamespace.engine.resultHref(
+                    doc.path,
+                    searchTerm,
+                    anchorId,
+                  );
 
                 // Build page result
                 let html = `
                   <div class="search-result-item search-result-page">
-                    <a href="${resolvedPath}">${highlightedTitle}</a>
+                    <a href="${resultHref()}">${highlightedTitle}</a>
                   </div>
                 `;
 
@@ -1086,10 +1080,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         searchTerm,
                         100,
                       );
-                    const anchorPath = `${resolvedPath}#${anchor.id}`;
                     html += `
                       <div class="search-result-item search-result-anchor">
-                        <a href="${anchorPath}">
+                        <a href="${resultHref(anchor.id)}">
                           <div class="search-result-anchor-text">${highlightedAnchor}</div>
                           <div class="search-result-preview">${sectionPreview}</div>
                         </a>
@@ -1186,13 +1179,12 @@ async function performSearch(query, keyboardNav = null) {
           doc.content,
           query,
         );
-        const resolvedPath = window.searchNamespace.engine.resolvePath(
-          doc.path,
-        );
+        const resultHref = (anchorId) =>
+          window.searchNamespace.engine.resultHref(doc.path, query, anchorId);
 
         // Page result
         html += `<li class="search-result-item search-result-page">
-          <a href="${resolvedPath}">
+          <a href="${resultHref()}">
             <div class="search-result-title">${highlightedTitle}</div>
             <div class="search-result-preview">${preview}</div>
           </a>
@@ -1221,9 +1213,8 @@ async function performSearch(query, keyboardNav = null) {
                 anchor,
                 query,
               );
-            const anchorPath = `${resolvedPath}#${anchor.id}`;
             html += `<li class="search-result-item search-result-anchor">
-              <a href="${anchorPath}">
+              <a href="${resultHref(anchor.id)}">
                 <div class="search-result-anchor-text">${highlightedAnchor}</div>
                 <div class="search-result-preview">${sectionPreview}</div>
               </a>
