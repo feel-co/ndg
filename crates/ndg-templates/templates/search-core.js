@@ -194,10 +194,12 @@
     );
 
     return {
-      exactText: lowerText === rawQuery || normalizedText === normalizedQuery,
+      exactText:
+        lowerText === rawQuery ||
+        (normalizedQuery !== "" && normalizedText === normalizedQuery),
       exactPhrase:
         lowerText.includes(rawQuery) ||
-        normalizedText.includes(normalizedQuery),
+        (normalizedQuery !== "" && normalizedText.includes(normalizedQuery)),
       matchedTerms,
       allTerms:
         searchTerms.length > 0 && matchedTerms.length === searchTerms.length,
@@ -323,7 +325,8 @@
         const hasRelevantToken =
           lowerTitle.includes(rawQuery) ||
           lowerContent.includes(rawQuery) ||
-          lowerAnchors.includes(normalizedQuery) ||
+          // A query of only punctuation normalizes to an empty string.
+          (normalizedQuery !== "" && lowerAnchors.includes(normalizedQuery)) ||
           searchTerms.some(
             (term) =>
               lowerTitle.includes(term) ||
