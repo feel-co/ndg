@@ -453,8 +453,9 @@ let searchWorker = null;
 
 // Keyboard navigation helper class
 class SearchKeyboardNav {
-  constructor(container, selector) {
+  constructor(container, selector, combobox = null) {
     this.container = container;
+    this.combobox = combobox;
     this.selector = selector;
     this.activeIndex = -1;
     this.items = [];
@@ -463,9 +464,14 @@ class SearchKeyboardNav {
 
   updateItems() {
     this.items = Array.from(this.container.querySelectorAll(this.selector));
-    if (this.activeIndex >= this.items.length) {
-      this.activeIndex = -1;
+    this.activeIndex = -1;
+    if (this.combobox) {
+      this.items.forEach((item, index) => {
+        item.id = `search-option-${index}`;
+        item.setAttribute("role", "option");
+      });
     }
+    this.syncCombobox();
   }
 
   clear() {
@@ -486,8 +492,22 @@ class SearchKeyboardNav {
       this.items[this.activeIndex].classList.add("search-result-active");
       this.items[this.activeIndex].scrollIntoView({
         block: "nearest",
-        behavior: "smooth",
+        behavior: "instant",
       });
+    }
+    this.syncCombobox();
+  }
+
+  syncCombobox() {
+    if (!this.combobox) return;
+    const active = this.items[this.activeIndex];
+    for (const item of this.items) {
+      item.setAttribute("aria-selected", String(item === active));
+    }
+    if (active) {
+      this.combobox.setAttribute("aria-activedescendant", active.id);
+    } else {
+      this.combobox.removeAttribute("aria-activedescendant");
     }
   }
 
@@ -533,6 +553,13 @@ class SearchKeyboardNav {
   }
 }
 
+function noResultsHtml(query) {
+  const message = document.createElement("p");
+  message.className = "search-message";
+  message.textContent = `No results for “${query}”. Try fewer or shorter words.`;
+  return message.outerHTML;
+}
+
 // Show an error with a button that runs the search of `input` again.
 function showSearchError(container, input) {
   container.innerHTML =
@@ -541,6 +568,11 @@ function showSearchError(container, input) {
     input.dispatchEvent(new Event("input"));
     input.focus();
   });
+}
+
+// `announce` is defined in main.js, which custom templates may omit.
+function announceResults(count) {
+  window.announce?.(count === 1 ? "1 result" : `${count} results`);
 }
 
 function debounce(func, wait) {
@@ -664,7 +696,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const desktopKeyboardNav = new SearchKeyboardNav(
       searchResults,
       ".search-result-item",
+      searchInput,
     );
+    const showResults = () => {
+      searchResults.style.display = "block";
+      searchContainer?.classList.add("has-results");
+      searchInput.setAttribute("aria-expanded", "true");
+    };
+    const hideResults = () => {
+      searchResults.style.display = "none";
+      searchContainer?.classList.remove("has-results");
+      searchInput.setAttribute("aria-expanded", "false");
+      desktopKeyboardNav.clear();
+    };
 
     searchInput.addEventListener(
       "input",
@@ -673,16 +717,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (searchTerm.length < 2) {
           searchResults.innerHTML = "";
-          searchResults.style.display = "none";
-          if (searchContainer) searchContainer.classList.remove("has-results");
-          desktopKeyboardNav.clear();
+          hideResults();
           return;
         }
 
-        searchResults.innerHTML =
-          '<div class="search-result-item">Loading...</div>';
-        searchResults.style.display = "block";
-        if (searchContainer) searchContainer.classList.add("has-results");
+        // Avoid replacing existing results while fetching new ones.
+        if (!searchResults.childElementCount) {
+          searchResults.innerHTML = '<p class="search-message">Searching…</p>';
+        }
+        showResults();
 
         try {
           const results = await window.searchNamespace.engine.search(
@@ -749,14 +792,12 @@ document.addEventListener("DOMContentLoaded", function () {
                 return html;
               })
               .join("");
-            searchResults.style.display = "block";
-            if (searchContainer) searchContainer.classList.add("has-results");
             desktopKeyboardNav.updateItems();
+            announceResults(desktopKeyboardNav.items.length);
           } else {
-            searchResults.innerHTML =
-              '<div class="search-result-item">No results found</div>';
-            searchResults.style.display = "block";
-            if (searchContainer) searchContainer.classList.add("has-results");
+            searchResults.innerHTML = noResultsHtml(searchTerm);
+            desktopKeyboardNav.updateItems();
+            announceResults(0);
           }
         } catch (error) {
           console.error("Search error:", error);
@@ -772,9 +813,24 @@ document.addEventListener("DOMContentLoaded", function () {
         !searchInput.contains(event.target) &&
         !searchResults.contains(event.target)
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
-        desktopKeyboardNav.clear();
+        hideResults();
+      }
+    });
+
+    searchContainer?.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !searchContainer.contains(event.relatedTarget)) {
+        hideResults();
+      }
+    });
+
+    searchInput.addEventListener("focus", function () {
+      if (
+        !isMobile() &&
+        searchInput.value.trim().length >= 2 &&
+        searchResults.childElementCount
+      ) {
+        desktopKeyboardNav.updateItems();
+        showResults();
       }
     });
 
@@ -799,20 +855,18 @@ document.addEventListener("DOMContentLoaded", function () {
         desktopKeyboardNav.select();
       } else if (event.key === "Escape") {
         event.preventDefault();
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
-        desktopKeyboardNav.clear();
+        hideResults();
         searchInput.blur();
       }
     });
 
-    setupDocumentEventHandlers(searchInput, searchResults, searchContainer);
+    setupDocumentEventHandlers(searchInput, searchResults, hideResults);
   }
 
   function setupDocumentEventHandlers(
     searchInput,
     searchResults,
-    searchContainer,
+    hideResults,
   ) {
     document.addEventListener("click", function (event) {
       const isMobileSearchActive =
@@ -832,8 +886,7 @@ document.addEventListener("DOMContentLoaded", function () {
         !searchInput.contains(event.target) &&
         !searchResults.contains(event.target)
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
+        hideResults();
       }
     });
 
@@ -843,8 +896,7 @@ document.addEventListener("DOMContentLoaded", function () {
         (document.activeElement === searchInput ||
           searchResults.style.display === "block")
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
+        hideResults();
         searchInput.blur();
       }
 
@@ -1015,9 +1067,11 @@ document.addEventListener("DOMContentLoaded", function () {
         // Verify the input still matches before proceeding
         if (mobileSearchInput.value.trim() !== searchTerm) return;
 
-        // Show loading state
-        mobileSearchResults.innerHTML =
-          '<div class="search-result-item">Loading...</div>';
+        // Avoid replacing existing results while fetching new ones.
+        if (!mobileSearchResults.childElementCount) {
+          mobileSearchResults.innerHTML =
+            '<p class="search-message">Searching…</p>';
+        }
         mobileSearchResults.style.display = "block";
 
         try {
@@ -1103,8 +1157,7 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             mobileFocusTrapCleanup = setupMobileFocusTrap();
           } else {
-            mobileSearchResults.innerHTML =
-              '<div class="search-result-item">No results found</div>';
+            mobileSearchResults.innerHTML = noResultsHtml(searchTerm);
             mobileSearchResults.style.display = "block";
           }
         } catch (error) {
@@ -1250,7 +1303,7 @@ async function performSearch(query, keyboardNav = null) {
       resultsContainer.innerHTML = html;
       if (keyboardNav) keyboardNav.updateItems();
     } else {
-      resultsContainer.innerHTML = "<p>No results found</p>";
+      resultsContainer.innerHTML = noResultsHtml(query);
       if (keyboardNav) keyboardNav.clear();
     }
 
