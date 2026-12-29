@@ -65,6 +65,23 @@ function assertGreater(a, b, msg) {
   }
 }
 
+Deno.test("a query without words matches only literal text", async () => {
+  await loadDocs([
+    { id: "1", title: "Globs", content: "Use .* here.", path: "a.html", anchors: [] },
+    {
+      id: "2",
+      title: "Other",
+      content: "Text.",
+      path: "b.html",
+      anchors: [{ id: "x", text: "Part" }],
+    },
+  ]);
+  const results = await engine.search(".*");
+  assertEquals(results.length, 1);
+  assertEquals(results[0].doc.id, "1");
+  assertEquals((await engine.search("日本")).length, 0);
+});
+
 // Ranking
 Deno.test("title match ranks above content-only match", async () => {
   await loadDocs([
