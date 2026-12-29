@@ -927,9 +927,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // On desktop, we let the normal click behavior work (focus the input)
     });
 
-    // Prevent typing on mobile (input should only open popup)
+    // On mobile the input only opens the popup; leave navigation keys alone.
     searchInput.addEventListener("keydown", function (e) {
-      if (isMobile()) {
+      if (isMobile() && (e.key === "Enter" || e.key.length === 1)) {
         e.preventDefault();
         openMobileSearch();
       }
@@ -972,10 +972,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
 
-      if (e.key === "Escape") {
-        closeMobileSearch();
-      }
-
       // Arrow key navigation in results
       if (["ArrowDown", "ArrowUp"].includes(e.key)) {
         const links = Array.from(
@@ -1015,11 +1011,10 @@ document.addEventListener("DOMContentLoaded", function () {
   function openMobileSearch() {
     if (mobileSearchPopup) {
       mobileSearchPopup.classList.add("active");
-      // Focus the input after a small delay to ensure the popup is visible
+      document.body.classList.add("mobile-search-open");
+      // Focus synchronously so iOS opens the on-screen keyboard.
+      mobileSearchInput?.focus();
       setTimeout(() => {
-        if (mobileSearchInput) {
-          mobileSearchInput.focus();
-        }
         // Clean up previous session's listeners before setting up new ones
         if (mobileFocusTrapCleanup) {
           mobileFocusTrapCleanup();
@@ -1038,6 +1033,10 @@ document.addEventListener("DOMContentLoaded", function () {
         mobileFocusTrapCleanup = null;
       }
       mobileSearchPopup.classList.remove("active");
+      document.body.classList.remove("mobile-search-open");
+      if (mobileSearchPopup.contains(document.activeElement)) {
+        searchInput?.focus();
+      }
       if (mobileSearchInput) {
         mobileSearchInput.value = "";
       }
