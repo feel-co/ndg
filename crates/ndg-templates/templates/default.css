@@ -363,13 +363,25 @@ header {
 
 /* Content container  */
 .content {
-  max-width: 800px;
+  --content-max-width: 800px;
+  max-width: var(--content-max-width);
   width: 100%;
+  min-width: 0;
   padding: var(--space-8);
   box-sizing: border-box;
   margin: 0 auto;
   position: relative;
   z-index: 1;
+}
+
+/* Keep content clear of the fixed desktop sidebar when it is open. */
+@media (min-width: 801px) {
+  html:not(.no-js):not(.sidebar-collapsed):not(.sidebar-collapsed-init)
+    .content {
+    width: calc(100% - 300px);
+    margin-left: max(300px, calc((100% - var(--content-max-width)) / 2));
+    margin-right: auto;
+  }
 }
 
 /* Sidebar  */
@@ -1958,7 +1970,7 @@ h6:hover .copy-link {
 }
 
 .options-page .content {
-  max-width: 960px;
+  --content-max-width: 960px;
 }
 
 .option {
