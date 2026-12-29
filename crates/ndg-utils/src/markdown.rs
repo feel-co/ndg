@@ -19,6 +19,7 @@ use ndg_commonmark::{
   collect_markdown_files,
   deduplicate_anchor_ids,
   processor::types::TabStyle,
+  syntax::ADAPTIVE_THEME,
   utils::{extract_markdown_title_and_id, load_manpage_urls},
   validate_rendered_anchor_ids,
 };
@@ -171,7 +172,7 @@ pub struct ProcessedMarkdown {
   pub conflicting_sources: Vec<PathBuf>,
 }
 
-const MARKDOWN_CACHE_SCHEMA: u8 = 5;
+const MARKDOWN_CACHE_SCHEMA: u8 = 6;
 
 #[derive(Serialize, Deserialize)]
 struct MarkdownCacheEntry {
@@ -704,6 +705,7 @@ pub fn create_processor(
   let mut builder = MarkdownOptionsBuilder::new()
     .gfm(true)
     .highlight_code(config.highlight_code)
+    .highlight_theme(Some(ADAPTIVE_THEME))
     .extensions(
       config
         .markdown
