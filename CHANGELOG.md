@@ -122,6 +122,9 @@ changes.
 - Wiki links inside inline code (e.g. `[[sidebar.matches]]`) are left intact
   instead of rendering as raw link HTML.
 
+- `new_name` in `[[sidebar.options.matches]]` applies to the flat option sidebar
+  and to groups that are not options themselves.
+
 - HTML minification no longer drops closing tags after Markdown content, which
   previously misnested the footer and subsequent options.
 

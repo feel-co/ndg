@@ -3,7 +3,7 @@
   {% for option in single_options %}
   <li>
     <a href='#{{ option.id }}' title="{{ option.name }}">
-      {{ option.name }}
+      {{ option.display_name }}
       {% if option.internal %}<span class="toc-internal">internal</span>{% endif %}
       {% if option.read_only %}<span class="toc-readonly">read-only</span>{% endif %}
     </a>
@@ -15,7 +15,7 @@
   <li>
     <details class="toc-category">
       <summary title="{{ category.name }}">
-        <span>{{ category.name }}</span>
+        <span>{{ category.display_name }}</span>
         <span class="toc-count">{{ category.count }}</span>
       </summary>
       <ul>
