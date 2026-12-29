@@ -135,7 +135,7 @@
         </nav>
 
         <main class="content">
-          <h1>{{ heading }}</h1>
+          <h1>{{ heading | escape_html }}</h1>
 
           {% if generate_search %}
           <div class="search-form js-only">
