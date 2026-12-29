@@ -153,6 +153,10 @@ changes.
 
 - Search previews join wrapped lines into whole sentences and highlight matches.
 
+- Search results open at the matched section, with matches highlighted, whether
+  opened by click or keyboard. Highlighting no longer corrupts text that
+  contains `<` or `&`.
+
 - Links to an option hidden by the filter clear the filter and show the option.
 
 - `new_name` in `[[sidebar.options.matches]]` applies to the flat option sidebar

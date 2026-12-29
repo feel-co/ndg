@@ -140,6 +140,9 @@ function highlightTextInContent(container, terms, signal) {
 
   highlightNode(container);
 
+  // The browser already scrolls to the section that a link selects.
+  if (window.location.hash) return;
+
   // Scroll to first highlight after a brief delay
   schedulePageTask(
     signal,
