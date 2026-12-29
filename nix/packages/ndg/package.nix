@@ -2,7 +2,9 @@
   lib,
   rustPlatform,
   installShellFiles,
+  pkg-config,
   versionCheckHook,
+  zstd,
   stdenv,
   rustc,
   nrdCompat ? false,
@@ -44,14 +46,19 @@ in
 
     nativeBuildInputs = [
       installShellFiles
+      pkg-config
 
       # Link with lld for faster and more optimized results. As of Rust 1.90 this
       # is the default when lld is available in the system. This is not a problem
       # for reasonable distros that package up-to-date toolchains, such as NixOS.
       # Let's try it, users can always opt out anyway.
-      llvmPackages.lld
+      #
+      # The bintools wrapper around lld adds buildInputs to the RPATH.
+      llvmPackages.bintools
       llvmPackages.clang
     ];
+
+    buildInputs = [zstd];
 
     env = {
       # lld is the default on Rust 1.90+, but we don't stand to lose anything from
