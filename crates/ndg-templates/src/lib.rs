@@ -17,6 +17,8 @@ pub const DEFAULT_CSS: &str = concat!(
   include_str!("../templates/mobile-sidebar.css"),
   "\n",
   include_str!("../templates/options-pages.css"),
+  "\n",
+  include_str!("../templates/fonts.css"),
 );
 pub const SEARCH_CORE_JS: &str = include_str!("../templates/search-core.js");
 pub const SEARCH_JS: &str = include_str!("../templates/search.js");
