@@ -194,7 +194,7 @@ class SearchEngine {
     if (bestIndex === -1) {
       const preview = content.slice(0, maxLength).trim();
       const escaped = this.escapeHtml(preview);
-      return escaped + (content.length > maxLength ? "..." : "");
+      return escaped + (content.length > maxLength ? "…" : "");
     }
 
     // Find paragraph boundaries around the match
@@ -227,8 +227,14 @@ class SearchEngine {
       }
     }
 
-    // Get the matching paragraph
-    let preview = paragraphs[matchParagraphIndex];
+    // Rejoin lines wrapped in the source index so previews show whole sentences.
+    const continues = (line) => line?.length >= 50 && !/[.:;!?]$/.test(line);
+    let first = matchParagraphIndex;
+    let last = matchParagraphIndex;
+    while (continues(paragraphs[first - 1])) first--;
+    while (continues(paragraphs[last]) && last < paragraphs.length - 1) last++;
+    const passage = paragraphs.slice(first, last + 1).join(" ");
+    let preview = passage;
 
     // If paragraph is too long, extract context around match
     if (preview.length > maxLength) {
@@ -242,14 +248,14 @@ class SearchEngine {
           matchInParagraph + bestMatch.length + contextAfter,
         );
         preview = preview.slice(start, end).trim();
-        if (start > 0) preview = "..." + preview;
-        if (end < paragraphs[matchParagraphIndex].length) preview += "...";
+        if (start > 0) preview = "…" + preview;
+        if (end < passage.length) preview += "…";
       } else {
-        preview = preview.slice(0, maxLength) + "...";
+        preview = preview.slice(0, maxLength) + "…";
       }
     }
 
-    return this.escapeHtml(preview);
+    return this.highlightTerms(preview, queryWords);
   }
 
   // Escape HTML to prevent XSS
@@ -275,19 +281,22 @@ class SearchEngine {
       return this.escapeHtml(text);
     }
 
-    // Escape HTML first
-    let highlighted = this.escapeHtml(text);
+    // Match all terms in one pass, longer terms first, before escaping.
+    // Otherwise a term can match an entity or a tag of an earlier match.
+    const pattern = terms
+      .filter((term) => term && typeof term === "string")
+      .sort((a, b) => b.length - a.length)
+      .map((term) => this.escapeRegex(term))
+      .join("|");
+    if (!pattern) return this.escapeHtml(text);
 
-    // Sort terms by length (longer first) to avoid overlapping highlights
-    const sortedTerms = [...terms].sort((a, b) => b.length - a.length);
-
-    sortedTerms.forEach((term) => {
-      if (!term || typeof term !== "string") return;
-      const regex = new RegExp(`(${this.escapeRegex(term)})`, "gi");
-      highlighted = highlighted.replace(regex, "<mark>$1</mark>");
-    });
-
-    return highlighted;
+    return text
+      .split(new RegExp(`(${pattern})`, "gi"))
+      .map((part, index) => {
+        const escaped = this.escapeHtml(part);
+        return index % 2 === 1 ? `<mark>${escaped}</mark>` : escaped;
+      })
+      .join("");
   }
 
   /**

@@ -118,18 +118,18 @@ function highlightTextInContent(container, terms, signal) {
 
   function highlightNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent;
-      // Use match instead of test to avoid regex state issues
-      if (text.match(regex)) {
-        const span = document.createElement("span");
-        // Create a fresh regex for replace to avoid state issues
-        const replaceRegex = new RegExp(`(${pattern})`, "gi");
-        span.innerHTML = text.replace(
-          replaceRegex,
-          '<mark class="search-highlight">$1</mark>',
-        );
-        node.replaceWith(...Array.from(span.childNodes));
-      }
+      // The capture group puts each match at an odd index.
+      const parts = node.textContent.split(regex);
+      if (parts.length === 1) return;
+      node.replaceWith(
+        ...parts.map((part, index) => {
+          if (index % 2 === 0) return part;
+          const mark = document.createElement("mark");
+          mark.className = "search-highlight";
+          mark.textContent = part;
+          return mark;
+        }),
+      );
     } else if (
       node.nodeType === Node.ELEMENT_NODE &&
       !skipTags.has(node.tagName)
