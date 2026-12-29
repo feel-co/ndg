@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["create_default_manager","validate_syntax_queries_path"],"mod":["error","giallo","types"]};
+window.SIDEBAR_ITEMS = {"constant":["ADAPTIVE_THEME"],"fn":["create_default_manager","validate_syntax_queries_path"],"mod":["error","giallo","types"]};

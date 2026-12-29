@@ -145,6 +145,11 @@ class SearchEngine {
       return [];
     }
 
+    // The callers show an error with a way to try again.
+    if (this.loadError) {
+      throw new Error("Search data is not available");
+    }
+
     if (!this.isLoaded || this.documents.length === 0) {
       return [];
     }
@@ -194,7 +199,7 @@ class SearchEngine {
     if (bestIndex === -1) {
       const preview = content.slice(0, maxLength).trim();
       const escaped = this.escapeHtml(preview);
-      return escaped + (content.length > maxLength ? "..." : "");
+      return escaped + (content.length > maxLength ? "…" : "");
     }
 
     // Find paragraph boundaries around the match
@@ -227,8 +232,14 @@ class SearchEngine {
       }
     }
 
-    // Get the matching paragraph
-    let preview = paragraphs[matchParagraphIndex];
+    // Rejoin lines wrapped in the source index so previews show whole sentences.
+    const continues = (line) => line?.length >= 50 && !/[.:;!?]$/.test(line);
+    let first = matchParagraphIndex;
+    let last = matchParagraphIndex;
+    while (continues(paragraphs[first - 1])) first--;
+    while (continues(paragraphs[last]) && last < paragraphs.length - 1) last++;
+    const passage = paragraphs.slice(first, last + 1).join(" ");
+    let preview = passage;
 
     // If paragraph is too long, extract context around match
     if (preview.length > maxLength) {
@@ -242,14 +253,14 @@ class SearchEngine {
           matchInParagraph + bestMatch.length + contextAfter,
         );
         preview = preview.slice(start, end).trim();
-        if (start > 0) preview = "..." + preview;
-        if (end < paragraphs[matchParagraphIndex].length) preview += "...";
+        if (start > 0) preview = "…" + preview;
+        if (end < passage.length) preview += "…";
       } else {
-        preview = preview.slice(0, maxLength) + "...";
+        preview = preview.slice(0, maxLength) + "…";
       }
     }
 
-    return this.escapeHtml(preview);
+    return this.highlightTerms(preview, queryWords);
   }
 
   // Escape HTML to prevent XSS
@@ -275,19 +286,22 @@ class SearchEngine {
       return this.escapeHtml(text);
     }
 
-    // Escape HTML first
-    let highlighted = this.escapeHtml(text);
+    // Match all terms in one pass, longer terms first, before escaping.
+    // Otherwise a term can match an entity or a tag of an earlier match.
+    const pattern = terms
+      .filter((term) => term && typeof term === "string")
+      .sort((a, b) => b.length - a.length)
+      .map((term) => this.escapeRegex(term))
+      .join("|");
+    if (!pattern) return this.escapeHtml(text);
 
-    // Sort terms by length (longer first) to avoid overlapping highlights
-    const sortedTerms = [...terms].sort((a, b) => b.length - a.length);
-
-    sortedTerms.forEach((term) => {
-      if (!term || typeof term !== "string") return;
-      const regex = new RegExp(`(${this.escapeRegex(term)})`, "gi");
-      highlighted = highlighted.replace(regex, "<mark>$1</mark>");
-    });
-
-    return highlighted;
+    return text
+      .split(new RegExp(`(${pattern})`, "gi"))
+      .map((part, index) => {
+        const escaped = this.escapeHtml(part);
+        return index % 2 === 1 ? `<mark>${escaped}</mark>` : escaped;
+      })
+      .join("");
   }
 
   /**
@@ -410,6 +424,13 @@ class SearchEngine {
     return this.rootPath + path;
   }
 
+  // Link to a result. The page highlights the words of the query.
+  resultHref(path, query, anchorId = "") {
+    const [page, fragment = ""] = this.resolvePath(path).split("#");
+    const target = anchorId || fragment;
+    return `${page}?highlight=${encodeURIComponent(query)}${target ? `#${target}` : ""}`;
+  }
+
   // Lazy loading for search results
   lazyLoadDocuments(docIds, limit = 10) {
     return docIds.slice(0, limit).map((id) => this.documents[id]);
@@ -432,8 +453,9 @@ let searchWorker = null;
 
 // Keyboard navigation helper class
 class SearchKeyboardNav {
-  constructor(container, selector) {
+  constructor(container, selector, combobox = null) {
     this.container = container;
+    this.combobox = combobox;
     this.selector = selector;
     this.activeIndex = -1;
     this.items = [];
@@ -442,9 +464,14 @@ class SearchKeyboardNav {
 
   updateItems() {
     this.items = Array.from(this.container.querySelectorAll(this.selector));
-    if (this.activeIndex >= this.items.length) {
-      this.activeIndex = -1;
+    this.activeIndex = -1;
+    if (this.combobox) {
+      this.items.forEach((item, index) => {
+        item.id = `search-option-${index}`;
+        item.setAttribute("role", "option");
+      });
     }
+    this.syncCombobox();
   }
 
   clear() {
@@ -465,8 +492,22 @@ class SearchKeyboardNav {
       this.items[this.activeIndex].classList.add("search-result-active");
       this.items[this.activeIndex].scrollIntoView({
         block: "nearest",
-        behavior: "smooth",
+        behavior: "instant",
       });
+    }
+    this.syncCombobox();
+  }
+
+  syncCombobox() {
+    if (!this.combobox) return;
+    const active = this.items[this.activeIndex];
+    for (const item of this.items) {
+      item.setAttribute("aria-selected", String(item === active));
+    }
+    if (active) {
+      this.combobox.setAttribute("aria-activedescendant", active.id);
+    } else {
+      this.combobox.removeAttribute("aria-activedescendant");
     }
   }
 
@@ -500,34 +541,38 @@ class SearchKeyboardNav {
       const link = this.items[this.activeIndex].querySelector("a");
       if (link) {
         this.navigationPending = true;
-
-        // Add search query to URL if it's a result link
-        const currentQuery =
-          this.container.closest(".search-container")?.querySelector("input")
-            ?.value || document.getElementById("search-page-input")?.value;
-        if (currentQuery) {
-          const url = new URL(link.href, window.location.origin);
-          url.searchParams.set("highlight", currentQuery);
-
-          // Clear flag after navigation starts
-          setTimeout(() => {
-            this.navigationPending = false;
-          }, 100);
-
-          link.href = url.toString();
-          link.click();
-        } else {
-          // Clear flag before click to allow navigation
-          setTimeout(() => {
-            this.navigationPending = false;
-          }, 100);
-          link.click();
-        }
+        // Clear flag after navigation starts
+        setTimeout(() => {
+          this.navigationPending = false;
+        }, 100);
+        link.click();
         return true;
       }
     }
     return false;
   }
+}
+
+function noResultsHtml(query) {
+  const message = document.createElement("p");
+  message.className = "search-message";
+  message.textContent = `No results for “${query}”. Try fewer or shorter words.`;
+  return message.outerHTML;
+}
+
+// Show an error with a button that runs the search of `input` again.
+function showSearchError(container, input) {
+  container.innerHTML =
+    '<div class="search-error" role="alert"><p>Search could not load. Check your connection and try again.</p><button type="button">Retry</button></div>';
+  container.querySelector("button").addEventListener("click", () => {
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  });
+}
+
+// `announce` is defined in main.js, which custom templates may omit.
+function announceResults(count) {
+  window.announce?.(count === 1 ? "1 result" : `${count} results`);
 }
 
 function debounce(func, wait) {
@@ -629,19 +674,7 @@ document.addEventListener("DOMContentLoaded", function () {
     searchPageInput.addEventListener(
       "input",
       debounce(function () {
-        const query = this.value.trim();
-        if (query.length >= 2) {
-          performSearch(query, searchPageKeyboardNav);
-        } else {
-          const resultsContainer = document.getElementById(
-            "search-page-results",
-          );
-          if (resultsContainer) {
-            resultsContainer.innerHTML =
-              "<p>Please enter at least 2 characters to search</p>";
-          }
-          searchPageKeyboardNav.clear();
-        }
+        performSearch(this.value, searchPageKeyboardNav);
       }, 200),
     );
 
@@ -663,7 +696,19 @@ document.addEventListener("DOMContentLoaded", function () {
     const desktopKeyboardNav = new SearchKeyboardNav(
       searchResults,
       ".search-result-item",
+      searchInput,
     );
+    const showResults = () => {
+      searchResults.style.display = "block";
+      searchContainer?.classList.add("has-results");
+      searchInput.setAttribute("aria-expanded", "true");
+    };
+    const hideResults = () => {
+      searchResults.style.display = "none";
+      searchContainer?.classList.remove("has-results");
+      searchInput.setAttribute("aria-expanded", "false");
+      desktopKeyboardNav.clear();
+    };
 
     searchInput.addEventListener(
       "input",
@@ -672,16 +717,15 @@ document.addEventListener("DOMContentLoaded", function () {
 
         if (searchTerm.length < 2) {
           searchResults.innerHTML = "";
-          searchResults.style.display = "none";
-          if (searchContainer) searchContainer.classList.remove("has-results");
-          desktopKeyboardNav.clear();
+          hideResults();
           return;
         }
 
-        searchResults.innerHTML =
-          '<div class="search-result-item">Loading...</div>';
-        searchResults.style.display = "block";
-        if (searchContainer) searchContainer.classList.add("has-results");
+        // Avoid replacing existing results while fetching new ones.
+        if (!searchResults.childElementCount) {
+          searchResults.innerHTML = '<p class="search-message">Searching…</p>';
+        }
+        showResults();
 
         try {
           const results = await window.searchNamespace.engine.search(
@@ -704,13 +748,16 @@ document.addEventListener("DOMContentLoaded", function () {
                     doc.title,
                     queryTerms,
                   );
-                const resolvedPath = window.searchNamespace.engine.resolvePath(
-                  doc.path,
-                );
+                const resultHref = (anchorId) =>
+                  window.searchNamespace.engine.resultHref(
+                    doc.path,
+                    searchTerm,
+                    anchorId,
+                  );
 
                 let html = `
                 <div class="search-result-item search-result-page">
-                  <a href="${resolvedPath}">${highlightedTitle}</a>
+                  <a href="${resultHref()}">${highlightedTitle}</a>
                 </div>
               `;
 
@@ -734,10 +781,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         anchor.text,
                         queryTerms,
                       );
-                    const anchorPath = `${resolvedPath}#${anchor.id}`;
                     html += `
                     <div class="search-result-item search-result-anchor">
-                      <a href="${anchorPath}">${highlightedAnchor}</a>
+                      <a href="${resultHref(anchor.id)}">${highlightedAnchor}</a>
                     </div>
                   `;
                   });
@@ -746,21 +792,17 @@ document.addEventListener("DOMContentLoaded", function () {
                 return html;
               })
               .join("");
-            searchResults.style.display = "block";
-            if (searchContainer) searchContainer.classList.add("has-results");
             desktopKeyboardNav.updateItems();
+            announceResults(desktopKeyboardNav.items.length);
           } else {
-            searchResults.innerHTML =
-              '<div class="search-result-item">No results found</div>';
-            searchResults.style.display = "block";
-            if (searchContainer) searchContainer.classList.add("has-results");
+            searchResults.innerHTML = noResultsHtml(searchTerm);
+            desktopKeyboardNav.updateItems();
+            announceResults(0);
           }
         } catch (error) {
           console.error("Search error:", error);
-          searchResults.innerHTML =
-            '<div class="search-result-item search-error" role="alert">Search unavailable. <a href="#" onclick="event.preventDefault(); window.searchNamespace.engine.loadData();">Retry</a></div>';
-          searchResults.style.display = "block";
-          if (searchContainer) searchContainer.classList.add("has-results");
+          if (searchInput.value.trim() !== searchTerm) return;
+          showSearchError(searchResults, searchInput);
         }
       }, 150),
     );
@@ -771,9 +813,24 @@ document.addEventListener("DOMContentLoaded", function () {
         !searchInput.contains(event.target) &&
         !searchResults.contains(event.target)
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
-        desktopKeyboardNav.clear();
+        hideResults();
+      }
+    });
+
+    searchContainer?.addEventListener("focusout", function (event) {
+      if (event.relatedTarget && !searchContainer.contains(event.relatedTarget)) {
+        hideResults();
+      }
+    });
+
+    searchInput.addEventListener("focus", function () {
+      if (
+        !isMobile() &&
+        searchInput.value.trim().length >= 2 &&
+        searchResults.childElementCount
+      ) {
+        desktopKeyboardNav.updateItems();
+        showResults();
       }
     });
 
@@ -798,20 +855,18 @@ document.addEventListener("DOMContentLoaded", function () {
         desktopKeyboardNav.select();
       } else if (event.key === "Escape") {
         event.preventDefault();
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
-        desktopKeyboardNav.clear();
+        hideResults();
         searchInput.blur();
       }
     });
 
-    setupDocumentEventHandlers(searchInput, searchResults, searchContainer);
+    setupDocumentEventHandlers(searchInput, searchResults, hideResults);
   }
 
   function setupDocumentEventHandlers(
     searchInput,
     searchResults,
-    searchContainer,
+    hideResults,
   ) {
     document.addEventListener("click", function (event) {
       const isMobileSearchActive =
@@ -831,8 +886,7 @@ document.addEventListener("DOMContentLoaded", function () {
         !searchInput.contains(event.target) &&
         !searchResults.contains(event.target)
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
+        hideResults();
       }
     });
 
@@ -842,8 +896,7 @@ document.addEventListener("DOMContentLoaded", function () {
         (document.activeElement === searchInput ||
           searchResults.style.display === "block")
       ) {
-        searchResults.style.display = "none";
-        if (searchContainer) searchContainer.classList.remove("has-results");
+        hideResults();
         searchInput.blur();
       }
 
@@ -874,9 +927,9 @@ document.addEventListener("DOMContentLoaded", function () {
       // On desktop, we let the normal click behavior work (focus the input)
     });
 
-    // Prevent typing on mobile (input should only open popup)
+    // On mobile the input only opens the popup; leave navigation keys alone.
     searchInput.addEventListener("keydown", function (e) {
-      if (isMobile()) {
+      if (isMobile() && (e.key === "Enter" || e.key.length === 1)) {
         e.preventDefault();
         openMobileSearch();
       }
@@ -919,10 +972,6 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
 
-      if (e.key === "Escape") {
-        closeMobileSearch();
-      }
-
       // Arrow key navigation in results
       if (["ArrowDown", "ArrowUp"].includes(e.key)) {
         const links = Array.from(
@@ -962,11 +1011,10 @@ document.addEventListener("DOMContentLoaded", function () {
   function openMobileSearch() {
     if (mobileSearchPopup) {
       mobileSearchPopup.classList.add("active");
-      // Focus the input after a small delay to ensure the popup is visible
+      document.body.classList.add("mobile-search-open");
+      // Focus synchronously so iOS opens the on-screen keyboard.
+      mobileSearchInput?.focus();
       setTimeout(() => {
-        if (mobileSearchInput) {
-          mobileSearchInput.focus();
-        }
         // Clean up previous session's listeners before setting up new ones
         if (mobileFocusTrapCleanup) {
           mobileFocusTrapCleanup();
@@ -985,6 +1033,10 @@ document.addEventListener("DOMContentLoaded", function () {
         mobileFocusTrapCleanup = null;
       }
       mobileSearchPopup.classList.remove("active");
+      document.body.classList.remove("mobile-search-open");
+      if (mobileSearchPopup.contains(document.activeElement)) {
+        searchInput?.focus();
+      }
       if (mobileSearchInput) {
         mobileSearchInput.value = "";
       }
@@ -1014,9 +1066,11 @@ document.addEventListener("DOMContentLoaded", function () {
         // Verify the input still matches before proceeding
         if (mobileSearchInput.value.trim() !== searchTerm) return;
 
-        // Show loading state
-        mobileSearchResults.innerHTML =
-          '<div class="search-result-item">Loading...</div>';
+        // Avoid replacing existing results while fetching new ones.
+        if (!mobileSearchResults.childElementCount) {
+          mobileSearchResults.innerHTML =
+            '<p class="search-message">Searching…</p>';
+        }
         mobileSearchResults.style.display = "block";
 
         try {
@@ -1038,14 +1092,17 @@ document.addEventListener("DOMContentLoaded", function () {
                     doc.title,
                     queryTerms,
                   );
-                const resolvedPath = window.searchNamespace.engine.resolvePath(
-                  doc.path,
-                );
+                const resultHref = (anchorId) =>
+                  window.searchNamespace.engine.resultHref(
+                    doc.path,
+                    searchTerm,
+                    anchorId,
+                  );
 
                 // Build page result
                 let html = `
                   <div class="search-result-item search-result-page">
-                    <a href="${resolvedPath}">${highlightedTitle}</a>
+                    <a href="${resultHref()}">${highlightedTitle}</a>
                   </div>
                 `;
 
@@ -1077,10 +1134,9 @@ document.addEventListener("DOMContentLoaded", function () {
                         searchTerm,
                         100,
                       );
-                    const anchorPath = `${resolvedPath}#${anchor.id}`;
                     html += `
                       <div class="search-result-item search-result-anchor">
-                        <a href="${anchorPath}">
+                        <a href="${resultHref(anchor.id)}">
                           <div class="search-result-anchor-text">${highlightedAnchor}</div>
                           <div class="search-result-preview">${sectionPreview}</div>
                         </a>
@@ -1100,16 +1156,14 @@ document.addEventListener("DOMContentLoaded", function () {
             }
             mobileFocusTrapCleanup = setupMobileFocusTrap();
           } else {
-            mobileSearchResults.innerHTML =
-              '<div class="search-result-item">No results found</div>';
+            mobileSearchResults.innerHTML = noResultsHtml(searchTerm);
             mobileSearchResults.style.display = "block";
           }
         } catch (error) {
           console.error("Mobile search error:", error);
           // Verify once more
           if (mobileSearchInput.value.trim() !== searchTerm) return;
-          mobileSearchResults.innerHTML =
-            '<div class="search-result-item search-error" role="alert">Search unavailable. <a href="#" onclick="event.preventDefault(); window.searchNamespace.engine.loadData();">Retry</a></div>';
+          showSearchError(mobileSearchResults, mobileSearchInput);
           mobileSearchResults.style.display = "block";
         }
       }, 300);
@@ -1131,36 +1185,56 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
+const SEARCH_PAGE_LIMIT = 50;
+
+function saveQueryInUrl(query) {
+  const url = new URL(window.location.href);
+  if (query) {
+    url.searchParams.set("q", query);
+  } else {
+    url.searchParams.delete("q");
+  }
+  window.history.replaceState({}, "", url.toString());
+}
+
 async function performSearch(query, keyboardNav = null) {
   query = query.trim();
   const resultsContainer = document.getElementById("search-page-results");
-
-  if (query.length < 2) {
-    resultsContainer.innerHTML =
-      "<p>Please enter at least 2 characters to search</p>";
-    if (keyboardNav) keyboardNav.clear();
-    return;
-  }
 
   // Cancel any pending search
   if (searchPageController) {
     searchPageController.abort();
   }
-  searchPageController = new AbortController();
+
+  if (query.length < 2) {
+    resultsContainer.innerHTML =
+      '<p class="search-message">Type at least 2 characters.</p>';
+    if (keyboardNav) keyboardNav.clear();
+    saveQueryInUrl("");
+    return;
+  }
+
+  const { signal } = (searchPageController = new AbortController());
 
   // Show loading state
-  resultsContainer.innerHTML = "<p>Searching...</p>";
+  if (!resultsContainer.querySelector(".search-result-item")) {
+    resultsContainer.innerHTML = '<p class="search-message">Searching…</p>';
+  }
   if (keyboardNav) keyboardNav.clear();
 
   try {
-    const results = await window.searchNamespace.engine.search(query, 50, {
-      signal: searchPageController.signal,
-    });
+    // Get one more result than the page shows, to know if there are more.
+    const found = await window.searchNamespace.engine.search(
+      query,
+      SEARCH_PAGE_LIMIT + 1,
+      { signal },
+    );
 
     // Check if aborted before rendering
-    if (searchPageController.signal.aborted) {
+    if (signal.aborted) {
       return;
     }
+    const results = found.slice(0, SEARCH_PAGE_LIMIT);
 
     // Display results
     if (results.length > 0) {
@@ -1177,13 +1251,12 @@ async function performSearch(query, keyboardNav = null) {
           doc.content,
           query,
         );
-        const resolvedPath = window.searchNamespace.engine.resolvePath(
-          doc.path,
-        );
+        const resultHref = (anchorId) =>
+          window.searchNamespace.engine.resultHref(doc.path, query, anchorId);
 
         // Page result
         html += `<li class="search-result-item search-result-page">
-          <a href="${resolvedPath}">
+          <a href="${resultHref()}">
             <div class="search-result-title">${highlightedTitle}</div>
             <div class="search-result-preview">${preview}</div>
           </a>
@@ -1212,9 +1285,8 @@ async function performSearch(query, keyboardNav = null) {
                 anchor,
                 query,
               );
-            const anchorPath = `${resolvedPath}#${anchor.id}`;
             html += `<li class="search-result-item search-result-anchor">
-              <a href="${anchorPath}">
+              <a href="${resultHref(anchor.id)}">
                 <div class="search-result-anchor-text">${highlightedAnchor}</div>
                 <div class="search-result-preview">${sectionPreview}</div>
               </a>
@@ -1223,30 +1295,27 @@ async function performSearch(query, keyboardNav = null) {
         }
       }
       html += "</ul>";
+      if (found.length > results.length) {
+        html +=
+          '<p class="search-message">Only the best matches are shown. Add a word to find others.</p>';
+      }
       resultsContainer.innerHTML = html;
       if (keyboardNav) keyboardNav.updateItems();
     } else {
-      resultsContainer.innerHTML = "<p>No results found</p>";
+      resultsContainer.innerHTML = noResultsHtml(query);
       if (keyboardNav) keyboardNav.clear();
     }
 
-    // Update URL with query
-    const url = new URL(window.location.href);
-    url.searchParams.set("q", query);
-    window.history.replaceState({}, "", url.toString());
+    saveQueryInUrl(query);
   } catch (error) {
-    if (error.name === "AbortError") {
+    if (signal.aborted) {
       return;
     }
     console.error("Search error:", error);
-    resultsContainer.innerHTML = `
-      <div class="search-error" role="alert">
-        <p>Search is temporarily unavailable. Please try again.</p>
-        <button type="button" onclick="window.searchNamespace.engine.loadData().then(() => { this.closest('.search-error').innerHTML = '<p>Search reloaded. Please try your search again.</p>'; })">
-          Retry
-        </button>
-      </div>
-    `;
+    showSearchError(
+      resultsContainer,
+      document.getElementById("search-page-input"),
+    );
     if (keyboardNav) keyboardNav.clear();
   }
 }

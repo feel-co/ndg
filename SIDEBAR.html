@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -173,9 +158,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <!-- markdownlint-disable MD024 --><html><head></head><body><h1 id="sidebar-configuration">Sidebar Configuration</h1>
 <p>NDG supports flexible sidebar customization through the <code>sidebar</code> configuration
 section, allowing you to control the appearance, ordering, and content of
@@ -183,19 +178,19 @@ navigation items in your generated documentation.</p>
 <h2 id="configuration-structure">Configuration Structure</h2>
 <p>Sidebar behavior is configured through the <code>[sidebar]</code> section in your
 <code>ndg.toml</code> file or via the equivalent JSON structure.</p>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> false</span>
-<span style="color:#9CDCFE;">number_special_files</span> =<span style="color:#569CD6;"> false</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "alphabetical"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
+number_special_files =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">alphabetical</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.matches]]
-<span style="color:#6A9955;"># Pattern-based matching rules</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Pattern-based matching rules</span>
 
-[sidebar.toc]
-<span style="color:#6A9955;"># Per-page table of contents configuration</span>
+[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">toc</span>]
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Per-page table of contents configuration</span>
 
-[sidebar.options]
-<span style="color:#6A9955;"># NixOS options-specific configuration</span>
+[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> NixOS options-specific configuration</span>
 </code></pre>
 <h2 id="top-level-options">Top-Level Options</h2>
 <h3 id="numbered"><code>numbered</code></h3>
@@ -210,8 +205,8 @@ navigation items in your generated documentation.</p>
 "2.1. Title" and "2.1.1. Title". Setting <code>numbered = false</code> removes the numbers
 without changing the hierarchy.</p>
 <p><strong>Example:</strong></p>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <p>Result:</p>
 <pre class="highlight"><code class="language-plaintext">Getting Started
@@ -253,13 +248,13 @@ numbering sequence. Only has effect when <code>numbered = true</code>.</p>
 <p>The <code>sidebar.toc</code> section controls the generated per-page table of contents used
 by both the sidebar Contents section and the desktop On this page navigation.
 Use <code>exclude</code> entries to omit headings by exact title or regular expression.</p>
-<pre class="highlight"><code class="language-toml">[sidebar.toc]
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">toc</span>]
 
-[[sidebar.toc.exclude]]
-<span style="color:#9CDCFE;">exact</span> =<span style="color:#CE9178;"> "Internal details"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">toc</span>.<span style="color:light-dark(#702C00,#FFA657);">exclude</span>]]
+exact =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Internal details</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.toc.exclude]]
-<span style="color:#9CDCFE;">regex</span> =<span style="color:#CE9178;"> "^(Inputs|Type|Examples)$"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">toc</span>.<span style="color:light-dark(#702C00,#FFA657);">exclude</span>]]
+regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^(Inputs|Type|Examples)$</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <p>Exclusions only remove matching headings from the navigation; the headings and
 their content remain in the rendered page. Exclusion entries use the same title
@@ -275,7 +270,7 @@ index use the same deduplicated IDs as the rendered headings.</p>
 sidebar items. Rules are evaluated in order, and the <strong>first matching rule
 wins</strong>.</p>
 <h3 id="match-rule-structure">Match Rule Structure</h3>
-<p>Each <code>&lt;a href="sidebar.matches.html" class="obsidian-link"&gt;sidebar.matches&lt;/a&gt;</code> entry supports:</p>
+<p>Each <code>[[sidebar.matches]]</code> entry supports:</p>
 <h4 id="matching-fields">Matching Fields</h4>
 <!-- markdownlint-disable MD013 -->
 <table>
@@ -356,43 +351,43 @@ wins</strong>.</p>
 </ul>
 <h3 id="shorthand-syntax">Shorthand Syntax</h3>
 <p>For exact matches, shorthand syntax is available:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#6A9955;"># Shorthand (recommended for exact matches)</span>
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Shorthand (recommended for exact matches)</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-<span style="color:#6A9955;"># Full nested syntax (required for regex)</span>
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Full nested syntax (required for regex)</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^api/.*</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.md$</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Mixed styles allowed</span>
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
-<span style="color:#9CDCFE;">title.regex</span> =<span style="color:#CE9178;"> ".*Guide.*"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "Setup Guide"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Mixed styles allowed</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+title.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">.*Guide.*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Setup Guide</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <h2 id="examples">Examples</h2>
 <h3 id="basic-numbering">Basic Numbering</h3>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <h3 id="custom-ordering">Custom Ordering</h3>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "api-reference.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 3</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">api-reference.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 </code></pre>
 <h3 id="sub-chapters">Sub-chapters</h3>
 <p>Set <code>parent</code> on a page's matching rule to nest it under another page. Both
@@ -410,40 +405,40 @@ docs/configuration/deep/advanced.md # Advanced
 docs/configuration/profiles.md      # Profiles
 </code></pre>
 <p>With <code>input_dir = "docs"</code>, configure their relationships as follows:</p>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "usage.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 3</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">usage.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 4</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 4</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/session.md"</span>
-<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration/session.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+parent =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/deep/advanced.md"</span>
-<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration/session.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration/deep/advanced.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+parent =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration/session.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "configuration/profiles.md"</span>
-<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "configuration.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration/profiles.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+parent =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 </code></pre>
 <p>The sidebar renders clickable parent pages with indented sub-chapters:</p>
 <pre class="highlight"><code class="language-plaintext">Introduction
@@ -472,47 +467,47 @@ be combined with <code>sidebar.group_by_dir = true</code>, which groups pages by
 instead of page relationships.</p>
 <h3 id="collapsible-sub-chapters">Collapsible Sub-chapters</h3>
 <p>A large hierarchy makes a long sidebar. Set <code>collapsible</code> to fold it:</p>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">collapsible</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+collapsible =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <p>Each page with sub-chapters then becomes a <code>&lt;details&gt;</code> element. The link of the
 parent page stays clickable, and a marker next to it opens and closes the
 sub-chapters. On each page, only the chain from the root to that page is open.
 <code>collapsible</code> has no effect with <code>sidebar.group_by_dir = true</code>.</p>
 <h3 id="custom-titles">Custom Titles</h3>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> false</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "🚀 Quick Start"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🚀 Quick Start</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "api-reference.md"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "📚 API Reference"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">api-reference.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">📚 API Reference</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <h3 id="regex-pattern-matching">Regex Pattern Matching</h3>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-<span style="color:#6A9955;"># Match all API documentation files</span>
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "API Documentation"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Match all API documentation files</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^api/.*</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.md$</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">API Documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 50</span>
 
-<span style="color:#6A9955;"># Match files with "Release" in the title</span>
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">title.regex</span> =<span style="color:#CE9178;"> "^Release.*"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "What's New"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 999</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Match files with "Release" in the title</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+title.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^Release.*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">What's New</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 999</span>
 </code></pre>
 <h3 id="combined-conditions">Combined Conditions</h3>
-<pre class="highlight"><code class="language-toml">[[sidebar.matches]]
-<span style="color:#9CDCFE;">path.regex</span> =<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "API Functions"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "API: Core Functions"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
+<pre class="highlight"><code class="language-toml">[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^api/.*</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.md$</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">API Functions</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">API: Core Functions</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 50</span>
 </code></pre>
 <p>This rule matches files that are both in the <code>api/</code> directory AND have the exact
 title "API Functions".</p>
@@ -520,14 +515,14 @@ title "API Functions".</p>
 <p>The <code>sidebar.options</code> section provides specialized configuration for NixOS
 module options, controlling how options appear in the options table of contents.</p>
 <h3 id="structure">Structure</h3>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
-<span style="color:#9CDCFE;">nested</span> =<span style="color:#569CD6;"> false</span>
-<span style="color:#9CDCFE;">nested_depth</span> =<span style="color:#B5CEA8;"> 0</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "alphabetical"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
+nested =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
+nested_depth =<span style="color:light-dark(#023B95,#79C0FF);"> 0</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">alphabetical</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.options.matches]]
-<span style="color:#6A9955;"># Option-specific matching rules</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Option-specific matching rules</span>
 </code></pre>
 <h3 id="options-fields">Options Fields</h3>
 <h4 id="depth"><code>depth</code></h4>
@@ -603,7 +598,7 @@ member position. <code>filesystem</code> preserves the order from the input opti
 Direct option links are always rendered before collapsible groups; ordering
 applies within each section.</p>
 <h3 id="option-pattern-matching">Option Pattern Matching</h3>
-<p>Each <code>&lt;a href="sidebar.options.matches.html" class="obsidian-link"&gt;sidebar.options.matches&lt;/a&gt;</code> entry supports:</p>
+<p>Each <code>[[sidebar.options.matches]]</code> entry supports:</p>
 <h4 id="matching-fields-1">Matching Fields</h4>
 <!-- markdownlint-disable MD013 -->
 <table>
@@ -666,77 +661,77 @@ applies within each section.</p>
 </tbody>
 </table>
 <h3 id="shorthand-syntax-1">Shorthand Syntax</h3>
-<pre class="highlight"><code class="language-toml"><span style="color:#6A9955;"># Shorthand for exact matches</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.nginx.enable"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Shorthand for exact matches</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">services.nginx.enable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-<span style="color:#6A9955;"># Full nested syntax for regex</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Full nested syntax for regex</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^internal</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+hidden =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <h3 id="options-examples">Options Examples</h3>
 <h4 id="hiding-internal-options">Hiding Internal Options</h4>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Hide all internal.* options</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Hide all internal.* options</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^internal</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+hidden =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-<span style="color:#6A9955;"># Hide module system internals</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "_module.args"</span>
-<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Hide module system internals</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">_module.args</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+hidden =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <h4 id="custom-display-names">Custom Display Names</h4>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "programs.git"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "Git Configuration"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">programs.git</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Git Configuration</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.nginx"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "NGINX Web Server"</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">services.nginx</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">NGINX Web Server</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <h4 id="custom-ordering-1">Custom Ordering</h4>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Prioritize important options</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "networking.firewall"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "Firewall Settings"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Prioritize important options</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">networking.firewall</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Firewall Settings</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.openssh"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "SSH Server"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">services.openssh</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">SSH Server</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Group remaining services</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 100</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Group remaining services</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^services</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 100</span>
 </code></pre>
 <h4 id="per-option-depth-override">Per-Option Depth Override</h4>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Use deeper grouping for complex hierarchies</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.nginx</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Use deeper grouping for complex hierarchies</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^services</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.nginx</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 
-<span style="color:#6A9955;"># Use shallower grouping for simple options</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^programs</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 1</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Use shallower grouping for simple options</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^programs</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 </code></pre>
 <p>Result:</p>
 <pre class="highlight"><code class="language-plaintext"># Default depth = 2:
@@ -755,16 +750,16 @@ applies within each section.</p>
 split across generated group pages. This is separate from <code>[sidebar.options]</code>:
 page routing decides where an option lives, while sidebar options decide how
 links are grouped.</p>
-<pre class="highlight"><code class="language-toml">[options.pages]
-<span style="color:#9CDCFE;">enabled</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 1</span>
-<span style="color:#9CDCFE;">root</span> =<span style="color:#CE9178;"> "options"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">pages</span>]
+enabled =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
+root =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">options</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[options.pages.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^foo</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.bar</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.baz(</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.|$)"</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "Foo Bar Baz"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 10</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">pages</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^foo</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.bar</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.baz(</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.|$)</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Foo Bar Baz</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 10</span>
 </code></pre>
 <p>With this configuration:</p>
 <pre class="highlight"><code class="language-plaintext">options.html                  option group index
@@ -774,56 +769,56 @@ options/foo.bar.baz.html      owns foo.bar.baz.*
 <p>Root-level options, such as <code>enable</code>, stay on <code>options.html</code> unless a page match
 routes them elsewhere.</p>
 <h4 id="combined-example">Combined Example</h4>
-<pre class="highlight"><code class="language-toml">[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-<span style="color:#6A9955;"># Hide internals</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">hidden</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Hide internals</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^internal</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+hidden =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-<span style="color:#6A9955;"># Important options with custom names and positions</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "networking.firewall"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🔥 Firewall"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Important options with custom names and positions</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">networking.firewall</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🔥 Firewall</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name</span> =<span style="color:#CE9178;"> "services.openssh"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🔐 SSH Server"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">services.openssh</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🔐 SSH Server</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#6A9955;"># Deeper grouping for nginx</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.nginx</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">new_name</span> =<span style="color:#CE9178;"> "🌐 NGINX Web Server"</span>
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 3</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 10</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Deeper grouping for nginx</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^services</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.nginx</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_name =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🌐 NGINX Web Server</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 10</span>
 
-<span style="color:#6A9955;"># Group other services</span>
-[[sidebar.options.matches]]
-<span style="color:#9CDCFE;">name.regex</span> =<span style="color:#CE9178;"> "^services</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 50</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Group other services</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+name.regex =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^services</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 50</span>
 </code></pre>
 <h2 id="json-configuration">JSON Configuration</h2>
 <p>The sidebar configuration can be specified in JSON format with either shorthand
 or nested syntax:</p>
 <p><strong>Shorthand syntax:</strong></p>
 <pre class="highlight"><code class="language-json">{
-<span style="color:#9CDCFE;">  "sidebar"</span>: {
-<span style="color:#9CDCFE;">    "numbered"</span>:<span style="color:#569CD6;"> true</span>,
-<span style="color:#9CDCFE;">    "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
-<span style="color:#9CDCFE;">    "matches"</span>: [
+<span style="color:light-dark(#024C1A,#7EE787);">  "</span><span style="color:light-dark(#024C1A,#7EE787);">sidebar</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">numbered</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> true</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">ordering</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">matches</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: [
       {
-<span style="color:#9CDCFE;">        "path"</span>:<span style="color:#CE9178;"> "getting-started.md"</span>,
-<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "🚀 Quick Start"</span>,
-<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 1</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">path</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">new_title</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🚀 Quick Start</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">position</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
       },
       {
-<span style="color:#9CDCFE;">        "path"</span>:<span style="color:#CE9178;"> "installation.md"</span>,
-<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "📦 Installation"</span>,
-<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 2</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">path</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">new_title</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">📦 Installation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">position</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
       }
     ]
   }
@@ -831,22 +826,22 @@ or nested syntax:</p>
 </code></pre>
 <p><strong>Nested syntax (required for regex):</strong></p>
 <pre class="highlight"><code class="language-json">{
-<span style="color:#9CDCFE;">  "sidebar"</span>: {
-<span style="color:#9CDCFE;">    "numbered"</span>:<span style="color:#569CD6;"> true</span>,
-<span style="color:#9CDCFE;">    "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
-<span style="color:#9CDCFE;">    "matches"</span>: [
+<span style="color:light-dark(#024C1A,#7EE787);">  "</span><span style="color:light-dark(#024C1A,#7EE787);">sidebar</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">numbered</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> true</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">ordering</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">matches</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: [
       {
-<span style="color:#9CDCFE;">        "path"</span>: {
-<span style="color:#9CDCFE;">          "exact"</span>:<span style="color:#CE9178;"> "getting-started.md"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">path</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">exact</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
         },
-<span style="color:#9CDCFE;">        "new_title"</span>:<span style="color:#CE9178;"> "🚀 Quick Start"</span>,
-<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 1</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">new_title</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🚀 Quick Start</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">position</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
       },
       {
-<span style="color:#9CDCFE;">        "path"</span>: {
-<span style="color:#9CDCFE;">          "regex"</span>:<span style="color:#CE9178;"> "^api/.*</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">.md$"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">path</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">regex</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^api/.*</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">.md$</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
         },
-<span style="color:#9CDCFE;">        "position"</span>:<span style="color:#B5CEA8;"> 2</span>
+<span style="color:light-dark(#024C1A,#7EE787);">        "</span><span style="color:light-dark(#024C1A,#7EE787);">position</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
       }
     ]
   }
@@ -854,21 +849,21 @@ or nested syntax:</p>
 </code></pre>
 <p><strong>Options configuration:</strong></p>
 <pre class="highlight"><code class="language-json">{
-<span style="color:#9CDCFE;">  "sidebar"</span>: {
-<span style="color:#9CDCFE;">    "options"</span>: {
-<span style="color:#9CDCFE;">      "depth"</span>:<span style="color:#B5CEA8;"> 2</span>,
-<span style="color:#9CDCFE;">      "ordering"</span>:<span style="color:#CE9178;"> "custom"</span>,
-<span style="color:#9CDCFE;">      "matches"</span>: [
+<span style="color:light-dark(#024C1A,#7EE787);">  "</span><span style="color:light-dark(#024C1A,#7EE787);">sidebar</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">    "</span><span style="color:light-dark(#024C1A,#7EE787);">options</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">      "</span><span style="color:light-dark(#024C1A,#7EE787);">depth</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">      "</span><span style="color:light-dark(#024C1A,#7EE787);">ordering</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">      "</span><span style="color:light-dark(#024C1A,#7EE787);">matches</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: [
         {
-<span style="color:#9CDCFE;">          "name"</span>: {
-<span style="color:#9CDCFE;">            "regex"</span>:<span style="color:#CE9178;"> "^internal</span><span style="color:#D7BA7D;">\\</span><span style="color:#CE9178;">..*"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">name</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">            "</span><span style="color:light-dark(#024C1A,#7EE787);">regex</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">^internal</span><span style="color:light-dark(#A0111F,#FF7B72);">\\</span><span style="color:light-dark(#032563,#A5D6FF);">..*</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
           },
-<span style="color:#9CDCFE;">          "hidden"</span>:<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">hidden</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
         },
         {
-<span style="color:#9CDCFE;">          "name"</span>:<span style="color:#CE9178;"> "programs.git"</span>,
-<span style="color:#9CDCFE;">          "new_name"</span>:<span style="color:#CE9178;"> "Git Configuration"</span>,
-<span style="color:#9CDCFE;">          "position"</span>:<span style="color:#B5CEA8;"> 5</span>
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">name</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">programs.git</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">new_name</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Git Configuration</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">          "</span><span style="color:light-dark(#024C1A,#7EE787);">position</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 5</span>
         }
       ]
     }
@@ -924,9 +919,10 @@ or nested syntax:</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#sidebar-configuration">Sidebar Configuration</a>
 <ul><li><a href="#configuration-structure">Configuration Structure</a>
@@ -959,6 +955,7 @@ or nested syntax:</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

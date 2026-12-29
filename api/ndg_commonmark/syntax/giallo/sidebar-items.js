@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"constant":["DEFAULT_THEME","THEMES"],"fn":["create_giallo_manager","is_plain","render_token"],"static":["REGISTRY"],"struct":["GialloHighlighter"]};
+window.SIDEBAR_ITEMS = {"constant":["ADAPTIVE_VARIANT","DEFAULT_THEME","THEMES"],"fn":["create_giallo_manager","is_plain","light_dark","push_color","render_token"],"static":["REGISTRY"],"struct":["GialloHighlighter"]};

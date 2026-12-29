@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -166,49 +151,59 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <html><head></head><body><h1 id="syntax-highlighting-in-ndg-commonmark">Syntax Highlighting in ndg-commonmark</h1>
 <p>This guide shows how to highlight code in rendered Markdown or directly in a
 Rust program. Giallo is the default backend. Syntastica is available for users
 who need Tree-sitter query overrides.</p>
 <h2 id="quick-start">Quick Start</h2>
 <h3 id="basic-usage-with-markdownprocessor">Basic Usage with MarkdownProcessor</h3>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::{<span style="color:#4EC9B0;">MarkdownOptions</span>,<span style="color:#4EC9B0;"> MarkdownProcessor</span>};
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span>{<span style="color:light-dark(#702C00,#FFA657);">MarkdownOptions</span>,<span style="color:light-dark(#702C00,#FFA657);"> MarkdownProcessor</span>};
 
-<span style="color:#569CD6;">let mut</span><span style="color:#9CDCFE;"> options</span> =<span style="color:#4EC9B0;"> MarkdownOptions</span>::<span style="color:#DCDCAA;">default</span>();
-<span style="color:#9CDCFE;">options</span>.highlight_code =<span style="color:#569CD6;"> true</span>;
-<span style="color:#9CDCFE;">options</span>.highlight_theme =<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"dark-plus"</span>.<span style="color:#DCDCAA;">to_string</span>());
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span><span style="color:light-dark(#A0111F,#FF7B72);"> mut</span> options<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> MarkdownOptions</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">default</span>();
+options<span style="color:light-dark(#A0111F,#FF7B72);">.</span>highlight_code <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
+options<span style="color:light-dark(#A0111F,#FF7B72);">.</span>highlight_theme <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">dark-plus</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>());
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> processor</span> =<span style="color:#4EC9B0;"> MarkdownProcessor</span>::<span style="color:#DCDCAA;">new</span>(<span style="color:#9CDCFE;">options</span>);
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> processor<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> MarkdownProcessor</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">new</span>(options);
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> markdown</span> =<span style="color:#CE9178;"> r#"</span>
-<span style="color:#CE9178;"># Example</span>
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> markdown<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> r</span><span style="color:light-dark(#032563,#A5D6FF);">#</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#032563,#A5D6FF);"># Example</span>
 
-<span style="color:#CE9178;">```rust</span>
-<span style="color:#CE9178;">fn main() {</span>
-<span style="color:#CE9178;">    println!("Hello, world!");</span>
-<span style="color:#CE9178;">}</span>
-<span style="color:#CE9178;">```</span>
+<span style="color:light-dark(#032563,#A5D6FF);">```rust</span>
+<span style="color:light-dark(#032563,#A5D6FF);">fn main() {</span>
+<span style="color:light-dark(#032563,#A5D6FF);">    println!("Hello, world!");</span>
+<span style="color:light-dark(#032563,#A5D6FF);">}</span>
+<span style="color:light-dark(#032563,#A5D6FF);">```</span>
 
-<span style="color:#CE9178;">"#</span>;
+<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">#</span>;
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> result</span> =<span style="color:#9CDCFE;"> processor</span>.<span style="color:#DCDCAA;">render</span>(<span style="color:#9CDCFE;">markdown</span>);
-<span style="color:#DCDCAA;">println!</span>(<span style="color:#CE9178;">"{}"</span>,<span style="color:#9CDCFE;"> result</span>.html);
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> result<span style="color:light-dark(#A0111F,#FF7B72);"> =</span> processor<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">render</span>(markdown);
+<span style="color:light-dark(#622CBC,#D2A8FF);">println!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>, result<span style="color:light-dark(#A0111F,#FF7B72);">.</span>html);
 </code></pre>
 <h3 id="direct-syntax-manager-usage">Direct Syntax Manager Usage</h3>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::<span style="color:#4EC9B0;">syntax</span>::create_default_manager;
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">syntax</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span>create_default_manager;
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> manager</span> =<span style="color:#DCDCAA;"> create_default_manager</span>(<span style="color:#4EC9B0;">None</span>)?;
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> manager<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#622CBC,#D2A8FF);"> create_default_manager</span>(<span style="color:light-dark(#702C00,#FFA657);">None</span>)<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> highlighted</span> =<span style="color:#9CDCFE;"> manager</span>.<span style="color:#DCDCAA;">highlight_code</span>(
-<span style="color:#CE9178;">    "fn main() { println!(</span><span style="color:#D7BA7D;">\"</span><span style="color:#CE9178;">Hello</span><span style="color:#D7BA7D;">\"</span><span style="color:#CE9178;">); }"</span>,
-<span style="color:#CE9178;">    "rust"</span>,
-<span style="color:#4EC9B0;">    None</span>,<span style="color:#6A9955;"> // Use the selected backend's default theme.</span>
-)?;
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> highlighted<span style="color:light-dark(#A0111F,#FF7B72);"> =</span> manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">highlight_code</span>(
+<span style="color:light-dark(#032563,#A5D6FF);">    "</span><span style="color:light-dark(#032563,#A5D6FF);">fn main() { println!(</span><span style="color:light-dark(#A0111F,#FF7B72);">\</span><span style="color:light-dark(#A0111F,#FF7B72);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Hello</span><span style="color:light-dark(#A0111F,#FF7B72);">\</span><span style="color:light-dark(#A0111F,#FF7B72);">"</span><span style="color:light-dark(#032563,#A5D6FF);">); }</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#032563,#A5D6FF);">    "</span><span style="color:light-dark(#032563,#A5D6FF);">rust</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#702C00,#FFA657);">    None</span>,<span style="color:light-dark(#66707B,#8B949E);"> //</span><span style="color:light-dark(#66707B,#8B949E);"> Use the selected backend's default theme.</span>
+)<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
 
-<span style="color:#DCDCAA;">println!</span>(<span style="color:#CE9178;">"{}"</span>,<span style="color:#9CDCFE;"> highlighted</span>);
+<span style="color:light-dark(#622CBC,#D2A8FF);">println!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>, highlighted);
 </code></pre>
 <h2 id="configuration">Configuration</h2>
 <h3 id="feature-flags">Feature Flags</h3>
@@ -219,49 +214,48 @@ removal in a future release. Disable default features before enabling it:
 <code>giallo</code> and <code>syntastica</code> are mutually exclusive.</li>
 <li><code>ndg-flavored</code>: NDG Markdown extensions, independent of either backend.</li>
 </ul>
-<p>Without either backend feature, Markdown renders without syntax highlighting
-and <code>create_default_manager(None)</code> returns <code>SyntaxError::NoBackendAvailable</code>.</p>
+<p>Without either backend feature, Markdown renders without syntax highlighting and
+<code>create_default_manager(None)</code> returns <code>SyntaxError::NoBackendAvailable</code>.</p>
 <p>To use Syntastica with the NDG Markdown extensions:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">cargo</span><span style="color:#CE9178;"> add ndg-commonmark</span><span style="color:#569CD6;"> --no-default-features --features</span><span style="color:#CE9178;"> ndg-flavored,syntastica</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> add</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg-commonmark</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-no-default-features</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-features</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg-flavored,syntastica</span>
 </code></pre>
 <h3 id="markdownoptions">MarkdownOptions</h3>
 <p>Configure syntax highlighting through <code>MarkdownOptions</code>:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">let mut</span><span style="color:#9CDCFE;"> options</span> =<span style="color:#4EC9B0;"> MarkdownOptions</span>::<span style="color:#DCDCAA;">default</span>();
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">let</span><span style="color:light-dark(#A0111F,#FF7B72);"> mut</span> options<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> MarkdownOptions</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">default</span>();
 
-<span style="color:#6A9955;">// Enable/disable syntax highlighting</span>
-<span style="color:#9CDCFE;">options</span>.highlight_code =<span style="color:#569CD6;"> true</span>;
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Enable/disable syntax highlighting</span>
+options<span style="color:light-dark(#A0111F,#FF7B72);">.</span>highlight_code <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
 
-<span style="color:#6A9955;">// Specify a Giallo theme (leave unset to use the backend's default)</span>
-<span style="color:#9CDCFE;">options</span>.highlight_theme =<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"light-plus"</span>.<span style="color:#DCDCAA;">to_string</span>());
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Specify a Giallo theme (leave unset to use the backend's default)</span>
+options<span style="color:light-dark(#A0111F,#FF7B72);">.</span>highlight_theme <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">light-plus</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>());
 </code></pre>
 <h3 id="syntaxconfig">SyntaxConfig</h3>
 <p>For advanced configuration, use <code>SyntaxConfig</code>:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::<span style="color:#4EC9B0;">syntax</span>::create_default_manager;
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">syntax</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span>create_default_manager;
 
-<span style="color:#569CD6;">let mut</span><span style="color:#9CDCFE;"> manager</span> =<span style="color:#DCDCAA;"> create_default_manager</span>(<span style="color:#4EC9B0;">None</span>)?;
-<span style="color:#569CD6;">let mut</span><span style="color:#9CDCFE;"> config</span> =<span style="color:#9CDCFE;"> manager</span>.<span style="color:#DCDCAA;">config</span>().<span style="color:#DCDCAA;">clone</span>();
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span><span style="color:light-dark(#A0111F,#FF7B72);"> mut</span> manager<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#622CBC,#D2A8FF);"> create_default_manager</span>(<span style="color:light-dark(#702C00,#FFA657);">None</span>)<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span><span style="color:light-dark(#A0111F,#FF7B72);"> mut</span> config<span style="color:light-dark(#A0111F,#FF7B72);"> =</span> manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">config</span>()<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">clone</span>();
 
-<span style="color:#6A9955;">// Set the default theme for Giallo</span>
-<span style="color:#9CDCFE;">config</span>.default_theme =<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"light-plus"</span>.<span style="color:#DCDCAA;">to_string</span>());
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Set the default theme for Giallo</span>
+config<span style="color:light-dark(#A0111F,#FF7B72);">.</span>default_theme <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">light-plus</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>());
 
-<span style="color:#6A9955;">// Add custom language aliases</span>
-<span style="color:#9CDCFE;">config</span>.language_aliases.<span style="color:#DCDCAA;">insert</span>(<span style="color:#CE9178;">"my-ts"</span>.<span style="color:#DCDCAA;">to_string</span>(),<span style="color:#CE9178;"> "typescript"</span>.<span style="color:#DCDCAA;">to_string</span>());
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Add custom language aliases</span>
+config<span style="color:light-dark(#A0111F,#FF7B72);">.</span>language_aliases<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">insert</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">my-ts</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>(),<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">typescript</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>());
 
-<span style="color:#6A9955;">// Return an error for unsupported languages instead of using plain text</span>
-<span style="color:#9CDCFE;">config</span>.fallback_to_plain =<span style="color:#569CD6;"> false</span>;
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Return an error for unsupported languages instead of using plain text</span>
+config<span style="color:light-dark(#A0111F,#FF7B72);">.</span>fallback_to_plain <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#023B95,#79C0FF);"> false</span>;
 
-<span style="color:#9CDCFE;">manager</span>.<span style="color:#DCDCAA;">set_config</span>(<span style="color:#9CDCFE;">config</span>);
+manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">set_config</span>(config);
 </code></pre>
 <h3 id="tree-sitter-query-overrides">Tree-sitter Query Overrides</h3>
 <p>Query overrides are available only with the deprecated <code>syntastica</code> feature.
 Leave the query path unset when using Giallo: it uses TextMate grammars and
 rejects Tree-sitter query overrides.</p>
-<p>Pass the query directory to <code>create_default_manager</code> when highlighting
-directly:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> std</span>::<span style="color:#4EC9B0;">path</span>::<span style="color:#4EC9B0;">Path</span>;
-<span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::<span style="color:#4EC9B0;">syntax</span>::create_default_manager;
+<p>Pass the query directory to <code>create_default_manager</code> when highlighting directly:</p>
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> std</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">path</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">Path</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">syntax</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span>create_default_manager;
 
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> manager</span> =<span style="color:#DCDCAA;"> create_default_manager</span>(<span style="color:#4EC9B0;">Some</span>(<span style="color:#4EC9B0;">Path</span>::<span style="color:#DCDCAA;">new</span>(<span style="color:#CE9178;">"queries"</span>)))?;
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> manager<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#622CBC,#D2A8FF);"> create_default_manager</span>(<span style="color:light-dark(#702C00,#FFA657);">Some</span>(<span style="color:light-dark(#702C00,#FFA657);">Path</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">new</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">queries</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>)))<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
 </code></pre>
 <p>With <code>MarkdownProcessor</code>, set <code>MarkdownOptions::syntax_queries_path</code> to the
 query directory instead. Organize the files by language:</p>
@@ -271,10 +265,10 @@ query directory instead. Organize the files by language:</p>
     injections.scm
     locals.scm
 </code></pre>
-<p>Each file replaces the built-in query of the same type unless its first line
-is <code>;; extends</code> (or <code>;;extends</code>), which appends the file to the built-in query.
-Missing files fall back to the built-in queries. Overrides are preprocessed
-with Neovim-like compatibility enabled.</p>
+<p>Overrides are preprocessed with Neovim-like compatibility enabled. Each file
+replaces the built-in query of the same type unless its first line is
+<code>;; extends</code> (or <code>;;extends</code>), which appends the file to the built-in query.
+Missing files fall back to the built-in queries.</p>
 <h2 id="supported-languages">Supported Languages</h2>
 <p>Both backends include Nix support. Call
 <code>manager.highlighter().supported_languages()</code> to list languages for the active
@@ -329,10 +323,10 @@ backend. Giallo uses <a href="https://github.com/getzola/giallo/blob/v0.6.0/READ
 </table>
 <h3 id="file-extension-detection">File Extension Detection</h3>
 <p>Languages can be automatically detected from file extensions:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> manager</span> =<span style="color:#DCDCAA;"> create_default_manager</span>(<span style="color:#4EC9B0;">None</span>)?;
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">let</span> manager<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#622CBC,#D2A8FF);"> create_default_manager</span>(<span style="color:light-dark(#702C00,#FFA657);">None</span>)<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
 
-<span style="color:#C586C0;">if</span><span style="color:#569CD6;"> let</span><span style="color:#4EC9B0;"> Some</span>(<span style="color:#9CDCFE;">lang</span>) =<span style="color:#9CDCFE;"> manager</span>.<span style="color:#DCDCAA;">highlighter</span>().<span style="color:#DCDCAA;">language_from_filename</span>(<span style="color:#CE9178;">"main.rs"</span>) {
-<span style="color:#DCDCAA;">    println!</span>(<span style="color:#CE9178;">"Detected language: {lang}"</span>);
+<span style="color:light-dark(#A0111F,#FF7B72);">if</span><span style="color:light-dark(#A0111F,#FF7B72);"> let</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(lang)<span style="color:light-dark(#A0111F,#FF7B72);"> =</span> manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">highlighter</span>()<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">language_from_filename</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">main.rs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>) {
+<span style="color:light-dark(#622CBC,#D2A8FF);">    println!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Detected language: </span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">lang</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
 }
 </code></pre>
 <h2 id="themes">Themes</h2>
@@ -342,7 +336,11 @@ backend. Giallo uses <a href="https://github.com/getzola/giallo/blob/v0.6.0/READ
 <li><code>dark-plus</code> (default)</li>
 <li><code>light-plus</code></li>
 <li><code>github-dark</code></li>
+<li><code>adaptive</code> - light and dark token colors via CSS <code>light-dark()</code></li>
 </ul>
+<p>The <code>adaptive</code> theme emits CSS <code>light-dark()</code> values so code follows the page's
+<code>color-scheme</code>. NDG uses it for HTML output
+(<code>ndg_commonmark::syntax::ADAPTIVE_THEME</code>).</p>
 <p>Giallo emits inline styles on token spans. <code>MarkdownProcessor</code> places them
 inside NDG's existing <code>&lt;pre class="highlight"&gt;&lt;code class="language-NAME"&gt;</code>
 wrapper. No separate syntax highlighting stylesheet is required.</p>
@@ -355,66 +353,66 @@ wrapper. No separate syntax highlighting stylesheet is required.</p>
 </ul>
 <h3 id="using-themes">Using Themes</h3>
 <p>These theme names apply to Giallo:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#6A9955;">// With MarkdownProcessor</span>
-<span style="color:#569CD6;">let mut</span><span style="color:#9CDCFE;"> options</span> =<span style="color:#4EC9B0;"> MarkdownOptions</span>::<span style="color:#DCDCAA;">default</span>();
-<span style="color:#9CDCFE;">options</span>.highlight_theme =<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"light-plus"</span>.<span style="color:#DCDCAA;">to_string</span>());
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> With MarkdownProcessor</span>
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span><span style="color:light-dark(#A0111F,#FF7B72);"> mut</span> options<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> MarkdownOptions</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">default</span>();
+options<span style="color:light-dark(#A0111F,#FF7B72);">.</span>highlight_theme <span style="color:light-dark(#A0111F,#FF7B72);">=</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">light-plus</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>());
 
-<span style="color:#6A9955;">// With SyntaxManager</span>
-<span style="color:#569CD6;">let</span><span style="color:#9CDCFE;"> highlighted</span> =<span style="color:#9CDCFE;"> manager</span>.<span style="color:#DCDCAA;">highlight_code</span>(<span style="color:#9CDCFE;">code</span>,<span style="color:#CE9178;"> "rust"</span>,<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"dark-plus"</span>))?;
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> With SyntaxManager</span>
+<span style="color:light-dark(#A0111F,#FF7B72);">let</span> highlighted<span style="color:light-dark(#A0111F,#FF7B72);"> =</span> manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">highlight_code</span>(code,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">rust</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">dark-plus</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>))<span style="color:light-dark(#A0111F,#FF7B72);">?</span>;
 </code></pre>
 <p>Use <code>manager.highlighter().available_themes()</code> to list discoverable themes or
 <code>manager.highlighter().has_theme(name)</code> to check a specific name.</p>
 <h2 id="error-handling">Error Handling</h2>
 <p>Giallo falls back to its default theme for unknown theme names. Syntastica can
 return <code>ThemeNotFound</code> instead. To handle backend errors:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::<span style="color:#4EC9B0;">syntax</span>::<span style="color:#4EC9B0;">SyntaxError</span>;
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">syntax</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">SyntaxError</span>;
 
-<span style="color:#C586C0;">match</span><span style="color:#9CDCFE;"> manager</span>.<span style="color:#DCDCAA;">highlight_code</span>(<span style="color:#9CDCFE;">code</span>,<span style="color:#CE9178;"> "unknown-lang"</span>,<span style="color:#4EC9B0;"> None</span>) {
-<span style="color:#4EC9B0;">    Ok</span>(<span style="color:#9CDCFE;">html</span>) =&gt;<span style="color:#DCDCAA;"> println!</span>(<span style="color:#CE9178;">"Success: {}"</span>,<span style="color:#9CDCFE;"> html</span>),
-<span style="color:#4EC9B0;">    Err</span>(<span style="color:#4EC9B0;">SyntaxError</span>::<span style="color:#DCDCAA;">UnsupportedLanguage</span>(<span style="color:#9CDCFE;">lang</span>)) =&gt; {
-<span style="color:#DCDCAA;">        eprintln!</span>(<span style="color:#CE9178;">"Language '{lang}' not supported"</span>);
+<span style="color:light-dark(#A0111F,#FF7B72);">match</span> manager<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">highlight_code</span>(code,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">unknown-lang</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#702C00,#FFA657);"> None</span>) {
+<span style="color:light-dark(#702C00,#FFA657);">    Ok</span>(html)<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span><span style="color:light-dark(#622CBC,#D2A8FF);"> println!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Success: </span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>, html),
+<span style="color:light-dark(#702C00,#FFA657);">    Err</span>(<span style="color:light-dark(#702C00,#FFA657);">SyntaxError</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">UnsupportedLanguage</span>(lang))<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span> {
+<span style="color:light-dark(#622CBC,#D2A8FF);">        eprintln!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Language '</span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">lang</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">' not supported</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
     }
-<span style="color:#4EC9B0;">    Err</span>(<span style="color:#4EC9B0;">SyntaxError</span>::<span style="color:#DCDCAA;">ThemeNotFound</span>(<span style="color:#9CDCFE;">theme</span>)) =&gt; {
-<span style="color:#DCDCAA;">        eprintln!</span>(<span style="color:#CE9178;">"Theme '{theme}' not found"</span>);
+<span style="color:light-dark(#702C00,#FFA657);">    Err</span>(<span style="color:light-dark(#702C00,#FFA657);">SyntaxError</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">ThemeNotFound</span>(theme))<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span> {
+<span style="color:light-dark(#622CBC,#D2A8FF);">        eprintln!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Theme '</span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">theme</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">' not found</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
     }
-<span style="color:#4EC9B0;">    Err</span>(<span style="color:#4EC9B0;">SyntaxError</span>::<span style="color:#DCDCAA;">HighlightingFailed</span>(<span style="color:#9CDCFE;">msg</span>)) =&gt; {
-<span style="color:#DCDCAA;">        eprintln!</span>(<span style="color:#CE9178;">"Highlighting failed: {msg}"</span>);
+<span style="color:light-dark(#702C00,#FFA657);">    Err</span>(<span style="color:light-dark(#702C00,#FFA657);">SyntaxError</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">HighlightingFailed</span>(msg))<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span> {
+<span style="color:light-dark(#622CBC,#D2A8FF);">        eprintln!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Highlighting failed: </span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">msg</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
     }
-<span style="color:#4EC9B0;">    Err</span>(<span style="color:#9CDCFE;">e</span>) =&gt;<span style="color:#DCDCAA;"> eprintln!</span>(<span style="color:#CE9178;">"Other error: {e}"</span>),
+<span style="color:light-dark(#702C00,#FFA657);">    Err</span>(e)<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span><span style="color:light-dark(#622CBC,#D2A8FF);"> eprintln!</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Other error: </span><span style="color:light-dark(#032563,#A5D6FF);">{</span><span style="color:light-dark(#032563,#A5D6FF);">e</span><span style="color:light-dark(#032563,#A5D6FF);">}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>),
 }
 </code></pre>
 <h2 id="performance-considerations">Performance Considerations</h2>
-<p>Reuse the same <code>MarkdownProcessor</code> or <code>SyntaxManager</code> for multiple documents
-or code blocks instead of constructing one for each render.</p>
+<p>Reuse the same <code>MarkdownProcessor</code> or <code>SyntaxManager</code> for multiple documents or
+code blocks instead of constructing one for each render.</p>
 <h2 id="advanced-usage">Advanced Usage</h2>
 <h3 id="custom-highlighter-implementation">Custom Highlighter Implementation</h3>
 <p>Implement the <code>SyntaxHighlighter</code> trait for custom backends:</p>
-<pre class="highlight"><code class="language-rust"><span style="color:#569CD6;">use</span><span style="color:#4EC9B0;"> ndg_commonmark</span>::<span style="color:#4EC9B0;">syntax</span>::{<span style="color:#4EC9B0;">SyntaxHighlighter</span>,<span style="color:#4EC9B0;"> SyntaxResult</span>};
+<pre class="highlight"><code class="language-rust"><span style="color:light-dark(#A0111F,#FF7B72);">use</span><span style="color:light-dark(#702C00,#FFA657);"> ndg_commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#702C00,#FFA657);">syntax</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span>{<span style="color:light-dark(#702C00,#FFA657);">SyntaxHighlighter</span>,<span style="color:light-dark(#702C00,#FFA657);"> SyntaxResult</span>};
 
-<span style="color:#569CD6;">struct</span><span style="color:#4EC9B0;"> CustomHighlighter</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">struct</span><span style="color:light-dark(#702C00,#FFA657);"> CustomHighlighter</span>;
 
-<span style="color:#569CD6;">impl</span><span style="color:#4EC9B0;"> SyntaxHighlighter</span><span style="color:#C586C0;"> for</span><span style="color:#4EC9B0;"> CustomHighlighter</span> {
-<span style="color:#569CD6;">    fn</span><span style="color:#DCDCAA;"> name</span>(&amp;<span style="color:#569CD6;">self</span>) -&gt; &amp;'<span style="color:#4EC9B0;">static str</span> {
-<span style="color:#CE9178;">        "Custom"</span>
+<span style="color:light-dark(#A0111F,#FF7B72);">impl</span><span style="color:light-dark(#702C00,#FFA657);"> SyntaxHighlighter</span><span style="color:light-dark(#A0111F,#FF7B72);"> for</span><span style="color:light-dark(#702C00,#FFA657);"> CustomHighlighter</span> {
+<span style="color:light-dark(#A0111F,#FF7B72);">    fn</span><span style="color:light-dark(#622CBC,#D2A8FF);"> name</span>(<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#023B95,#79C0FF);">self</span>)<span style="color:light-dark(#A0111F,#FF7B72);"> -&gt;</span><span style="color:light-dark(#A0111F,#FF7B72);"> &amp;</span>'<span style="color:light-dark(#702C00,#FFA657);">static</span><span style="color:light-dark(#702C00,#FFA657);"> str</span> {
+<span style="color:light-dark(#032563,#A5D6FF);">        "</span><span style="color:light-dark(#032563,#A5D6FF);">Custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
     }
 
-<span style="color:#569CD6;">    fn</span><span style="color:#DCDCAA;"> supported_languages</span>(&amp;<span style="color:#569CD6;">self</span>) -&gt;<span style="color:#4EC9B0;"> Vec</span>&lt;<span style="color:#4EC9B0;">String</span>&gt; {
-<span style="color:#DCDCAA;">        vec!</span>[<span style="color:#CE9178;">"custom"</span>.<span style="color:#DCDCAA;">to_string</span>()]
+<span style="color:light-dark(#A0111F,#FF7B72);">    fn</span><span style="color:light-dark(#622CBC,#D2A8FF);"> supported_languages</span>(<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#023B95,#79C0FF);">self</span>)<span style="color:light-dark(#A0111F,#FF7B72);"> -&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> Vec</span>&lt;<span style="color:light-dark(#702C00,#FFA657);">String</span>&gt; {
+<span style="color:light-dark(#622CBC,#D2A8FF);">        vec!</span>[<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>()]
     }
 
-<span style="color:#569CD6;">    fn</span><span style="color:#DCDCAA;"> available_themes</span>(&amp;<span style="color:#569CD6;">self</span>) -&gt;<span style="color:#4EC9B0;"> Vec</span>&lt;<span style="color:#4EC9B0;">String</span>&gt; {
-<span style="color:#DCDCAA;">        vec!</span>[<span style="color:#CE9178;">"default"</span>.<span style="color:#DCDCAA;">to_string</span>()]
+<span style="color:light-dark(#A0111F,#FF7B72);">    fn</span><span style="color:light-dark(#622CBC,#D2A8FF);"> available_themes</span>(<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#023B95,#79C0FF);">self</span>)<span style="color:light-dark(#A0111F,#FF7B72);"> -&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> Vec</span>&lt;<span style="color:light-dark(#702C00,#FFA657);">String</span>&gt; {
+<span style="color:light-dark(#622CBC,#D2A8FF);">        vec!</span>[<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">default</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>()]
     }
 
-<span style="color:#569CD6;">    fn</span><span style="color:#DCDCAA;"> highlight</span>(&amp;<span style="color:#569CD6;">self</span>,<span style="color:#9CDCFE;"> code</span>: &amp;<span style="color:#4EC9B0;">str</span>,<span style="color:#9CDCFE;"> _language</span>: &amp;<span style="color:#4EC9B0;">str</span>,<span style="color:#9CDCFE;"> _theme</span>:<span style="color:#4EC9B0;"> Option</span>&lt;&amp;<span style="color:#4EC9B0;">str</span>&gt;) -&gt;<span style="color:#4EC9B0;"> SyntaxResult</span>&lt;<span style="color:#4EC9B0;">String</span>&gt; {
-<span style="color:#6A9955;">        // Return an HTML fragment; the Markdown processor wraps it.</span>
-<span style="color:#4EC9B0;">        Ok</span>(<span style="color:#4EC9B0;">html_escape</span>::<span style="color:#DCDCAA;">encode_text</span>(<span style="color:#9CDCFE;">code</span>).<span style="color:#DCDCAA;">into_owned</span>())
+<span style="color:light-dark(#A0111F,#FF7B72);">    fn</span><span style="color:light-dark(#622CBC,#D2A8FF);"> highlight</span>(<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#023B95,#79C0FF);">self</span>, code<span style="color:light-dark(#A0111F,#FF7B72);">:</span><span style="color:light-dark(#A0111F,#FF7B72);"> &amp;</span><span style="color:light-dark(#702C00,#FFA657);">str</span>, _language<span style="color:light-dark(#A0111F,#FF7B72);">:</span><span style="color:light-dark(#A0111F,#FF7B72);"> &amp;</span><span style="color:light-dark(#702C00,#FFA657);">str</span>, _theme<span style="color:light-dark(#A0111F,#FF7B72);">:</span><span style="color:light-dark(#702C00,#FFA657);"> Option</span>&lt;<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#702C00,#FFA657);">str</span>&gt;)<span style="color:light-dark(#A0111F,#FF7B72);"> -&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> SyntaxResult</span>&lt;<span style="color:light-dark(#702C00,#FFA657);">String</span>&gt; {
+<span style="color:light-dark(#66707B,#8B949E);">        //</span><span style="color:light-dark(#66707B,#8B949E);"> Return an HTML fragment; the Markdown processor wraps it.</span>
+<span style="color:light-dark(#702C00,#FFA657);">        Ok</span>(<span style="color:light-dark(#702C00,#FFA657);">html_escape</span><span style="color:light-dark(#A0111F,#FF7B72);">::</span><span style="color:light-dark(#622CBC,#D2A8FF);">encode_text</span>(code)<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">into_owned</span>())
     }
 
-<span style="color:#569CD6;">    fn</span><span style="color:#DCDCAA;"> language_from_extension</span>(&amp;<span style="color:#569CD6;">self</span>,<span style="color:#9CDCFE;"> extension</span>: &amp;<span style="color:#4EC9B0;">str</span>) -&gt;<span style="color:#4EC9B0;"> Option</span>&lt;<span style="color:#4EC9B0;">String</span>&gt; {
-<span style="color:#C586C0;">        match</span><span style="color:#9CDCFE;"> extension</span> {
-<span style="color:#CE9178;">            "custom"</span> =&gt;<span style="color:#4EC9B0;"> Some</span>(<span style="color:#CE9178;">"custom"</span>.<span style="color:#DCDCAA;">to_string</span>()),
-<span style="color:#9CDCFE;">            _</span> =&gt;<span style="color:#4EC9B0;"> None</span>,
+<span style="color:light-dark(#A0111F,#FF7B72);">    fn</span><span style="color:light-dark(#622CBC,#D2A8FF);"> language_from_extension</span>(<span style="color:light-dark(#A0111F,#FF7B72);">&amp;</span><span style="color:light-dark(#023B95,#79C0FF);">self</span>, extension<span style="color:light-dark(#A0111F,#FF7B72);">:</span><span style="color:light-dark(#A0111F,#FF7B72);"> &amp;</span><span style="color:light-dark(#702C00,#FFA657);">str</span>)<span style="color:light-dark(#A0111F,#FF7B72);"> -&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> Option</span>&lt;<span style="color:light-dark(#702C00,#FFA657);">String</span>&gt; {
+<span style="color:light-dark(#A0111F,#FF7B72);">        match</span> extension {
+<span style="color:light-dark(#032563,#A5D6FF);">            "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> Some</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#622CBC,#D2A8FF);">to_string</span>()),
+            _<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span><span style="color:light-dark(#702C00,#FFA657);"> None</span>,
         }
     }
 }
@@ -468,9 +466,10 @@ or code blocks instead of constructing one for each render.</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#syntax-highlighting-in-ndg-commonmark">Syntax Highlighting in ndg-commonmark</a>
 <ul><li><a href="#quick-start">Quick Start</a>
@@ -496,6 +495,7 @@ or code blocks instead of constructing one for each render.</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

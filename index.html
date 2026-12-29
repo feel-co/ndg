@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -175,9 +160,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <!-- markdownlint-disable MD013 MD033 MD041 --><html><head></head><body><div id="doc-begin" align="center">
   <h1 id="header">
     <pre>NDG: Not a Docs Generator</pre>
@@ -268,34 +263,34 @@ Run <code>ndg --help</code> to list the commands and global options.</p>
 The Nix package set exposes this as <code>nrd</code> and <code>nixos-render-docs</code>; both names
 invoke the same binary and switch NDG into the compatibility CLI by argv0.</p>
 <p>Supported compatibility commands are currently option renderers:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">nrd</span><span style="color:#CE9178;"> options commonmark</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --manpage-urls</span><span style="color:#CE9178;"> ./manpage-urls.json</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --revision</span><span style="color:#CE9178;"> local</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#CE9178;">  ./options.json</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#CE9178;">  ./options.md</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">nrd</span><span style="color:light-dark(#032563,#A5D6FF);"> options</span><span style="color:light-dark(#032563,#A5D6FF);"> commonmark</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-manpage-urls</span><span style="color:light-dark(#032563,#A5D6FF);"> ./manpage-urls.json</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-revision</span><span style="color:light-dark(#032563,#A5D6FF);"> local</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  ./options.json</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  ./options.md</span>
 
-<span style="color:#DCDCAA;">nrd</span><span style="color:#CE9178;"> options manpage</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --revision</span><span style="color:#CE9178;"> local</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --header</span><span style="color:#CE9178;"> ./header.roff</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --footer</span><span style="color:#CE9178;"> ./footer.roff</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#CE9178;">  ./options.json</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#CE9178;">  ./configuration.nix.5</span>
+<span style="color:light-dark(#702C00,#FFA657);">nrd</span><span style="color:light-dark(#032563,#A5D6FF);"> options</span><span style="color:light-dark(#032563,#A5D6FF);"> manpage</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-revision</span><span style="color:light-dark(#032563,#A5D6FF);"> local</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-header</span><span style="color:light-dark(#032563,#A5D6FF);"> ./header.roff</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-footer</span><span style="color:light-dark(#032563,#A5D6FF);"> ./footer.roff</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  ./options.json</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  ./configuration.nix.5</span>
 </code></pre>
 <p>Use the <code>nrd</code> Cargo feature for source builds:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">cargo</span><span style="color:#CE9178;"> build</span><span style="color:#569CD6;"> -p</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --no-default-features --features</span><span style="color:#CE9178;"> nrd</span><span style="color:#569CD6;"> --bin</span><span style="color:#CE9178;"> ndg</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">p</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-no-default-features</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-features</span><span style="color:light-dark(#032563,#A5D6FF);"> nrd</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-bin</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span>
 </code></pre>
 <p>The normal <code>ndg</code> CLI is unchanged when the binary is invoked as <code>ndg</code>.</p>
 <h3 id="quickstart">Quickstart</h3>
 <p>The easiest and fastest way to get started with NDG is using the <code>init</code>
 subcommand to generate a configuration file, and tweak it per your needs.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Generate a default ndg.toml configuration file</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg init</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Generate a default ndg.toml configuration file</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> init</span>
 
-<span style="color:#6A9955;"># Generate a JSON configuration file instead</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg init</span><span style="color:#569CD6;"> --format</span><span style="color:#CE9178;"> json</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ndg.json</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Generate a JSON configuration file instead</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> init</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-format</span><span style="color:light-dark(#032563,#A5D6FF);"> json</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg.json</span>
 
-<span style="color:#6A9955;"># Generate in a specific location</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg init</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> configs/ndg.toml</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Generate in a specific location</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> init</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output</span><span style="color:light-dark(#032563,#A5D6FF);"> configs/ndg.toml</span>
 </code></pre>
 <p>Upon running <code>ndg init</code>, you will receive a configuration file in one of JSON or
 TOML formats depending on the format specified, with all available options and
@@ -311,17 +306,17 @@ documentation.</p>
 the same directory. Though if you want to move the configuration file to a
 nonstandard location, you may specify a path to the configuration file using the
 <code>--config-file</code> option.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Run with automatically detected config</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Run with automatically detected config</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 
-<span style="color:#6A9955;"># Run with explicitly specified config</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --config-file</span><span style="color:#CE9178;"> nested/path/to/ndg.toml html</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Run with explicitly specified config</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config-file</span><span style="color:light-dark(#032563,#A5D6FF);"> nested/path/to/ndg.toml</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 
-<span style="color:#6A9955;"># Run with multiple config files (merged in order)</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --config-file</span><span style="color:#CE9178;"> base.toml</span><span style="color:#569CD6;"> --config-file</span><span style="color:#CE9178;"> overrides.toml html</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Run with multiple config files (merged in order)</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config-file</span><span style="color:light-dark(#032563,#A5D6FF);"> base.toml</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config-file</span><span style="color:light-dark(#032563,#A5D6FF);"> overrides.toml</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 
-<span style="color:#6A9955;"># Override specific config values without editing files</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.max_heading_level=</span><span style="color:#B5CEA8;">2</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> link_validation=warn html</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Override specific config values without editing files</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.max_heading_level=</span><span style="color:light-dark(#023B95,#79C0FF);">2</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> link_validation=warn</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 </code></pre>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
@@ -392,7 +387,7 @@ directory.</li>
 Open the printed URL in a browser, or add <code>--open</code> in watch mode to open it
 automatically.</p>
 <p>Example usage:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --input-dir</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> --title</span><span style="color:#CE9178;"> "My Project"</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-input-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-title</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <p>In this example we're telling NDG to look for Markdown sources in the <code>docs/</code>
 directory using the <code>--input-dir</code> flag and to dump the result in <code>html/</code> using
@@ -430,10 +425,10 @@ targets and invalid paths at the location of the reference.</p>
 page. NDG does not fetch external URLs or check links added by site templates.</p>
 </div>
 <p>To fail CI on broken links without generating a site, run:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> link_validation=error diagnose</span><span style="color:#569CD6;"> --json</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> link_validation=error</span><span style="color:light-dark(#032563,#A5D6FF);"> diagnose</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-json</span>
 </code></pre>
 <p>To check links as part of an HTML build, use:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> link_validation=error html</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> link_validation=error</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 </code></pre>
 <h4 id="configuration-files">Configuration Files</h4>
 <p>NDG accepts two distinct configuration formats, TOML and JSON, to allow setting
@@ -442,14 +437,14 @@ file, but CLI flags will override them <em>if provided</em>.</p>
 <p>TOML is the "blessed" format for NDG, though JSON is fully supported thanks to
 Serde. The default format for generated configuration files is TOML.</p>
 <p>Example <code>ndg.toml</code>:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">input_dir</span> =<span style="color:#CE9178;"> "docs"</span>
-<span style="color:#9CDCFE;">output_dir</span> =<span style="color:#CE9178;"> "html"</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "My Project"</span>
+<pre class="highlight"><code class="language-toml">input_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+output_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">html</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[search]
-<span style="color:#6A9955;"># Can be overridden by CLI</span>
-<span style="color:#9CDCFE;">enable</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">max_heading_level</span> =<span style="color:#B5CEA8;"> 3</span>
+[<span style="color:light-dark(#702C00,#FFA657);">search</span>]
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Can be overridden by CLI</span>
+enable =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+max_heading_level =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 </code></pre>
 <h4 id="interactions-between-cli-and-config">Interactions Between CLI and Config</h4>
 <div class="admonition note">
@@ -531,45 +526,45 @@ invisible (default: <code>true</code>)</li>
 <code>{ description = "...", keywords = "..." }</code>)</li>
 </ul>
 <p>Example configuration:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">input_dir</span> =<span style="color:#CE9178;"> "docs"</span>
-<span style="color:#9CDCFE;">output_dir</span> =<span style="color:#CE9178;"> "build"</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "My Project Documentation"</span>
-<span style="color:#9CDCFE;">footer_text</span> =<span style="color:#CE9178;"> "© 2025 My Project"</span>
-<span style="color:#9CDCFE;">jobs</span> =<span style="color:#B5CEA8;"> 4</span>
+<pre class="highlight"><code class="language-toml">input_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+output_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">build</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project Documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+footer_text =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">© 2025 My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+jobs =<span style="color:light-dark(#023B95,#79C0FF);"> 4</span>
 
-<span style="color:#6A9955;"># Enable features</span>
-<span style="color:#9CDCFE;">highlight_code</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">generate_anchors</span> =<span style="color:#569CD6;"> true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Enable features</span>
+highlight_code =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+generate_anchors =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-<span style="color:#6A9955;"># Code block handling</span>
-<span style="color:#9CDCFE;">tab_style</span> =<span style="color:#CE9178;"> "normalize"</span><span style="color:#6A9955;">  # converts tabs to spaces</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Code block handling</span>
+tab_style =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">normalize</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#66707B,#8B949E);">  #</span><span style="color:light-dark(#66707B,#8B949E);"> converts tabs to spaces</span>
 
-<span style="color:#6A9955;"># Custom assets</span>
-<span style="color:#9CDCFE;">stylesheet_paths</span> = [<span style="color:#CE9178;">"custom.css"</span>]
-<span style="color:#9CDCFE;">script_paths</span> = [<span style="color:#CE9178;">"analytics.js"</span>]
-<span style="color:#9CDCFE;">assets_dir</span> =<span style="color:#CE9178;"> "static"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Custom assets</span>
+stylesheet_paths = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">custom.css</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+script_paths = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">analytics.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+assets_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">static</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-<span style="color:#6A9955;"># Git integration</span>
-<span style="color:#9CDCFE;">revision</span> =<span style="color:#CE9178;"> "main"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Git integration</span>
+revision =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">main</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[markdown]
-<span style="color:#9CDCFE;">extensions</span> = [<span style="color:#CE9178;">"math-dollars"</span>,<span style="color:#CE9178;"> "math-code"</span>,<span style="color:#CE9178;"> "math-latex"</span>]
+[<span style="color:light-dark(#702C00,#FFA657);">markdown</span>]
+extensions = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">math-dollars</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">math-code</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">math-latex</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
 
-<span style="color:#6A9955;"># Search configuration</span>
-[search]
-<span style="color:#9CDCFE;">enable</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">max_heading_level</span> =<span style="color:#B5CEA8;"> 3</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Search configuration</span>
+[<span style="color:light-dark(#702C00,#FFA657);">search</span>]
+enable =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+max_heading_level =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 
-<span style="color:#6A9955;"># SEO metadata</span>
-[meta.opengraph]
-<span style="color:#9CDCFE;">"</span>og:title<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "My Project Docs"</span>
-<span style="color:#9CDCFE;">"</span>og:description<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "Comprehensive documentation"</span>
-<span style="color:#9CDCFE;">"</span>og:image<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "https://example.com/og-image.png"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> SEO metadata</span>
+[<span style="color:light-dark(#702C00,#FFA657);">meta</span>.<span style="color:light-dark(#702C00,#FFA657);">opengraph</span>]
+"og:title" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project Docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:description" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Comprehensive documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:image" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://example.com/og-image.png</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[meta.tags]
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "Complete guide to My Project"</span>
-<span style="color:#9CDCFE;">keywords</span> =<span style="color:#CE9178;"> "documentation,nix,tutorial"</span>
-<span style="color:#9CDCFE;">author</span> =<span style="color:#CE9178;"> "My Name"</span>
+[<span style="color:light-dark(#702C00,#FFA657);">meta</span>.<span style="color:light-dark(#702C00,#FFA657);">tags</span>]
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Complete guide to My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+keywords =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">documentation,nix,tutorial</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+author =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Name</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <p>Supported <code>markdown.extensions</code> values are:</p>
 <ul>
@@ -585,40 +580,40 @@ invisible (default: <code>true</code>)</li>
 <h3 id="rendering-math-with-katex">Rendering math with KaTeX</h3>
 <p>Comrak converts math into elements marked with <code>data-math-style="inline"</code> or
 <code>data-math-style="display"</code>. To typeset those elements, create <code>assets/math.js</code>:</p>
-<pre class="highlight"><code class="language-javascript"><span style="color:#569CD6;">const</span><span style="color:#4FC1FF;"> stylesheet</span> =<span style="color:#9CDCFE;"> document</span>.<span style="color:#DCDCAA;">createElement</span>(<span style="color:#CE9178;">"link"</span>);
-<span style="color:#9CDCFE;">stylesheet</span>.<span style="color:#9CDCFE;">rel</span> =<span style="color:#CE9178;"> "stylesheet"</span>;
-<span style="color:#9CDCFE;">stylesheet</span>.<span style="color:#9CDCFE;">href</span> =
-<span style="color:#CE9178;">  "https://cdn.jsdelivr.net/npm/katex@0.18.1/dist/katex.min.css"</span>;
-<span style="color:#9CDCFE;">stylesheet</span>.<span style="color:#9CDCFE;">integrity</span> =
-<span style="color:#CE9178;">  "sha384-1vdNCNel6Tx/NQa8IR1mGOGKsbGreCkOPfbtPPnUURJ5Tu2PRVfQ/7KLZC+Pi1p1"</span>;
-<span style="color:#9CDCFE;">stylesheet</span>.<span style="color:#9CDCFE;">crossOrigin</span> =<span style="color:#CE9178;"> "anonymous"</span>;
-<span style="color:#9CDCFE;">document</span>.<span style="color:#9CDCFE;">head</span>.<span style="color:#DCDCAA;">append</span>(<span style="color:#9CDCFE;">stylesheet</span>);
+<pre class="highlight"><code class="language-javascript"><span style="color:light-dark(#A0111F,#FF7B72);">const</span><span style="color:light-dark(#023B95,#79C0FF);"> stylesheet</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> document.<span style="color:light-dark(#622CBC,#D2A8FF);">createElement</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">link</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
+stylesheet.rel<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">stylesheet</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+stylesheet.href<span style="color:light-dark(#A0111F,#FF7B72);"> =</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  "</span><span style="color:light-dark(#032563,#A5D6FF);">https://cdn.jsdelivr.net/npm/katex@0.18.1/dist/katex.min.css</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+stylesheet.integrity<span style="color:light-dark(#A0111F,#FF7B72);"> =</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  "</span><span style="color:light-dark(#032563,#A5D6FF);">sha384-1vdNCNel6Tx/NQa8IR1mGOGKsbGreCkOPfbtPPnUURJ5Tu2PRVfQ/7KLZC+Pi1p1</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+stylesheet.crossOrigin<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">anonymous</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+document.head.<span style="color:light-dark(#622CBC,#D2A8FF);">append</span>(stylesheet);
 
-<span style="color:#569CD6;">const</span><span style="color:#4FC1FF;"> script</span> =<span style="color:#9CDCFE;"> document</span>.<span style="color:#DCDCAA;">createElement</span>(<span style="color:#CE9178;">"script"</span>);
-<span style="color:#9CDCFE;">script</span>.<span style="color:#9CDCFE;">src</span> =<span style="color:#CE9178;"> "https://cdn.jsdelivr.net/npm/katex@0.18.1/dist/katex.min.js"</span>;
-<span style="color:#9CDCFE;">script</span>.<span style="color:#9CDCFE;">integrity</span> =
-<span style="color:#CE9178;">  "sha384-ycJ6GAwiS15LoUPipwJOrWTvkUHl/YqELValBwI5I4awP1EeEQJYarj+w85ntcz7"</span>;
-<span style="color:#9CDCFE;">script</span>.<span style="color:#9CDCFE;">crossOrigin</span> =<span style="color:#CE9178;"> "anonymous"</span>;
-<span style="color:#9CDCFE;">script</span>.<span style="color:#DCDCAA;">addEventListener</span>(<span style="color:#CE9178;">"load"</span>, ()<span style="color:#569CD6;"> =&gt;</span> {
-<span style="color:#C586C0;">  for</span> (<span style="color:#569CD6;">const</span><span style="color:#4FC1FF;"> element</span><span style="color:#569CD6;"> of</span><span style="color:#9CDCFE;"> document</span>.<span style="color:#DCDCAA;">querySelectorAll</span>(<span style="color:#CE9178;">"[data-math-style]"</span>)) {
-<span style="color:#9CDCFE;">    katex</span>.<span style="color:#DCDCAA;">render</span>(<span style="color:#9CDCFE;">element</span>.<span style="color:#9CDCFE;">textContent</span>,<span style="color:#9CDCFE;"> element</span>, {
-<span style="color:#9CDCFE;">      displayMode: element</span>.<span style="color:#9CDCFE;">dataset</span>.<span style="color:#9CDCFE;">mathStyle</span> ===<span style="color:#CE9178;"> "display"</span>,
-<span style="color:#9CDCFE;">      throwOnError:</span><span style="color:#569CD6;"> false</span>,
+<span style="color:light-dark(#A0111F,#FF7B72);">const</span><span style="color:light-dark(#023B95,#79C0FF);"> script</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> document.<span style="color:light-dark(#622CBC,#D2A8FF);">createElement</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">script</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
+script.src<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://cdn.jsdelivr.net/npm/katex@0.18.1/dist/katex.min.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+script.integrity<span style="color:light-dark(#A0111F,#FF7B72);"> =</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  "</span><span style="color:light-dark(#032563,#A5D6FF);">sha384-ycJ6GAwiS15LoUPipwJOrWTvkUHl/YqELValBwI5I4awP1EeEQJYarj+w85ntcz7</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+script.crossOrigin<span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">anonymous</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+script.<span style="color:light-dark(#622CBC,#D2A8FF);">addEventListener</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">load</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>, ()<span style="color:light-dark(#A0111F,#FF7B72);"> =&gt;</span> {
+<span style="color:light-dark(#A0111F,#FF7B72);">  for</span> (<span style="color:light-dark(#A0111F,#FF7B72);">const</span><span style="color:light-dark(#023B95,#79C0FF);"> element</span><span style="color:light-dark(#A0111F,#FF7B72);"> of</span> document.<span style="color:light-dark(#622CBC,#D2A8FF);">querySelectorAll</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">[data-math-style]</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>)) {
+    katex.<span style="color:light-dark(#622CBC,#D2A8FF);">render</span>(element.textContent, element, {
+      displayMode: element.dataset.mathStyle<span style="color:light-dark(#A0111F,#FF7B72);"> ===</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">display</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+      throwOnError:<span style="color:light-dark(#023B95,#79C0FF);"> false</span>,
     });
   }
 });
-<span style="color:#9CDCFE;">document</span>.<span style="color:#9CDCFE;">head</span>.<span style="color:#DCDCAA;">append</span>(<span style="color:#9CDCFE;">script</span>);
+document.head.<span style="color:light-dark(#622CBC,#D2A8FF);">append</span>(script);
 </code></pre>
 <p>Then load it while generating the site:</p>
-<pre class="highlight"><code class="language-console">ndg html --script assets/math.js
+<pre class="highlight"><code class="language-console"><span style="color:light-dark(#023B95,#79C0FF);">ndg html --script assets/math.js</span>
 </code></pre>
 <p>The <code>assets/</code> prefix is significant: NDG copies custom scripts into the
 generated <code>assets/</code> directory and uses the configured path in each page's script
 tag. The same setup can be made persistent in <code>ndg.toml</code>:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">script_paths</span> = [<span style="color:#CE9178;">"assets/math.js"</span>]
+<pre class="highlight"><code class="language-toml">script_paths = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">assets/math.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
 
-[markdown]
-<span style="color:#9CDCFE;">extensions</span> = [<span style="color:#CE9178;">"math-dollars"</span>,<span style="color:#CE9178;"> "math-code"</span>,<span style="color:#CE9178;"> "math-latex"</span>]
+[<span style="color:light-dark(#702C00,#FFA657);">markdown</span>]
+extensions = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">math-dollars</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">math-code</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">math-latex</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
 </code></pre>
 <p>The script uses KaTeX's direct rendering API because Comrak has already removed
 the original math delimiters. The KaTeX auto-render extension, which searches
@@ -631,11 +626,11 @@ download KaTeX's prebuilt distribution and serve its JavaScript, stylesheet, and
 <p>The <code>jobs</code> option controls how many threads NDG uses for processing files. By
 default, NDG auto-detects the number of CPU cores. For large documentation sets,
 this significantly speeds up generation:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Use 8 threads</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --jobs</span><span style="color:#B5CEA8;"> 8</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Use 8 threads</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-jobs</span><span style="color:light-dark(#023B95,#79C0FF);"> 8</span>
 
-<span style="color:#6A9955;"># Or in config</span>
-<span style="color:#DCDCAA;">jobs</span><span style="color:#CE9178;"> =</span><span style="color:#B5CEA8;"> 8</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Or in config</span>
+<span style="color:light-dark(#023B95,#79C0FF);">jobs</span><span style="color:light-dark(#032563,#A5D6FF);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> 8</span>
 </code></pre>
 <p><strong>Tab Handling (<code>tab_style</code>):</strong></p>
 <p>Controls how hard tabs in code blocks are handled:</p>
@@ -649,8 +644,8 @@ this significantly speeds up generation:</p>
 <p>Provides a JSON file mapping manpage references to URLs. This allows NDG to
 automatically link manpage citations in your documentation:</p>
 <pre class="highlight"><code class="language-json">{
-<span style="color:#9CDCFE;">  "man(1)"</span>:<span style="color:#CE9178;"> "https://man7.org/linux/man-pages/man1/man.1.html"</span>,
-<span style="color:#9CDCFE;">  "bash(1)"</span>:<span style="color:#CE9178;"> "https://man7.org/linux/man-pages/man1/bash.1.html"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">  "</span><span style="color:light-dark(#024C1A,#7EE787);">man(1)</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://man7.org/linux/man-pages/man1/man.1.html</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">  "</span><span style="color:light-dark(#024C1A,#7EE787);">bash(1)</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://man7.org/linux/man-pages/man1/bash.1.html</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 }
 </code></pre>
 <p><strong>Syntax Highlighting (<code>highlight_code</code>):</strong></p>
@@ -663,7 +658,7 @@ Set <code>highlight_code = false</code> for plain code blocks.</p>
 <p>To keep using Syntastica, disable default features and enable <code>syntastica</code>
 instead of <code>giallo</code>. The two features are mutually exclusive. Syntastica is
 deprecated and will be removed in a future release.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">cargo</span><span style="color:#CE9178;"> build</span><span style="color:#569CD6;"> -p</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --no-default-features --features</span><span style="color:#CE9178;"> commonmark-ndg,nixdoc,syntastica</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">p</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-no-default-features</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-features</span><span style="color:light-dark(#032563,#A5D6FF);"> commonmark-ndg,nixdoc,syntastica</span>
 </code></pre>
 <p>With Syntastica, set <code>syntax_queries_path = "queries"</code> in <code>ndg.toml</code> to override
 Tree-sitter queries. Remove this setting when using Giallo, which uses TextMate
@@ -677,33 +672,33 @@ etc.)</li>
 <li><code>script_paths</code> - Additional JavaScript files to include (can specify multiple)</li>
 </ul>
 <p>Example:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">assets_dir</span> =<span style="color:#CE9178;"> "static"</span><span style="color:#6A9955;">  # Copies static/* to build/assets/*</span>
-<span style="color:#9CDCFE;">stylesheet_paths</span> = [<span style="color:#CE9178;">"theme.css"</span>,<span style="color:#CE9178;"> "custom.css"</span>]
-<span style="color:#9CDCFE;">script_paths</span> = [<span style="color:#CE9178;">"analytics.js"</span>,<span style="color:#CE9178;"> "search-enhance.js"</span>]
+<pre class="highlight"><code class="language-toml">assets_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">static</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#66707B,#8B949E);">  #</span><span style="color:light-dark(#66707B,#8B949E);"> Copies static/* to build/assets/*</span>
+stylesheet_paths = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">theme.css</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom.css</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+script_paths = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">analytics.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">search-enhance.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
 </code></pre>
 <p><strong>SEO and Social Media (<code>meta.opengraph</code>, <code>meta.tags</code>):</strong></p>
 <p>These options inject metadata into the HTML <code>&lt;head&gt;</code> for better SEO and social
 media sharing:</p>
-<pre class="highlight"><code class="language-toml">[meta.opengraph]
-<span style="color:#9CDCFE;">"</span>og:title<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "My Documentation"</span>
-<span style="color:#9CDCFE;">"</span>og:type<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "website"</span>
-<span style="color:#9CDCFE;">"</span>og:url<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "https://docs.example.com"</span>
-<span style="color:#9CDCFE;">"</span>og:image<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "https://docs.example.com/preview.png"</span>
-<span style="color:#9CDCFE;">"</span>og:description<span style="color:#9CDCFE;">"</span> =<span style="color:#CE9178;"> "Comprehensive documentation for My Project"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">meta</span>.<span style="color:light-dark(#702C00,#FFA657);">opengraph</span>]
+"og:title" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:type" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">website</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:url" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://docs.example.com</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:image" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://docs.example.com/preview.png</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+"og:description" =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Comprehensive documentation for My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[meta.tags]
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "Learn everything about My Project"</span>
-<span style="color:#9CDCFE;">keywords</span> =<span style="color:#CE9178;"> "documentation,tutorial,guide,nix"</span>
-<span style="color:#9CDCFE;">author</span> =<span style="color:#CE9178;"> "Jane Developer"</span>
-<span style="color:#9CDCFE;">robots</span> =<span style="color:#CE9178;"> "index,follow"</span>
+[<span style="color:light-dark(#702C00,#FFA657);">meta</span>.<span style="color:light-dark(#702C00,#FFA657);">tags</span>]
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Learn everything about My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+keywords =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">documentation,tutorial,guide,nix</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+author =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Jane Developer</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+robots =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">index,follow</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <h3 id="generating-html-documents">Generating HTML Documents</h3>
 <p>Run <code>ndg html --help</code> to list the options supported by your build. Use
 <code>--input-dir</code> to select the Markdown sources and <code>--output-dir</code> to choose
 where to write the site. You can also set both paths in your configuration file.</p>
 <p>For example:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># '-i' is the input directory and '-o' is the output directory</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./ndg-example/docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./ndg-example/html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "Awesome Nix Project"</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> '-i' is the input directory and '-o' is the output directory</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./ndg-example/docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./ndg-example/html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Awesome Nix Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <p>For this example, <code>./ndg-example/docs</code> contains markdown files that you would
 like to convert, and <code>./ndg-example/html</code> is the result directory after the
@@ -718,34 +713,34 @@ page for a listing of your module options. See the
 <p>Set <code>nixdoc_inputs</code> to generate <code>lib.html</code> from RFC 145-style comments attached
 to static attribute bindings. Each input may be a Nix file or a directory;
 directories are scanned recursively for <code>.nix</code> files.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">nixdoc_inputs</span> = [<span style="color:#CE9178;">"lib"</span>,<span style="color:#CE9178;"> "src/helpers.nix"</span>]
-<span style="color:#9CDCFE;">revision</span> =<span style="color:#CE9178;"> "main"</span>
+<pre class="highlight"><code class="language-toml">nixdoc_inputs = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">lib</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">src/helpers.nix</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+revision =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">main</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 <p>Write documentation immediately before the binding with a <code>/** ... */</code> block.
 NDG renders the description and the conventional level-one sections <code>Type</code>,
 <code>Arguments</code> (or <code>Args</code>), <code>Example</code>/<code>Examples</code>, <code>Note</code>/<code>Notes</code>,
 <code>Warning</code>/<code>Warnings</code>/<code>Caution</code>, and <code>Deprecated</code>:</p>
 <pre class="highlight"><code class="language-nix">{
-<span style="color:#6A9955;">  /**</span>
-<span style="color:#6A9955;">    Return the input unchanged.</span>
+<span style="color:light-dark(#66707B,#8B949E);">  /**</span>
+<span style="color:light-dark(#66707B,#8B949E);">    Return the input unchanged.</span>
 
-<span style="color:#6A9955;">    # Type</span>
+<span style="color:light-dark(#66707B,#8B949E);">    # Type</span>
 
-<span style="color:#6A9955;">    ```</span>
-<span style="color:#6A9955;">    identity :: a -&gt; a</span>
-<span style="color:#6A9955;">    ```</span>
+<span style="color:light-dark(#66707B,#8B949E);">    ```</span>
+<span style="color:light-dark(#66707B,#8B949E);">    identity :: a -&gt; a</span>
+<span style="color:light-dark(#66707B,#8B949E);">    ```</span>
 
-<span style="color:#6A9955;">    # Arguments</span>
+<span style="color:light-dark(#66707B,#8B949E);">    # Arguments</span>
 
-<span style="color:#6A9955;">    - [value] The value to return.</span>
+<span style="color:light-dark(#66707B,#8B949E);">    - [value] The value to return.</span>
 
-<span style="color:#6A9955;">    # Example</span>
+<span style="color:light-dark(#66707B,#8B949E);">    # Example</span>
 
-<span style="color:#6A9955;">    ```nix</span>
-<span style="color:#6A9955;">    identity 1</span>
-<span style="color:#6A9955;">    ```</span>
-<span style="color:#6A9955;">  */</span>
-<span style="color:#9CDCFE;">  identity</span> =<span style="color:#9CDCFE;"> value</span>:<span style="color:#9CDCFE;"> value</span>;
+<span style="color:light-dark(#66707B,#8B949E);">    ```nix</span>
+<span style="color:light-dark(#66707B,#8B949E);">    identity 1</span>
+<span style="color:light-dark(#66707B,#8B949E);">    ```</span>
+<span style="color:light-dark(#66707B,#8B949E);">  */</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  identity</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> value:<span style="color:light-dark(#702C00,#FFA657);"> value</span>;
 }
 </code></pre>
 <p>Section bodies use CommonMark. In particular, headings inside fenced code blocks
@@ -755,7 +750,7 @@ sections are accepted by the parser but are not currently rendered in
 warnings with their byte range in the normalized comment.</p>
 <p>Nixdoc support is enabled in default builds. To omit <code>ndg-nixdoc</code>, <code>rnix</code>, and
 the parser dependencies, build with explicit features and leave out <code>nixdoc</code>:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">cargo</span><span style="color:#CE9178;"> build</span><span style="color:#569CD6;"> -p</span><span style="color:#CE9178;"> ndg</span><span style="color:#569CD6;"> --no-default-features --features</span><span style="color:#CE9178;"> commonmark-ndg,giallo</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">p</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-no-default-features</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-features</span><span style="color:light-dark(#032563,#A5D6FF);"> commonmark-ndg,giallo</span>
 </code></pre>
 <p>The extractor currently documents only statically named attribute bindings.
 Dynamic attribute paths are skipped, syntax errors are handled using <code>rnix</code>'s
@@ -771,8 +766,8 @@ does not call <code>nixdoc</code> as a CLI tool.</p>
 Due to the shortcomings of Troff, manpage generation is not as robust or mature
 as HTML. Nevertheless, the <code>man</code> subcommand allows generating a manpage from
 your options:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg man</span><span style="color:#569CD6;"> -j</span><span style="color:#CE9178;"> ./options.json</span><span style="color:#569CD6;"> --output-file</span><span style="color:#CE9178;"> ./man/project.5</span><span style="color:#569CD6;"> --title</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --section</span><span style="color:#B5CEA8;"> 5</span>
-<span style="color:#6A9955;"># =&gt; This will generate ./man/project.5 as your manpage.</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> man</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">j</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-file</span><span style="color:light-dark(#032563,#A5D6FF);"> ./man/project.5</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-title</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-section</span><span style="color:light-dark(#023B95,#79C0FF);"> 5</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> =&gt; This will generate ./man/project.5 as your manpage.</span>
 </code></pre>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -783,8 +778,8 @@ this is necessary to generate the main page containing module options.</p>
 <h3 id="generating-pdfs">Generating PDFs</h3>
 <p>NDG can also generate PDF documentation from your <code>options.json</code> using the <code>pdf</code>
 subcommand:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg pdf</span><span style="color:#569CD6;"> -j</span><span style="color:#CE9178;"> ./options.json</span><span style="color:#569CD6;"> --output-file</span><span style="color:#CE9178;"> ./project-options.pdf</span><span style="color:#569CD6;"> --title</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --header</span><span style="color:#CE9178;"> "Generated by NDG"</span>
-<span style="color:#6A9955;"># =&gt; This will generate ./project-options.pdf with your module options.</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> pdf</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">j</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-file</span><span style="color:light-dark(#032563,#A5D6FF);"> ./project-options.pdf</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-title</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-header</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Generated by NDG</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> =&gt; This will generate ./project-options.pdf with your module options.</span>
 </code></pre>
 <p>The PDF output supports custom header (<code>-H</code>) and footer (<code>-F</code>) text, and renders
 structured content including headings, lists, code blocks, and admonitions.</p>
@@ -807,17 +802,17 @@ them as you wish.</p>
 specified directory of your choosing. You may modify those templates as you
 wish, and use them in document generation by passing the <code>--template-dir</code> flag
 to <code>ndg html</code>.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Export all default templates to a directory</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg export</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> my-templates</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Export all default templates to a directory</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> my-templates</span>
 
-<span style="color:#6A9955;"># Customize the templates as needed</span>
-<span style="color:#6A9955;"># Edit my-templates/default.html, my-templates/default.css, etc.</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Customize the templates as needed</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Edit my-templates/default.html, my-templates/default.css, etc.</span>
 
-<span style="color:#6A9955;"># Then, use your custom templates</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "Awesome Project"</span><span style="color:#569CD6;"> --template-dir</span><span style="color:#CE9178;"> ./my-templates</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Then, use your custom templates</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Awesome Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-template-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> ./my-templates</span>
 </code></pre>
 <p>You can also provide a single template file using the <code>--template</code> option:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "Awesome Project"</span><span style="color:#569CD6;"> -t</span><span style="color:#CE9178;"> ./my-template.html</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Awesome Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">t</span><span style="color:light-dark(#032563,#A5D6FF);"> ./my-template.html</span>
 </code></pre>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
@@ -864,65 +859,65 @@ automatically adjusted for subdirectories)</li>
 </ul>
 <p>Each template can use these variables as needed. For example, in the
 <code>default.html</code> template:</p>
-<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;!</span><span style="color:#569CD6;">DOCTYPE</span><span style="color:#9CDCFE;"> html</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">html</span><span style="color:#9CDCFE;"> lang</span>=<span style="color:#CE9178;">"en"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> charset</span>=<span style="color:#CE9178;">"UTF-8"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> name</span>=<span style="color:#CE9178;">"viewport"</span><span style="color:#9CDCFE;"> content</span>=<span style="color:#CE9178;">"width=device-width, initial-scale=1.0"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>{{ title }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">link</span><span style="color:#9CDCFE;"> rel</span>=<span style="color:#CE9178;">"stylesheet"</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ stylesheet_path }}"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">script</span><span style="color:#9CDCFE;"> defer src</span>=<span style="color:#CE9178;">"{{ main_js_path }}"</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">script</span><span style="color:#808080;">&gt;</span>
+<pre class="highlight"><code class="language-html">&lt;!<span style="color:light-dark(#024C1A,#7EE787);">DOCTYPE</span><span style="color:light-dark(#023B95,#79C0FF);"> html</span>&gt;
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">html</span><span style="color:light-dark(#023B95,#79C0FF);"> lang</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">en</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+  &lt;<span style="color:light-dark(#024C1A,#7EE787);">head</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">meta</span><span style="color:light-dark(#023B95,#79C0FF);"> charset</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">UTF-8</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">meta</span><span style="color:light-dark(#023B95,#79C0FF);"> name</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">viewport</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> content</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">width=device-width, initial-scale=1.0</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;{{ title }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">link</span><span style="color:light-dark(#023B95,#79C0FF);"> rel</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">stylesheet</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> href</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ stylesheet_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">script</span><span style="color:light-dark(#023B95,#79C0FF);"> defer</span><span style="color:light-dark(#023B95,#79C0FF);"> src</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ main_js_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;&lt;/<span style="color:light-dark(#024C1A,#7EE787);">script</span>&gt;
     {% if generate_search %}
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">script</span><span style="color:#9CDCFE;"> defer src</span>=<span style="color:#CE9178;">"{{ search_js_path }}"</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">script</span><span style="color:#808080;">&gt;</span>
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">script</span><span style="color:light-dark(#023B95,#79C0FF);"> defer</span><span style="color:light-dark(#023B95,#79C0FF);"> src</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ search_js_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;&lt;/<span style="color:light-dark(#024C1A,#7EE787);">script</span>&gt;
     {% endif %}
-<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">header</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ index_path }}"</span><span style="color:#808080;">&gt;</span>{{ title }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;&lt;/</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>
+  &lt;/<span style="color:light-dark(#024C1A,#7EE787);">head</span>&gt;
+  &lt;<span style="color:light-dark(#024C1A,#7EE787);">body</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">header</span>&gt;
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">a</span><span style="color:light-dark(#023B95,#79C0FF);"> href</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ index_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;{{ title }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">a</span>&gt;&lt;/<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;
       {% if generate_search %}
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"search-container"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">        &lt;</span><span style="color:#569CD6;">input</span>
-<span style="color:#9CDCFE;">          type</span>=<span style="color:#CE9178;">"text"</span>
-<span style="color:#9CDCFE;">          id</span>=<span style="color:#CE9178;">"search-input"</span>
-<span style="color:#9CDCFE;">          placeholder</span>=<span style="color:#CE9178;">"Search documentation..."</span>
-<span style="color:#808080;">        &gt;</span>
-<span style="color:#808080;">        &lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ search_path }}"</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"search-button"</span><span style="color:#808080;">&gt;</span>Advanced Search<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">search-container</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+        &lt;<span style="color:light-dark(#024C1A,#7EE787);">input</span>
+<span style="color:light-dark(#023B95,#79C0FF);">          type</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">text</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#023B95,#79C0FF);">          id</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">search-input</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#023B95,#79C0FF);">          placeholder</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Search documentation...</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+        &gt;
+        &lt;<span style="color:light-dark(#024C1A,#7EE787);">a</span><span style="color:light-dark(#023B95,#79C0FF);"> href</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ search_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">search-button</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;Advanced Search&lt;/<span style="color:light-dark(#024C1A,#7EE787);">a</span>&gt;
+      &lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
       {% endif %}
-<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">header</span><span style="color:#808080;">&gt;</span>
+    &lt;/<span style="color:light-dark(#024C1A,#7EE787);">header</span>&gt;
 
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"container"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">nav</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"sidebar"</span><span style="color:#808080;">&gt;</span>
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">container</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">nav</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">sidebar</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
         {{ toc | safe }} {{ doc_nav | safe }} {% if has_options %}
-<span style="color:#808080;">        &lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"options-link"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">          &lt;</span><span style="color:#569CD6;">a</span><span style="color:#9CDCFE;"> href</span>=<span style="color:#CE9178;">"{{ options_path }}"</span><span style="color:#808080;">&gt;</span>Module Options<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">a</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">        &lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+        &lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">options-link</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+          &lt;<span style="color:light-dark(#024C1A,#7EE787);">a</span><span style="color:light-dark(#023B95,#79C0FF);"> href</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ options_path }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;Module Options&lt;/<span style="color:light-dark(#024C1A,#7EE787);">a</span>&gt;
+        &lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
         {% endif %}
-<span style="color:#808080;">      &lt;/</span><span style="color:#569CD6;">nav</span><span style="color:#808080;">&gt;</span>
+      &lt;/<span style="color:light-dark(#024C1A,#7EE787);">nav</span>&gt;
 
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">main</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"content"</span><span style="color:#808080;">&gt;</span>
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">main</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">content</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
         {{ content | safe }}
-<span style="color:#808080;">      &lt;/</span><span style="color:#569CD6;">main</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+      &lt;/<span style="color:light-dark(#024C1A,#7EE787);">main</span>&gt;
+    &lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
 
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>{{ footer_text }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">footer</span><span style="color:#808080;">&gt;</span>
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">footer</span>&gt;
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">p</span>&gt;{{ footer_text }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">p</span>&gt;
+    &lt;/<span style="color:light-dark(#024C1A,#7EE787);">footer</span>&gt;
 
     {{ custom_scripts | safe }}
-<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">html</span><span style="color:#808080;">&gt;</span>
+  &lt;/<span style="color:light-dark(#024C1A,#7EE787);">body</span>&gt;
+&lt;/<span style="color:light-dark(#024C1A,#7EE787);">html</span>&gt;
 </code></pre>
 <p>Once exported, you can customize any of these files and use them with the
 <code>--template-dir</code> option:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Export templates and customize them</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> my-templates</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Export templates and customize them</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> my-templates</span>
 
-<span style="color:#6A9955;"># Edit the templates as needed</span>
-<span style="color:#6A9955;"># vim my-templates/default.html</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Edit the templates as needed</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> vim my-templates/default.html</span>
 
-<span style="color:#6A9955;"># Use your custom templates</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --template-dir</span><span style="color:#CE9178;"> my-templates</span><span style="color:#569CD6;"> --input-dir</span><span style="color:#CE9178;"> docs</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> build</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Use your custom templates</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-template-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> my-templates</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-input-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span>
 </code></pre>
 <p>This workflow is designed to aid developers avoid rebuilds, and to make sure
 users always start with the latest default templates and can easily update them
@@ -934,24 +929,24 @@ templating. If your use-case is not supported, feel free to request a feature!</
 <p>NDG allows you to customize the sidebar navigation through flexible
 configuration options. You can control item ordering, add numbering, define
 sub-chapters, and customize titles using pattern-based matching:</p>
-<pre class="highlight"><code class="language-toml">[sidebar]
-<span style="color:#9CDCFE;">numbered</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">ordering</span> =<span style="color:#CE9178;"> "custom"</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>]
+numbered =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+ordering =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "getting-started.md"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "🚀 Quick Start"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">getting-started.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">🚀 Quick Start</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation.md"</span>
-<span style="color:#9CDCFE;">new_title</span> =<span style="color:#CE9178;"> "📦 Installation"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 2</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+new_title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">📦 Installation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-[[sidebar.matches]]
-<span style="color:#9CDCFE;">path</span> =<span style="color:#CE9178;"> "installation/requirements.md"</span>
-<span style="color:#9CDCFE;">parent</span> =<span style="color:#CE9178;"> "installation.md"</span>
-<span style="color:#9CDCFE;">position</span> =<span style="color:#B5CEA8;"> 1</span>
+[[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">matches</span>]]
+path =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation/requirements.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+parent =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">installation.md</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+position =<span style="color:light-dark(#023B95,#79C0FF);"> 1</span>
 </code></pre>
 <p>This enables features like:</p>
 <ul>
@@ -988,7 +983,7 @@ author = "Jane Doe"
 template = "custom"   # use custom.html instead of default.html
 toc = false           # suppress the table of contents
 
-[<span style="color:#CE9178;">extra</span>]               # arbitrary data, accessible as {{<span style="color:#9CDCFE;"> page</span>.<span style="color:#9CDCFE;">extra</span>.<span style="color:#9CDCFE;">key</span> }}
+[<span style="color:light-dark(#032563,#A5D6FF);">extra</span>]               # arbitrary data, accessible as {{ page.extra.key }}
 version = "1.2.0"
 status = "stable"
 +++
@@ -1033,22 +1028,22 @@ status = "stable"
 building rich custom templates.</p>
 <p>See the <a href="./docs/FRONTMATTER">frontmatter guide</a> for complete documentation.</p>
 <h3 id="template-customization-made-easy">Template Customization Made Easy</h3>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Export default templates to a 'templates' directory</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Export default templates to a 'templates' directory</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span>
 
-<span style="color:#6A9955;"># Export to a custom directory</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> my-custom-templates</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Export to a custom directory</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> my-custom-templates</span>
 
-<span style="color:#6A9955;"># Overwrite existing files if they exist</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export</span><span style="color:#569CD6;"> --force</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Overwrite existing files if they exist</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-force</span>
 </code></pre>
 <h4 id="custom-stylesheet">Custom Stylesheet</h4>
 <p>NDG also bundles its own stylesheet as a part of the default templates. This is
 meant to be a simple starting point, but you may easily override it with your
 own stylesheets if you are not satisfied with the defaults. The <code>--stylesheet</code>
 flag allows overriding the default CSS template with your own.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> -s</span><span style="color:#CE9178;"> ./my-styles.css</span>
-<span style="color:#6A9955;">#=&gt; my-styles.css will be used in place of the 'default.css'</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">s</span><span style="color:light-dark(#032563,#A5D6FF);"> ./my-styles.css</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);">=&gt; my-styles.css will be used in place of the 'default.css'</span>
 </code></pre>
 <div class="admonition warning">
 <p class="admonition-title">Warning</p>
@@ -1068,8 +1063,8 @@ Nixpkgs manual, and is fully backwards compatible in terms of the file format
 expected by the utility.</p>
 <p>To include a page listing NixOS options, provide a path to your <code>options.json</code>
 file:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> -j</span><span style="color:#CE9178;"> ./options.json</span>
-<span style="color:#6A9955;">#=&gt; The output directory will contain an options.html with your option reference</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">j</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);">=&gt; The output directory will contain an options.html with your option reference</span>
 </code></pre>
 <p>While there is no clear standard, the <code>options.json</code> is expected to be in the
 same "standard" format as the utility used by NixOS. In a traditional setup, you
@@ -1080,47 +1075,47 @@ CLI, module evaluation is done for you automatically.</p>
 <p class="admonition-title">Tip</p>
 <p>An example from <a href="https://github.com/notashelf/nvf">nvf</a>, created via <code>pkgs.nixosOptionsDoc</code>.</p>
 <pre class="highlight"><code class="language-json">{
-<span style="color:#9CDCFE;">"vim.withRuby"</span>: {
-<span style="color:#9CDCFE;">"declarations"</span>: [
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">vim.withRuby</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">declarations</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: [
 {
-<span style="color:#9CDCFE;">"name"</span>:<span style="color:#CE9178;"> "&lt;nvf/modules/wrapper/environment/options.nix&gt;"</span>,
-<span style="color:#9CDCFE;">"url"</span>:<span style="color:#CE9178;"> "https://github.com/NotAShelf/nvf/blob/main/modules/wrapper/environment/options.nix"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">name</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">&lt;nvf/modules/wrapper/environment/options.nix&gt;</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">url</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://github.com/NotAShelf/nvf/blob/main/modules/wrapper/environment/options.nix</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 }
 ],
-<span style="color:#9CDCFE;">"default"</span>: {
-<span style="color:#9CDCFE;">"_type"</span>:<span style="color:#CE9178;"> "literalExpression"</span>,
-<span style="color:#9CDCFE;">"text"</span>:<span style="color:#CE9178;"> "true"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">default</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">_type</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">literalExpression</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">text</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">true</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 },
-<span style="color:#9CDCFE;">"description"</span>:<span style="color:#CE9178;"> "Whether to enable Ruby support in the Neovim wrapper.</span><span style="color:#D7BA7D;">\n</span><span style="color:#CE9178;">."</span>,
-<span style="color:#9CDCFE;">"example"</span>: {
-<span style="color:#9CDCFE;">"_type"</span>:<span style="color:#CE9178;"> "literalExpression"</span>,
-<span style="color:#9CDCFE;">"text"</span>:<span style="color:#CE9178;"> "true"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">description</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Whether to enable Ruby support in the Neovim wrapper.</span><span style="color:light-dark(#A0111F,#FF7B72);">\n</span><span style="color:light-dark(#032563,#A5D6FF);">.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">example</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: {
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">_type</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">literalExpression</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">text</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">true</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 },
-<span style="color:#9CDCFE;">"loc"</span>: [<span style="color:#CE9178;">"vim"</span>,<span style="color:#CE9178;"> "withRuby"</span>],
-<span style="color:#9CDCFE;">"readOnly"</span>:<span style="color:#569CD6;"> false</span>,
-<span style="color:#9CDCFE;">"type"</span>:<span style="color:#CE9178;"> "boolean"</span>
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">loc</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>: [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">vim</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">withRuby</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>],
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">readOnly</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#023B95,#79C0FF);"> false</span>,
+<span style="color:light-dark(#024C1A,#7EE787);">"</span><span style="color:light-dark(#024C1A,#7EE787);">type</span><span style="color:light-dark(#024C1A,#7EE787);">"</span>:<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">boolean</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 }
 }
 </code></pre>
 </div>
 <p>You can filter rendered options when publishing only part of a larger option
 tree. Filters can be configured persistently in <code>ndg.toml</code>:</p>
-<pre class="highlight"><code class="language-toml">[options.filter]
-<span style="color:#9CDCFE;">prefix</span> =<span style="color:#CE9178;"> "services.nginx"</span>
-<span style="color:#9CDCFE;">type</span> =<span style="color:#CE9178;"> "boolean"</span>
-<span style="color:#9CDCFE;">search</span> =<span style="color:#CE9178;"> "enable"</span>
-<span style="color:#9CDCFE;">has_default</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">has_description</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">include_internal</span> =<span style="color:#569CD6;"> false</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">options</span>.<span style="color:light-dark(#702C00,#FFA657);">filter</span>]
+prefix =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">services.nginx</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+type =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">boolean</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+search =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">enable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+has_default =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+has_description =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+include_internal =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
 </code></pre>
 <p>The same filters are available as <code>ndg html</code> flags:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  -j</span><span style="color:#CE9178;"> ./options.json</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --options-filter-prefix</span><span style="color:#CE9178;"> services.nginx</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --options-filter-hide-internal</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">j</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-options-filter-prefix</span><span style="color:light-dark(#032563,#A5D6FF);"> services.nginx</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-options-filter-hide-internal</span>
 </code></pre>
 <h4 id="search-configuration">Search Configuration</h4>
 <p>Your documentation may get convoluted as it grows more comprehensive (because
@@ -1136,11 +1131,11 @@ in <code>ndg.toml</code> or <code>--config search.enable=false</code> on the CLI
 falling back to fuzzy matching. Heading anchor text and IDs are indexed as
 search candidates, which helps Nix-style dotted or hyphenated identifiers remain
 findable.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.enable=</span><span style="color:#569CD6;">false</span>
-<span style="color:#6A9955;">#=&gt; Search page will not be generated</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.enable=</span><span style="color:light-dark(#023B95,#79C0FF);">false</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);">=&gt; Search page will not be generated</span>
 
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.enable=</span><span style="color:#569CD6;">true</span>
-<span style="color:#6A9955;">#=&gt; Search page will be generated</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.enable=</span><span style="color:light-dark(#023B95,#79C0FF);">true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);">=&gt; Search page will be generated</span>
 </code></pre>
 <p>While the search is disabled, all search-related functionality will be skipped
 during runtime.</p>
@@ -1159,11 +1154,11 @@ flake. A <code>ndg</code> package is exported, and it can be consumed in one of 
 <ol>
 <li>
 <p>Use NDG using the Nix3 CLI:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Install to your profile</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> nix profile install github:feel-co/ndg#ndg</span><span style="color:#6A9955;"> # do not add the ndg-builder package!</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Install to your profile</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> nix</span><span style="color:light-dark(#032563,#A5D6FF);"> profile</span><span style="color:light-dark(#032563,#A5D6FF);"> install</span><span style="color:light-dark(#032563,#A5D6FF);"> github:feel-co/ndg#ndg</span><span style="color:light-dark(#66707B,#8B949E);"> #</span><span style="color:light-dark(#66707B,#8B949E);"> do not add the ndg-builder package!</span>
 
-<span style="color:#6A9955;"># Or run without installing</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> nix run github:feel-co/ndg</span><span style="color:#569CD6;"> --</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./result</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Or run without installing</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> nix</span><span style="color:light-dark(#032563,#A5D6FF);"> run</span><span style="color:light-dark(#032563,#A5D6FF);"> github:feel-co/ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./result</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 </li>
 <li>
@@ -1204,49 +1199,49 @@ even if NDG defaults differ.</li>
 <li><code>verbose = true</code> passes <code>--verbose</code> to NDG by default.</li>
 </ul>
 <pre class="highlight"><code class="language-nix">{
-<span style="color:#9CDCFE;">  inputs</span> = {
-<span style="color:#9CDCFE;">    nixpkgs</span>.<span style="color:#9CDCFE;">url</span> =<span style="color:#CE9178;"> "github:NixOS/nixpkgs/nixos-unstable"</span>;
-<span style="color:#9CDCFE;">    ndg</span>.<span style="color:#9CDCFE;">url</span> =<span style="color:#CE9178;"> "github:feel-co/ndg"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  inputs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">    nixpkgs</span>.<span style="color:light-dark(#023B95,#79C0FF);">url</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">github:NixOS/nixpkgs/nixos-unstable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">    ndg</span>.<span style="color:light-dark(#023B95,#79C0FF);">url</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">github:feel-co/ndg</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
   };
 
-<span style="color:#9CDCFE;">  outputs</span> = {<span style="color:#9CDCFE;"> self</span>,<span style="color:#9CDCFE;"> nixpkgs</span>,<span style="color:#9CDCFE;"> ndg</span>, ... }:
-<span style="color:#569CD6;">    let</span>
-<span style="color:#9CDCFE;">      system</span> =<span style="color:#CE9178;"> "x86_64-linux"</span>;
-<span style="color:#9CDCFE;">      pkgs</span> =<span style="color:#9CDCFE;"> nixpkgs</span>.<span style="color:#9CDCFE;">legacyPackages</span>.<span style="color:#569CD6;">${</span><span style="color:#9CDCFE;">system</span><span style="color:#569CD6;">}</span>;
-<span style="color:#569CD6;">    in</span> {
-<span style="color:#9CDCFE;">      packages</span>.<span style="color:#569CD6;">${</span><span style="color:#9CDCFE;">system</span><span style="color:#569CD6;">}</span>.<span style="color:#9CDCFE;">docs</span> =<span style="color:#9CDCFE;"> ndg</span>.<span style="color:#9CDCFE;">packages</span>.<span style="color:#569CD6;">${</span><span style="color:#9CDCFE;">system</span><span style="color:#569CD6;">}</span>.<span style="color:#9CDCFE;">ndg-builder</span>.<span style="color:#9CDCFE;">override</span> {
-<span style="color:#9CDCFE;">        title</span> =<span style="color:#CE9178;"> "My Project Documentation"</span>;
-<span style="color:#9CDCFE;">        inputDir</span> =<span style="color:#CE9178;"> ./docs</span>;
-<span style="color:#9CDCFE;">        stylesheet</span> =<span style="color:#CE9178;"> ./assets/style.css</span>;
-<span style="color:#9CDCFE;">        scripts</span> = [<span style="color:#CE9178;"> ./assets/custom.js</span> ];
-<span style="color:#9CDCFE;">        generateSearch</span> =<span style="color:#569CD6;"> true</span>;
-<span style="color:#9CDCFE;">        highlightCode</span> =<span style="color:#569CD6;"> true</span>;
-<span style="color:#9CDCFE;">        optionsDepth</span> =<span style="color:#B5CEA8;"> 3</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  outputs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> { self<span style="color:light-dark(#A0111F,#FF7B72);">,</span> nixpkgs<span style="color:light-dark(#A0111F,#FF7B72);">,</span> ndg<span style="color:light-dark(#A0111F,#FF7B72);">,</span><span style="color:light-dark(#A0111F,#FF7B72);"> ...</span> }:
+<span style="color:light-dark(#A0111F,#FF7B72);">    let</span>
+<span style="color:light-dark(#023B95,#79C0FF);">      system</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">x86_64-linux</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">      pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> nixpkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">legacyPackages</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#A0111F,#FF7B72);">${</span><span style="color:light-dark(#702C00,#FFA657);">system</span><span style="color:light-dark(#A0111F,#FF7B72);">}</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">    in</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">      packages</span>.<span style="color:light-dark(#A0111F,#FF7B72);">${</span><span style="color:light-dark(#702C00,#FFA657);">system</span><span style="color:light-dark(#A0111F,#FF7B72);">}</span>.<span style="color:light-dark(#023B95,#79C0FF);">docs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> ndg</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">packages</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#A0111F,#FF7B72);">${</span><span style="color:light-dark(#702C00,#FFA657);">system</span><span style="color:light-dark(#A0111F,#FF7B72);">}</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">ndg-builder</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">override</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">        title</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project Documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        inputDir</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        stylesheet</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> ./assets/style.css</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        scripts</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> [<span style="color:light-dark(#032563,#A5D6FF);"> ./assets/custom.js</span> ];
+<span style="color:light-dark(#023B95,#79C0FF);">        generateSearch</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        highlightCode</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        optionsDepth</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> 3</span>;
 
-<span style="color:#6A9955;">        # For module options</span>
-<span style="color:#9CDCFE;">        rawModules</span> = [
-<span style="color:#6A9955;">          # From a path</span>
-<span style="color:#CE9178;">          ./modules/options.nix</span>
+<span style="color:light-dark(#66707B,#8B949E);">        #</span><span style="color:light-dark(#66707B,#8B949E);"> For module options</span>
+<span style="color:light-dark(#023B95,#79C0FF);">        rawModules</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> [
+<span style="color:light-dark(#66707B,#8B949E);">          #</span><span style="color:light-dark(#66707B,#8B949E);"> From a path</span>
+<span style="color:light-dark(#032563,#A5D6FF);">          ./modules/options.nix</span>
 
-<span style="color:#6A9955;">          # From options</span>
+<span style="color:light-dark(#66707B,#8B949E);">          #</span><span style="color:light-dark(#66707B,#8B949E);"> From options</span>
           ({
-<span style="color:#9CDCFE;">            options</span>.<span style="color:#9CDCFE;">example</span>.<span style="color:#9CDCFE;">option</span> =<span style="color:#9CDCFE;"> pkgs</span>.<span style="color:#9CDCFE;">lib</span>.<span style="color:#9CDCFE;">mkOption</span> {
-<span style="color:#9CDCFE;">              type</span> =<span style="color:#9CDCFE;"> pkgs</span>.<span style="color:#9CDCFE;">lib</span>.<span style="color:#9CDCFE;">types</span>.<span style="color:#9CDCFE;">str</span>;
-<span style="color:#9CDCFE;">              default</span> =<span style="color:#CE9178;"> "value"</span>;
-<span style="color:#9CDCFE;">              description</span> =<span style="color:#CE9178;"> "An example option"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">            options</span>.<span style="color:light-dark(#023B95,#79C0FF);">example</span>.<span style="color:light-dark(#023B95,#79C0FF);">option</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">lib</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">mkOption</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">              type</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">lib</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">types</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">str</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">              default</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">value</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">              description</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">An example option</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
             };
           })
         ];
 
-<span style="color:#6A9955;">        # Source links for options declarations</span>
-<span style="color:#9CDCFE;">        moduleName</span> =<span style="color:#CE9178;"> "myProject"</span>;
-<span style="color:#9CDCFE;">        basePath</span> =<span style="color:#CE9178;"> ./.</span>;
-<span style="color:#9CDCFE;">        repoPath</span> =<span style="color:#CE9178;"> "https://github.com/your-org/your-repo/blob/main"</span>;
+<span style="color:light-dark(#66707B,#8B949E);">        #</span><span style="color:light-dark(#66707B,#8B949E);"> Source links for options declarations</span>
+<span style="color:light-dark(#023B95,#79C0FF);">        moduleName</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">myProject</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        basePath</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> ./.</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        repoPath</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://github.com/your-org/your-repo/blob/main</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>;
 
-<span style="color:#6A9955;">        # Module evaluation knobs</span>
-<span style="color:#9CDCFE;">        checkModules</span> =<span style="color:#569CD6;"> true</span>;
-<span style="color:#9CDCFE;">        specialArgs</span> = {<span style="color:#569CD6;"> inherit</span><span style="color:#9CDCFE;"> pkgs</span>; };
-<span style="color:#9CDCFE;">        moduleArgs</span> = {<span style="color:#9CDCFE;"> pkgs</span> =<span style="color:#9CDCFE;"> pkgs</span>; };
+<span style="color:light-dark(#66707B,#8B949E);">        #</span><span style="color:light-dark(#66707B,#8B949E);"> Module evaluation knobs</span>
+<span style="color:light-dark(#023B95,#79C0FF);">        checkModules</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">        specialArgs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> {<span style="color:light-dark(#A0111F,#FF7B72);"> inherit</span><span style="color:light-dark(#023B95,#79C0FF);"> pkgs</span>; };
+<span style="color:light-dark(#023B95,#79C0FF);">        moduleArgs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> {<span style="color:light-dark(#023B95,#79C0FF);"> pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> pkgs</span>; };
       };
   };
 }
@@ -1272,30 +1267,30 @@ set.</p>
 </ul>
 <h4 id="manual-approach-using-runcommandlocal">Manual Approach Using <code>runCommandLocal</code></h4>
 <p>If you need more control, you can use <code>runCommandLocal</code> directly:</p>
-<pre class="highlight"><code class="language-nix"><span style="color:#569CD6;">let</span>
-<span style="color:#9CDCFE;">  pkgs</span> =<span style="color:#DCDCAA;"> import</span><span style="color:#CE9178;"> &lt;nixpkgs&gt;</span> { };
+<pre class="highlight"><code class="language-nix"><span style="color:light-dark(#A0111F,#FF7B72);">let</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#023B95,#79C0FF);"> import</span><span style="color:light-dark(#032563,#A5D6FF);"> &lt;nixpkgs&gt;</span> { };
 
-<span style="color:#6A9955;">  # Generate options JSON properly</span>
-<span style="color:#9CDCFE;">  optionsJSON</span> = (<span style="color:#9CDCFE;">pkgs</span>.<span style="color:#9CDCFE;">nixosOptionsDoc</span> {
-<span style="color:#9CDCFE;">    options</span> = (<span style="color:#9CDCFE;">pkgs</span>.<span style="color:#9CDCFE;">lib</span>.<span style="color:#9CDCFE;">evalModules</span> {
-<span style="color:#9CDCFE;">      modules</span> = [<span style="color:#CE9178;"> ./modules/options.nix</span> ];
-    }).<span style="color:#9CDCFE;">options</span>;
-  }).<span style="color:#9CDCFE;">optionsJSON</span>;
+<span style="color:light-dark(#66707B,#8B949E);">  #</span><span style="color:light-dark(#66707B,#8B949E);"> Generate options JSON properly</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  optionsJSON</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> (<span style="color:light-dark(#702C00,#FFA657);">pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">nixosOptionsDoc</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">    options</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> (<span style="color:light-dark(#702C00,#FFA657);">pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">lib</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">evalModules</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">      modules</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> [<span style="color:light-dark(#032563,#A5D6FF);"> ./modules/options.nix</span> ];
+    })<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">options</span>;
+  })<span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">optionsJSON</span>;
 
-<span style="color:#6A9955;">  # Generate documentation</span>
-<span style="color:#9CDCFE;">  docs</span> =<span style="color:#9CDCFE;"> pkgs</span>.<span style="color:#9CDCFE;">runCommandLocal</span><span style="color:#CE9178;"> "project-docs"</span> {
-<span style="color:#9CDCFE;">    nativeBuildInputs</span> = [<span style="color:#9CDCFE;"> pkgs</span>.<span style="color:#9CDCFE;">ndg</span> ];
-  }<span style="color:#CE9178;"> ''</span>
-<span style="color:#CE9178;">    mkdir -p $out</span>
-<span style="color:#CE9178;">    ndg html \</span>
-<span style="color:#CE9178;">      --input-dir </span><span style="color:#569CD6;">${</span><span style="color:#CE9178;">./docs</span><span style="color:#569CD6;">}</span><span style="color:#CE9178;"> \</span>
-<span style="color:#CE9178;">      --output-dir $out \</span>
-<span style="color:#CE9178;">      --title "My Project Documentation" \</span>
-<span style="color:#CE9178;">      --module-options </span><span style="color:#569CD6;">${</span><span style="color:#9CDCFE;">optionsJSON</span><span style="color:#569CD6;">}</span><span style="color:#CE9178;">/share/doc/nixos/options.json \</span>
-<span style="color:#CE9178;">      --jobs $NIX_BUILD_CORES</span>
-<span style="color:#CE9178;">  ''</span>;
-<span style="color:#569CD6;">in</span>
-<span style="color:#9CDCFE;">  docs</span>
+<span style="color:light-dark(#66707B,#8B949E);">  #</span><span style="color:light-dark(#66707B,#8B949E);"> Generate documentation</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  docs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span><span style="color:light-dark(#702C00,#FFA657);"> pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">runCommandLocal</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">project-docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">    nativeBuildInputs</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> [<span style="color:light-dark(#702C00,#FFA657);"> pkgs</span><span style="color:light-dark(#A0111F,#FF7B72);">.</span><span style="color:light-dark(#702C00,#FFA657);">ndg</span> ];
+  }<span style="color:light-dark(#032563,#A5D6FF);"> ''</span>
+<span style="color:light-dark(#032563,#A5D6FF);">    mkdir -p $out</span>
+<span style="color:light-dark(#032563,#A5D6FF);">    ndg html \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">      --input-dir </span><span style="color:light-dark(#A0111F,#FF7B72);">${</span><span style="color:light-dark(#032563,#A5D6FF);">./docs</span><span style="color:light-dark(#A0111F,#FF7B72);">}</span><span style="color:light-dark(#032563,#A5D6FF);"> \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">      --output-dir $out \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">      --title "My Project Documentation" \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">      --module-options </span><span style="color:light-dark(#A0111F,#FF7B72);">${</span><span style="color:light-dark(#023B95,#79C0FF);">optionsJSON</span><span style="color:light-dark(#A0111F,#FF7B72);">}</span><span style="color:light-dark(#032563,#A5D6FF);">/share/doc/nixos/options.json \</span>
+<span style="color:light-dark(#032563,#A5D6FF);">      --jobs $NIX_BUILD_CORES</span>
+<span style="color:light-dark(#032563,#A5D6FF);">  ''</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">in</span>
+<span style="color:light-dark(#702C00,#FFA657);">  docs</span>
 </code></pre>
 <p>This approach correctly handles the generation of options documentation using
 <code>nixosOptionsDoc</code> and properly passes the result to NDG.</p>
@@ -1304,19 +1299,19 @@ set.</p>
 <ul>
 <li>
 <p><strong>Use multi-threading</strong> for large documentation sets:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> -p</span> $(<span style="color:#DCDCAA;">nproc</span>)
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">p</span> $(<span style="color:light-dark(#702C00,#FFA657);">nproc</span>)
 </code></pre>
 </li>
 <li>
 <p><strong>Selectively disable features</strong> that you don't need:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Disable search via --config override</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.enable=</span><span style="color:#569CD6;">false</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Disable search via --config override</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.enable=</span><span style="color:light-dark(#023B95,#79C0FF);">false</span>
 
-<span style="color:#6A9955;"># Or enable in config file (CLI --config overrides config)</span>
-<span style="color:#6A9955;"># ndg.toml:</span>
-<span style="color:#6A9955;"># [search]</span>
-<span style="color:#6A9955;"># enable = true</span>
-<span style="color:#6A9955;"># highlight_code = true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Or enable in config file (CLI --config overrides config)</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> ndg.toml:</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> [search]</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> enable = true</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> highlight_code = true</span>
 </code></pre>
 </li>
 </ul>
@@ -1329,8 +1324,8 @@ allowing you to use variables, nesting, and mixins.</p>
 <li>
 <p><strong>Start with exported templates</strong>: Always begin customization by exporting the
 default templates:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Export to get the latest defaults</span>
-<span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> export</span><span style="color:#569CD6;"> --output-dir</span><span style="color:#CE9178;"> my-custom-templates</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Export to get the latest defaults</span>
+<span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> export</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output-dir</span><span style="color:light-dark(#032563,#A5D6FF);"> my-custom-templates</span>
 </code></pre>
 </li>
 <li>
@@ -1438,7 +1433,7 @@ README.md         (unnumbered, appears second)
 <li>
 <p><strong>Link to source with revision</strong>: Use the <code>--revision</code> option to specify a
 GitHub revision for source links:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> -i</span><span style="color:#CE9178;"> ./docs</span><span style="color:#569CD6;"> -o</span><span style="color:#CE9178;"> ./html</span><span style="color:#569CD6;"> -T</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --revision</span><span style="color:#CE9178;"> "main"</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">i</span><span style="color:light-dark(#032563,#A5D6FF);"> ./docs</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">o</span><span style="color:light-dark(#032563,#A5D6FF);"> ./html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">T</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-revision</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">main</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 </li>
 </ul>
@@ -1447,22 +1442,22 @@ GitHub revision for source links:</p>
 <li>
 <p><strong>Create per-project config files</strong>: For projects with complex documentation,
 create a dedicated <code>ndg.toml</code> file:</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#9CDCFE;">input_dir</span> =<span style="color:#CE9178;"> "docs"</span>
-<span style="color:#9CDCFE;">output_dir</span> =<span style="color:#CE9178;"> "site"</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "Project Documentation"</span>
-<span style="color:#9CDCFE;">footer</span> =<span style="color:#CE9178;"> "© 2025 My Organization"</span>
-<span style="color:#9CDCFE;">jobs</span> =<span style="color:#B5CEA8;"> 8</span>
-<span style="color:#9CDCFE;">highlight_code</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">input_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+output_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">site</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Project Documentation</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+footer =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">© 2025 My Organization</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+jobs =<span style="color:light-dark(#023B95,#79C0FF);"> 8</span>
+highlight_code =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-[search]
-<span style="color:#9CDCFE;">enable</span> =<span style="color:#569CD6;"> true</span>
+[<span style="color:light-dark(#702C00,#FFA657);">search</span>]
+enable =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-[sidebar.options]
-<span style="color:#9CDCFE;">depth</span> =<span style="color:#B5CEA8;"> 2</span>
+[<span style="color:light-dark(#702C00,#FFA657);">sidebar</span>.<span style="color:light-dark(#702C00,#FFA657);">options</span>]
+depth =<span style="color:light-dark(#023B95,#79C0FF);"> 2</span>
 
-<span style="color:#9CDCFE;">stylesheet</span> =<span style="color:#CE9178;"> "assets/custom.scss"</span>
-<span style="color:#9CDCFE;">script</span> = [<span style="color:#CE9178;">"assets/main.js"</span>,<span style="color:#CE9178;"> "assets/search-enhancer.js"</span>,<span style="color:#CE9178;"> "assets/web-analytics.js"</span>]
-<span style="color:#9CDCFE;">module_options</span> =<span style="color:#CE9178;"> "generated/options.json"</span>
+stylesheet =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">assets/custom.scss</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+script = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">assets/main.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">assets/search-enhancer.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">assets/web-analytics.js</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+module_options =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">generated/options.json</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 </code></pre>
 </li>
 </ul>
@@ -1483,29 +1478,29 @@ This is a critical warning that users should pay attention to!
 </li>
 <li>
 <p><strong>Create memorable custom ID anchors</strong> for important sections:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#569CD6;font-weight:bold;">## Installation {#my-epic-installation}</span>
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;">##</span><span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;"> Installation {#my-epic-installation}</span>
 
-Refer to the [<span style="color:#CE9178;">installation instructions</span>](<span style="text-decoration:underline;">#my-epic-installation</span>) above.
+Refer to the [<span style="color:light-dark(#032563,#A5D6FF);">installation instructions</span>](<span style="text-decoration:underline;">#my-epic-installation</span>) above.
 </code></pre>
 </li>
 </ul>
 <h2 id="building-from-source">Building from Source</h2>
 <p>NDG is a tool written in Rust, and a Nix package is available for easily
 building and consuming it.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Build from cloned directory</span>
-<span style="color:#DCDCAA;">nix</span><span style="color:#CE9178;"> build .#ndg</span><span style="color:#569CD6;"> -Lv</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Build from cloned directory</span>
+<span style="color:light-dark(#702C00,#FFA657);">nix</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span><span style="color:light-dark(#032563,#A5D6FF);"> .#ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">Lv</span>
 
-<span style="color:#6A9955;"># Install on your system profile, only viable on non-NixOS</span>
-<span style="color:#DCDCAA;">nix</span><span style="color:#CE9178;"> profile add github:feel-co/ndg</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Install on your system profile, only viable on non-NixOS</span>
+<span style="color:light-dark(#702C00,#FFA657);">nix</span><span style="color:light-dark(#032563,#A5D6FF);"> profile</span><span style="color:light-dark(#032563,#A5D6FF);"> add</span><span style="color:light-dark(#032563,#A5D6FF);"> github:feel-co/ndg</span>
 </code></pre>
 <p>In the case you're planning to hack on NDG, <code>.envrc</code> is provided for Direnv
 integration and you may use <code>cargo build</code> inside a dev shell, e.g., by using
 <code>nix develop</code>.</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#6A9955;"># Result will be available in target/debug</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> cargo build</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Result will be available in target/debug</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> build</span>
 
-<span style="color:#6A9955;"># You may also build and test the documentation</span>
-<span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> cargo doc</span><span style="color:#569CD6;"> --workspace</span><span style="color:#6A9955;"> # target/doc</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> You may also build and test the documentation</span>
+<span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> cargo</span><span style="color:light-dark(#032563,#A5D6FF);"> doc</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-workspace</span><span style="color:light-dark(#66707B,#8B949E);"> #</span><span style="color:light-dark(#66707B,#8B949E);"> target/doc</span>
 </code></pre>
 <h2 id="license">License</h2>
 <!-- markdownlint-disable MD059 -->
@@ -1557,9 +1552,10 @@ if this is the case! <a href="#fnref-1" class="footnote-backref" data-footnote-b
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <ul><li><a href="#what-is-it">What is it?</a>
 <ul><li><a href="#features">Features</a>
@@ -1594,6 +1590,7 @@ if this is the case! <a href="#fnref-1" class="footnote-backref" data-footnote-b
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

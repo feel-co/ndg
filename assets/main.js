@@ -35,14 +35,12 @@ function createMobileElements() {
   const mobileToggle = document.createElement("button");
   mobileToggle.className = "mobile-sidebar-toggle";
   mobileToggle.type = "button";
-  mobileToggle.setAttribute("aria-label", "Open contents");
+  mobileToggle.setAttribute("aria-label", "Open menu");
   mobileToggle.setAttribute("aria-controls", "mobile-sidebar");
   mobileToggle.setAttribute("aria-expanded", "false");
   mobileToggle.innerHTML = `
-    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-      <line x1="3" y1="12" x2="21" y2="12"></line>
-      <line x1="3" y1="6" x2="21" y2="6"></line>
-      <line x1="3" y1="18" x2="21" y2="18"></line>
+    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+      <path d="M4 7h16M4 12h16M4 17h10"></path>
     </svg>
   `;
 
@@ -66,7 +64,11 @@ function createMobileElements() {
   mobileContainer.innerHTML = `
     <div class="mobile-sidebar-header">
       <h2 id="mobile-sidebar-title">Menu</h2>
-      <button type="button" class="mobile-sidebar-close" aria-label="Close contents">&times;</button>
+      <button type="button" class="mobile-sidebar-close" aria-label="Close menu">
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
     </div>
     <nav class="mobile-sidebar-site-nav" aria-label="Site navigation"></nav>
     <div class="mobile-sidebar-content">
@@ -84,8 +86,12 @@ function createMobileElements() {
   mobileSearchPopup.innerHTML = `
     <div class="mobile-search-container" role="document">
       <div class="mobile-search-header">
-        <input type="search" id="mobile-search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-        <button type="button" id="close-mobile-search" class="close-mobile-search" aria-label="Close search">&times;</button>
+        <input type="search" id="mobile-search-input" placeholder="Search…" aria-label="Search" autocomplete="off" />
+        <button type="button" id="close-mobile-search" class="close-mobile-search" aria-label="Close search">
+        <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="20" height="20">
+          <path d="M6 6l12 12M18 6L6 18"></path>
+        </svg>
+      </button>
       </div>
       <div id="mobile-search-results" class="mobile-search-results" role="region" aria-live="polite" aria-label="Search results"></div>
     </div>
@@ -112,18 +118,18 @@ function highlightTextInContent(container, terms, signal) {
 
   function highlightNode(node) {
     if (node.nodeType === Node.TEXT_NODE) {
-      const text = node.textContent;
-      // Use match instead of test to avoid regex state issues
-      if (text.match(regex)) {
-        const span = document.createElement("span");
-        // Create a fresh regex for replace to avoid state issues
-        const replaceRegex = new RegExp(`(${pattern})`, "gi");
-        span.innerHTML = text.replace(
-          replaceRegex,
-          '<mark class="search-highlight">$1</mark>',
-        );
-        node.replaceWith(...Array.from(span.childNodes));
-      }
+      // The capture group puts each match at an odd index.
+      const parts = node.textContent.split(regex);
+      if (parts.length === 1) return;
+      node.replaceWith(
+        ...parts.map((part, index) => {
+          if (index % 2 === 0) return part;
+          const mark = document.createElement("mark");
+          mark.className = "search-highlight";
+          mark.textContent = part;
+          return mark;
+        }),
+      );
     } else if (
       node.nodeType === Node.ELEMENT_NODE &&
       !skipTags.has(node.tagName)
@@ -134,13 +140,16 @@ function highlightTextInContent(container, terms, signal) {
 
   highlightNode(container);
 
+  // The browser already scrolls to the section that a link selects.
+  if (window.location.hash) return;
+
   // Scroll to first highlight after a brief delay
   schedulePageTask(
     signal,
     () => {
       const firstHighlight = container.querySelector(".search-highlight");
       if (firstHighlight) {
-        firstHighlight.scrollIntoView({ behavior: "smooth", block: "center" });
+        firstHighlight.scrollIntoView({ block: "center" });
         firstHighlight.classList.add("search-highlight-active");
       }
     },
@@ -214,6 +223,18 @@ function initScrollSpy(signal) {
       }
     }
 
+    // The last sections of a page can be too short to reach the threshold.
+    const root = document.documentElement;
+    if (
+      window.scrollY > 0 &&
+      window.scrollY + window.innerHeight >= root.scrollHeight - 2
+    ) {
+      const id = decodeURIComponent(window.location.hash.slice(1));
+      const target = pairs.find(({ heading }) => heading.id === id);
+      const isVisible = target?.heading.getBoundingClientRect().top >= 0;
+      currentPair = isVisible ? target : pairs.at(-1);
+    }
+
     const newLink = currentPair?.link ?? null;
 
     if (newLink !== activeLink) {
@@ -224,8 +245,29 @@ function initScrollSpy(signal) {
         newLink.classList.add("active");
       }
       activeLink = newLink;
+      moveMarker();
     }
   }
+
+  const list = pageToc.querySelector(".page-toc-list");
+  function moveMarker() {
+    if (!activeLink) {
+      list.style.removeProperty("--marker-height");
+      return;
+    }
+    const top =
+      activeLink.getBoundingClientRect().top -
+      list.getBoundingClientRect().top;
+    list.style.setProperty("--marker-top", `${top}px`);
+    list.style.setProperty("--marker-height", `${activeLink.offsetHeight}px`);
+    const view = pageToc.getBoundingClientRect();
+    const link = activeLink.getBoundingClientRect();
+    if (link.top < view.top || link.bottom > view.bottom) {
+      pageToc.scrollTop += link.top - view.top - pageToc.clientHeight / 2;
+    }
+  }
+
+  window.addEventListener("resize", moveMarker, { passive: true, signal });
 
   // Scroll event handler
   let frame = 0;
@@ -485,6 +527,73 @@ function setupOptionKeyboardNavigation(signal) {
   );
 }
 
+function announce(message) {
+  let region = document.getElementById("ndg-status");
+  if (!region) {
+    region = document.createElement("div");
+    region.id = "ndg-status";
+    region.className = "visually-hidden";
+    region.setAttribute("role", "status");
+    document.body.append(region);
+  }
+  // Screen readers ignore an update to the same text, so clear it first.
+  region.textContent = "";
+  setTimeout(() => {
+    region.textContent = message;
+  }, 50);
+}
+
+function showCopied(button, message) {
+  button.classList.add("copied");
+  announce(message);
+  clearTimeout(button.copiedTimeout);
+  button.copiedTimeout = setTimeout(
+    () => button.classList.remove("copied"),
+    1600,
+  );
+}
+
+// Skip option values since they are short and numerous.
+function setupCodeCopy(content) {
+  if (!content || !navigator.clipboard) return;
+  content.querySelectorAll("pre").forEach((pre) => {
+    if (pre.closest(".option, .code-block, h1, h2, h3, h4, h5, h6")) return;
+    const wrapper = document.createElement("div");
+    wrapper.className = "code-block";
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "code-copy";
+    button.setAttribute("aria-label", "Copy code");
+    button.title = "Copy code";
+    button.addEventListener("click", () => {
+      navigator.clipboard
+        .writeText(pre.textContent.trimEnd())
+        .then(() => showCopied(button, "Code copied"))
+        .catch((error) => {
+          console.error("Could not copy code:", error);
+          announce("Could not copy the code");
+        });
+    });
+    pre.replaceWith(wrapper);
+    wrapper.append(pre, button);
+  });
+}
+
+// `:target` does not update on `history.pushState`.
+function highlightOption(option) {
+  // The filter can hide the option that a link selects.
+  const filter = document.getElementById("options-filter");
+  if (option.hidden && filter) {
+    filter.value = "";
+    filter.dispatchEvent(new Event("change"));
+  }
+
+  document
+    .querySelectorAll(".option.highlight")
+    .forEach((previous) => previous.classList.remove("highlight"));
+  option.classList.add("highlight");
+}
+
 let optionScrollRequest = 0;
 
 function scrollToOption(element) {
@@ -508,16 +617,11 @@ function scrollToOption(element) {
   });
 }
 
-function setupOptionTocNavigation() {
+function setupOptionNavigation() {
   document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const link = event.target.closest('a[href^="#"]');
-    if (
-      !link ||
-      !link.closest('.options-page [data-section="toc"] .toc-list')
-    ) {
-      return;
-    }
+    if (!isPlainNavigationClick(event)) return;
+    const link = event.target.closest('.options-page a[href^="#option-"]');
+    if (!link) return;
 
     const target = document.getElementById(
       decodeURIComponent(link.hash.slice(1)),
@@ -526,6 +630,7 @@ function setupOptionTocNavigation() {
 
     event.preventDefault();
     history.pushState(null, "", link.hash);
+    highlightOption(target);
     scrollToOption(target);
   });
 }
@@ -542,7 +647,7 @@ function setupOptionChunkLoading(signal) {
     manifest = JSON.parse(manifestElement.textContent);
   } catch {
     if (status)
-      status.textContent = "The remaining options could not be loaded.";
+      status.textContent = "The remaining options could not be loaded. Reload the page to try again.";
     return null;
   }
 
@@ -556,7 +661,7 @@ function setupOptionChunkLoading(signal) {
     if (loaded === chunks.length) {
       status.remove();
     } else {
-      status.textContent = `Loaded ${loaded + 1} of ${chunks.length + 1} option chunks.`;
+      status.textContent = `Loaded ${loaded + 1} of ${chunks.length + 1} parts. More options load as you scroll.`;
     }
   };
 
@@ -581,8 +686,8 @@ function setupOptionChunkLoading(signal) {
       .catch((error) => {
         if (error.name === "AbortError") return;
         chunk.classList.add("options-chunk-error");
-        chunk.textContent = "This option chunk could not be loaded.";
-        if (status) status.textContent = "Some options could not be loaded.";
+        chunk.textContent = "These options could not be loaded. Reload the page to try again.";
+        if (status) status.textContent = "Some options could not be loaded. Reload the page to try again.";
         throw error;
       });
     requests.set(index, request);
@@ -604,7 +709,7 @@ function setupOptionChunkLoading(signal) {
     if (signal.aborted) return;
     const target = document.getElementById(id);
     if (!target?.classList.contains("option")) return;
-    target.classList.add("highlight");
+    highlightOption(target);
     scrollToOption(target);
   };
 
@@ -787,6 +892,7 @@ function setupListFilter(
 
   const filterResults = document.createElement("div");
   filterResults.className = "filter-results";
+  filterResults.setAttribute("role", "status");
   input.parentNode.insertBefore(filterResults, input.nextSibling);
 
   const isMobile =
@@ -853,10 +959,19 @@ function setupListFilter(
     });
 
     if (searchTerm !== "" && matches.length < totalCount) {
-      filterResults.textContent = `Showing ${matches.length} of ${totalCount} ${noun}`;
-      filterResults.style.display = "block";
+      filterResults.textContent =
+        matches.length === 0
+          ? `No matching ${noun}`
+          : `${matches.length} of ${totalCount} ${noun}`;
     } else {
-      filterResults.style.display = "none";
+      filterResults.textContent = "";
+    }
+
+    if (
+      container.getBoundingClientRect().top <
+      input.getBoundingClientRect().top
+    ) {
+      container.scrollIntoView({ behavior: "instant" });
     }
   };
 
@@ -866,6 +981,7 @@ function setupListFilter(
   };
 
   input.addEventListener("input", debounce, { signal });
+  input.addEventListener("change", () => void applyFilter(), { signal });
   input.addEventListener(
     "keydown",
     (e) => {
@@ -907,7 +1023,11 @@ function markActiveNav() {
     const linkPath = normalize(
       new URL(link.getAttribute("href"), window.location.href).pathname,
     );
-    if (linkPath && linkPath === here) {
+    // Treat split option pages as active under the options nav link.
+    const ownsPage =
+      document.body.classList.contains("options-page") &&
+      link.getAttribute("href") === document.documentElement.dataset.optionsPath;
+    if (linkPath && (linkPath === here || ownsPage)) {
       link.closest("li")?.classList.add("active");
     }
   });
@@ -1109,17 +1229,9 @@ function setupOptionsPage(signal, content) {
     if (targetElement) {
       if (targetElement.classList.contains("option")) {
         schedulePageTask(signal, () => scrollToOption(targetElement), 100);
-        targetElement.classList.add("highlight");
+        highlightOption(targetElement);
       } else {
-        schedulePageTask(
-          signal,
-          () => {
-            const offset =
-              targetElement.getBoundingClientRect().top + window.scrollY - 80;
-            window.scrollTo({ top: offset, behavior: "smooth" });
-          },
-          0,
-        );
+        schedulePageTask(signal, () => targetElement.scrollIntoView(), 0);
       }
     }
   }
@@ -1217,8 +1329,6 @@ function initializePage() {
   }
 
   if (sidebarToggle) {
-    syncSidebarToggle();
-
     sidebarToggle.addEventListener(
       "click",
       function () {
@@ -1267,19 +1377,30 @@ function initializePage() {
         heading.id = id;
       }
 
-      // Make the entire heading clickable
+      if (!heading.closest(".lib-entry") && !heading.querySelector("a")) {
+        const anchor = document.createElement("a");
+        anchor.className = "heading-anchor";
+        anchor.href = `#${heading.id}`;
+        anchor.setAttribute(
+          "aria-label",
+          `Link to section: ${heading.textContent.trim()}`,
+        );
+        (heading.querySelector("pre") ?? heading).append(anchor);
+      }
+
       heading.addEventListener(
         "click",
-        function () {
-          const id = this.id;
-          history.pushState(null, null, "#" + id);
+        function (event) {
+          const link =
+            event.target instanceof Element && event.target.closest("a[href]");
+          if (link && !link.classList.contains("heading-anchor")) return;
+          // Ignore clicks that finish a text selection.
+          if (!link && window.getSelection()?.toString()) return;
+          if (!isPlainNavigationClick(event)) return;
 
-          // Scroll with offset
-          const offset = this.getBoundingClientRect().top + window.scrollY - 80;
-          window.scrollTo({
-            top: offset,
-            behavior: "smooth",
-          });
+          event.preventDefault();
+          history.pushState(null, "", `#${this.id}`);
+          this.scrollIntoView();
         },
         { signal },
       );
@@ -1344,21 +1465,16 @@ function initializePage() {
 
       navigator.clipboard
         .writeText(url.toString())
-        .then(function () {
-          const feedback = copyLink.nextElementSibling;
-          if (!feedback) return;
-          feedback.style.display = "inline";
-
-          setTimeout(function () {
-            feedback.style.display = "none";
-          }, 2000);
-        })
-        .catch(function (err) {
-          console.error("Could not copy link: ", err);
+        .then(() => showCopied(copyLink, "Link copied"))
+        .catch((error) => {
+          console.error("Could not copy link:", error);
+          announce("Could not copy the link");
         });
     },
     { signal },
   );
+
+  setupCodeCopy(content);
 
   setupOptionsPage(signal, content);
 
@@ -1511,19 +1627,7 @@ function setupThemeToggle() {
 
 // Below this width, the open sidebar covers the centered content. Keep in
 // sync with the `<head>` script of the templates and with `default.css`.
-const NARROW_SIDEBAR_QUERY = "(max-width: 1399px)";
-
-function syncSidebarToggle() {
-  const sidebarToggle = document.querySelector(".sidebar-toggle");
-  if (!sidebarToggle) return;
-  const isCollapsed =
-    document.documentElement.classList.contains("sidebar-collapsed");
-  sidebarToggle.setAttribute("aria-expanded", String(!isCollapsed));
-  sidebarToggle.setAttribute(
-    "aria-label",
-    isCollapsed ? "Expand sidebar" : "Collapse sidebar",
-  );
-}
+const NARROW_SIDEBAR_QUERY = "(max-width: 1099px)";
 
 function setSidebarCollapsed(collapsed) {
   // A hidden sidebar cannot keep the focus, thus move it to the toggle.
@@ -1535,7 +1639,6 @@ function setSidebarCollapsed(collapsed) {
   }
   document.documentElement.classList.toggle("sidebar-collapsed", collapsed);
   document.body.classList.toggle("sidebar-collapsed", collapsed);
-  syncSidebarToggle();
 }
 
 function storedSidebarCollapsed() {
@@ -1625,7 +1728,7 @@ function initializeGlobalBehavior() {
   setupSidebarScrollMemory();
   setupGlobalShortcuts();
   setupNavbarKeyboardNavigation();
-  setupOptionTocNavigation();
+  setupOptionNavigation();
   setupClientNavigation();
   setupThemeToggle();
 }

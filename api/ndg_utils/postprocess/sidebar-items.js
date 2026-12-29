@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"fn":["process_css","process_html","process_js"]};
+window.SIDEBAR_ITEMS = {"fn":["process_css","process_html","process_js","unwrap_fragments"]};

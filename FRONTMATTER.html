@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -162,9 +147,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <html><head></head><body><h1 id="frontmatter">Frontmatter</h1>
 <p>NDG supports TOML frontmatter in Markdown documents, allowing you to set
 per-page metadata and control rendering behaviour without touching your
@@ -173,19 +168,19 @@ site-wide configuration.</p>
 <p>Frontmatter must appear at the very beginning of the file, delimited by <code>+++</code> on
 its own line. The block is parsed as TOML and stripped from the document before
 the Markdown processor sees it.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "My Custom Page Title"</span>
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "A short description of this page."</span>
-<span style="color:#9CDCFE;">author</span> =<span style="color:#CE9178;"> "Jane Doe"</span>
-<span style="color:#9CDCFE;">template</span> =<span style="color:#CE9178;"> "custom"</span>
-<span style="color:#9CDCFE;">toc</span> =<span style="color:#569CD6;"> false</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Custom Page Title</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">A short description of this page.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+author =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Jane Doe</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+template =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">custom</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+toc =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
 
-[extra]
-<span style="color:#9CDCFE;">version</span> =<span style="color:#CE9178;"> "1.2.0"</span>
-<span style="color:#9CDCFE;">status</span> =<span style="color:#CE9178;"> "stable"</span>
-<span style="color:#F44747;">+++</span>
+[<span style="color:light-dark(#702C00,#FFA657);">extra</span>]
+version =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">1.2.0</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+status =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">stable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 
-<span style="color:#6A9955;"># Regular markdown begins here</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> Regular markdown begins here</span>
 </code></pre>
 <div class="admonition important">
 <p class="admonition-title">Important</p>
@@ -202,9 +197,9 @@ frontmatter were present.</p>
 <li>The <code>{{ title }}</code> template variable</li>
 <li>The <code>{{ page.title }}</code> template variable</li>
 </ul>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "Getting Started with NDG"</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Getting Started with NDG</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <p>If omitted, NDG falls back to the first H1 heading, then to the site-wide
 <code>title</code> from your configuration.</p>
@@ -213,23 +208,23 @@ frontmatter were present.</p>
 OpenGraph is configured, as <code>og:description</code>. Takes precedence over any
 <code>description</code> key set in the global <code>[meta.tags]</code> configuration for this page
 only.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "A step-by-step guide to installing and configuring NDG."</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">A step-by-step guide to installing and configuring NDG.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <h3 id="author"><code>author</code></h3>
 <p>Per-page author. Injected as <code>&lt;meta name="author"&gt;</code>. Overrides any <code>author</code> key
 in the global <code>[meta.tags]</code> configuration for this page only.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">author</span> =<span style="color:#CE9178;"> "Jane Doe"</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+author =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Jane Doe</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <h3 id="template"><code>template</code></h3>
 <p>Name of the template file to use for this page instead of the default template
 resolution. The <code>.html</code> extension is optional.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">template</span> =<span style="color:#CE9178;"> "landing"</span><span style="color:#6A9955;">   # uses landing.html from your template directory</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+template =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">landing</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#66707B,#8B949E);">   #</span><span style="color:light-dark(#66707B,#8B949E);"> uses landing.html from your template directory</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <p>Template resolution order when this field is set:</p>
 <ol>
@@ -241,35 +236,35 @@ specific template, then <code>default.html</code></li>
 <p>Boolean. When set to <code>false</code>, suppresses the table of contents for this page.
 Useful for pages where a TOC would be redundant or distracting, such as landing
 pages or short reference pages.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">toc</span> =<span style="color:#569CD6;"> false</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+toc =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <p>Defaults to <code>true</code> (TOC is generated whenever headings are present).</p>
 <h3 id="tags"><code>tags</code></h3>
 <p>Per-page tags, as a list of strings. Injected as <code>&lt;meta name="keywords"&gt;</code> and
 take precedence over the global <code>meta.tags.keywords</code> configuration for this page
 only.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">tags</span> = [<span style="color:#CE9178;">"nix"</span>,<span style="color:#CE9178;"> "configuration"</span>,<span style="color:#CE9178;"> "modules"</span>]
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+tags = [<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">nix</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">configuration</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>,<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">modules</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>]
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <h3 id="extra"><code>extra</code></h3>
 <p>Arbitrary user-defined data, as a TOML table. The entire table is serialised and
 made available in Tera templates as <code>{{ page.extra }}</code>. Individual keys are
 accessible via <code>{{ page.extra.key }}</code>.</p>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-[extra]
-<span style="color:#9CDCFE;">version</span> =<span style="color:#CE9178;"> "1.2.0"</span>
-<span style="color:#9CDCFE;">status</span> =<span style="color:#CE9178;"> "stable"</span>
-<span style="color:#9CDCFE;">badge</span> =<span style="color:#CE9178;"> "https://example.com/badge.svg"</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+[<span style="color:light-dark(#702C00,#FFA657);">extra</span>]
+version =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">1.2.0</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+status =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">stable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+badge =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">https://example.com/badge.svg</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <p>In a custom template:</p>
 <pre class="highlight"><code class="language-html">{% if page.extra.version %}
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">span</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"version-badge"</span><span style="color:#808080;">&gt;</span>v{{ page.extra.version }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">span</span><span style="color:#808080;">&gt;</span>
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">span</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">version-badge</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;v{{ page.extra.version }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">span</span>&gt;
 {% endif %} {% if page.extra.status == "stable" %}
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">span</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"badge stable"</span><span style="color:#808080;">&gt;</span>Stable<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">span</span><span style="color:#808080;">&gt;</span>
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">span</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">badge stable</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;Stable&lt;/<span style="color:light-dark(#024C1A,#7EE787);">span</span>&gt;
 {% endif %}
 </code></pre>
 <h2 id="template-variables">Template Variables</h2>
@@ -325,13 +320,13 @@ regardless of whether they affect rendering automatically:</p>
 <!--markdownlint-enable MD013-->
 <p>Example template usage:</p>
 <pre class="highlight"><code class="language-html">{% if page.description %}
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> name</span>=<span style="color:#CE9178;">"description"</span><span style="color:#9CDCFE;"> content</span>=<span style="color:#CE9178;">"{{ page.description }}"</span><span style="color:#808080;"> /&gt;</span>
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">meta</span><span style="color:light-dark(#023B95,#79C0FF);"> name</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">description</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> content</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">{{ page.description }}</span><span style="color:light-dark(#032563,#A5D6FF);">"</span> /&gt;
 {% endif %} {% if page.extra %}
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"page-meta"</span><span style="color:#808080;">&gt;</span>
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">page-meta</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
   {% if page.extra.status %}
-<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">span</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"status"</span><span style="color:#808080;">&gt;</span>{{ page.extra.status }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">span</span><span style="color:#808080;">&gt;</span>
+  &lt;<span style="color:light-dark(#024C1A,#7EE787);">span</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">status</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;{{ page.extra.status }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">span</span>&gt;
   {% endif %}
-<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+&lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
 {% endif %}
 </code></pre>
 <h2 id="interaction-with-global-configuration">Interaction with Global Configuration</h2>
@@ -373,35 +368,35 @@ the affected page only. All other pages remain unaffected.</p>
 </table>
 <h2 id="examples">Examples</h2>
 <h3 id="landing-page-without-a-toc">Landing page without a TOC</h3>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "Welcome"</span>
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "NDG documentation home."</span>
-<span style="color:#9CDCFE;">toc</span> =<span style="color:#569CD6;"> false</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Welcome</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">NDG documentation home.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+toc =<span style="color:light-dark(#023B95,#79C0FF);"> false</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 
-<span style="color:#F44747;">NDG is a fast documentation generator for Nix-adjacent projects...</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">NDG </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">is </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">a </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">fast </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">documentation </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">generator </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">for </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">Nix-adjacent </span><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">projects...</span>
 </code></pre>
 <h3 id="page-with-a-custom-template-and-metadata">Page with a custom template and metadata</h3>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-<span style="color:#9CDCFE;">title</span> =<span style="color:#CE9178;"> "API Reference"</span>
-<span style="color:#9CDCFE;">description</span> =<span style="color:#CE9178;"> "Complete API reference for the ndg-commonmark library."</span>
-<span style="color:#9CDCFE;">template</span> =<span style="color:#CE9178;"> "reference"</span>
-<span style="color:#9CDCFE;">author</span> =<span style="color:#CE9178;"> "feel-co"</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+title =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">API Reference</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+description =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">Complete API reference for the ndg-commonmark library.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+template =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">reference</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+author =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">feel-co</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[extra]
-<span style="color:#9CDCFE;">version</span> =<span style="color:#CE9178;"> "2.6.0"</span>
-<span style="color:#F44747;">+++</span>
+[<span style="color:light-dark(#702C00,#FFA657);">extra</span>]
+version =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">2.6.0</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <h3 id="passing-arbitrary-data-to-a-custom-template">Passing arbitrary data to a custom template</h3>
-<pre class="highlight"><code class="language-toml"><span style="color:#F44747;">+++</span>
-[extra]
-<span style="color:#9CDCFE;">callout</span> =<span style="color:#CE9178;"> "This page documents experimental features."</span>
-<span style="color:#9CDCFE;">gh_issue</span> =<span style="color:#B5CEA8;"> 42</span>
-<span style="color:#F44747;">+++</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
+[<span style="color:light-dark(#702C00,#FFA657);">extra</span>]
+callout =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">This page documents experimental features.</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+gh_issue =<span style="color:light-dark(#023B95,#79C0FF);"> 42</span>
+<span style="color:light-dark(#6E011A,#FFA198);font-style:italic;">+++</span>
 </code></pre>
 <p>In your template:</p>
 <pre class="highlight"><code class="language-html">{% if page.extra.callout %}
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"callout warning"</span><span style="color:#808080;">&gt;</span>{{ page.extra.callout }}<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">callout warning</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;{{ page.extra.callout }}&lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
 {% endif %}
 </code></pre>
 </body></html>
@@ -435,9 +430,10 @@ the affected page only. All other pages remain unaffected.</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#frontmatter">Frontmatter</a>
 <ul><li><a href="#syntax">Syntax</a>
@@ -459,6 +455,7 @@ the affected page only. All other pages remain unaffected.</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

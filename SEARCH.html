@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -155,9 +140,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <html><head></head><body><h1 id="search">Search</h1>
 <p>NDG includes a built-in search system that indexes your documentation pages and
 their headings, enabling quick navigation through your content. Search is
@@ -165,12 +160,12 @@ optional and can be configured to control indexing depth and behavior.</p>
 <h2 id="configuration">Configuration</h2>
 <p>Search behavior is configured through the <code>[search]</code> section in your <code>ndg.toml</code>
 file or via CLI flags.</p>
-<pre class="highlight"><code class="language-toml">[search]
-<span style="color:#9CDCFE;">enable</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">max_heading_level</span> =<span style="color:#B5CEA8;"> 3</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">search</span>]
+enable =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+max_heading_level =<span style="color:light-dark(#023B95,#79C0FF);"> 3</span>
 </code></pre>
 <p>Or using CLI overrides:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#CE9178;"> html</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> search.enable=</span><span style="color:#569CD6;">true --config</span><span style="color:#CE9178;"> search.max_heading_level=</span><span style="color:#B5CEA8;">4</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.enable=</span><span style="color:light-dark(#023B95,#79C0FF);">true</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> search.max_heading_level=</span><span style="color:light-dark(#023B95,#79C0FF);">4</span>
 </code></pre>
 <h2 id="options">Options</h2>
 <!-- markdownlint-disable MD013 -->
@@ -294,9 +289,10 @@ shown, preventing irrelevant section matches from cluttering results.</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#search">Search</a>
 <ul><li><a href="#configuration">Configuration</a>
@@ -311,6 +307,7 @@ shown, preventing irrelevant section matches from cluttering results.</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -159,9 +144,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <html><head></head><body><h1 id="postprocessing">Postprocessing</h1>
 <p>NDG supports postprocessing of generated HTML, CSS, and JavaScript files to
 optimize output size and performance. Postprocessing is optional and disabled by
@@ -169,16 +164,16 @@ default, however, testing and bug reports are welcome :)</p>
 <h2 id="configuration">Configuration</h2>
 <p>Configure postprocessing in the <code>[postprocess]</code> section of <code>ndg.toml</code> or use
 the <code>--config</code> command-line override.</p>
-<pre class="highlight"><code class="language-toml">[postprocess]
-<span style="color:#9CDCFE;">minify_html</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">minify_css</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">minify_js</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>]
+minify_html =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+minify_css =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+minify_js =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-[postprocess.html]
-<span style="color:#9CDCFE;">remove_comments</span> =<span style="color:#569CD6;"> true</span>
+[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>.<span style="color:light-dark(#702C00,#FFA657);">html</span>]
+remove_comments =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <p>Or, alternatively, by using CLI overrides:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">ndg</span><span style="color:#569CD6;"> --config</span><span style="color:#CE9178;"> postprocess.minify_html=</span><span style="color:#569CD6;">true</span><span style="color:#CE9178;"> html</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">ndg</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-config</span><span style="color:light-dark(#032563,#A5D6FF);"> postprocess.minify_html=</span><span style="color:light-dark(#023B95,#79C0FF);">true</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span>
 </code></pre>
 <h2 id="options">Options</h2>
 <h3 id="top-level-options">Top-Level Options</h3>
@@ -255,35 +250,35 @@ you are aiming for the absolutely fastest document generation.</p>
 and set <code>postprocess.minify_html = true</code>. The <code>postprocess.minify_js</code> option
 controls standalone JavaScript files independently.</p>
 <p>For example, for a given config:</p>
-<pre class="highlight"><code class="language-toml">[postprocess]
-<span style="color:#9CDCFE;">minify_html</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>]
+minify_html =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-[postprocess.html]
-<span style="color:#9CDCFE;">remove_comments</span> =<span style="color:#569CD6;"> false</span><span style="color:#6A9955;">  # keep HTML comments</span>
+[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>.<span style="color:light-dark(#702C00,#FFA657);">html</span>]
+remove_comments =<span style="color:light-dark(#023B95,#79C0FF);"> false</span><span style="color:light-dark(#66707B,#8B949E);">  #</span><span style="color:light-dark(#66707B,#8B949E);"> keep HTML comments</span>
 </code></pre>
 <p>and the input:</p>
-<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;!</span><span style="color:#569CD6;">DOCTYPE</span><span style="color:#9CDCFE;"> html</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">&lt;</span><span style="color:#569CD6;">html</span><span style="color:#9CDCFE;"> lang</span>=<span style="color:#CE9178;">"en"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> charset</span>=<span style="color:#CE9178;">"UTF-8"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>Sample Page<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">head</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">  &lt;</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
-<span style="color:#6A9955;">    &lt;!-- This is a comment --&gt;</span>
-<span style="color:#808080;">    &lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">"container"</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>Hello World<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">      &lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
+<pre class="highlight"><code class="language-html">&lt;!<span style="color:light-dark(#024C1A,#7EE787);">DOCTYPE</span><span style="color:light-dark(#023B95,#79C0FF);"> html</span>&gt;
+&lt;<span style="color:light-dark(#024C1A,#7EE787);">html</span><span style="color:light-dark(#023B95,#79C0FF);"> lang</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">en</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+  &lt;<span style="color:light-dark(#024C1A,#7EE787);">head</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">meta</span><span style="color:light-dark(#023B95,#79C0FF);"> charset</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">UTF-8</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;Sample Page&lt;/<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;
+  &lt;/<span style="color:light-dark(#024C1A,#7EE787);">head</span>&gt;
+  &lt;<span style="color:light-dark(#024C1A,#7EE787);">body</span>&gt;
+<span style="color:light-dark(#66707B,#8B949E);">    &lt;!--</span><span style="color:light-dark(#66707B,#8B949E);"> This is a comment </span><span style="color:light-dark(#66707B,#8B949E);">--&gt;</span>
+    &lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">container</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>&gt;
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;Hello World&lt;/<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;
+      &lt;<span style="color:light-dark(#024C1A,#7EE787);">p</span>&gt;
         This is a paragraph with lots of whitespace.
-<span style="color:#808080;">      &lt;/</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">    &lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span>
-<span style="color:#6A9955;">    &lt;!-- Another comment --&gt;</span>
-<span style="color:#808080;">  &lt;/</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span>
-<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">html</span><span style="color:#808080;">&gt;</span>
+      &lt;/<span style="color:light-dark(#024C1A,#7EE787);">p</span>&gt;
+    &lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;
+<span style="color:light-dark(#66707B,#8B949E);">    &lt;!--</span><span style="color:light-dark(#66707B,#8B949E);"> Another comment </span><span style="color:light-dark(#66707B,#8B949E);">--&gt;</span>
+  &lt;/<span style="color:light-dark(#024C1A,#7EE787);">body</span>&gt;
+&lt;/<span style="color:light-dark(#024C1A,#7EE787);">html</span>&gt;
 </code></pre>
 <p>You will receive the following output:</p>
 <!-- markdownlint-disable MD013 -->
 <!-- deno-fmt-ignore -->
-<pre class="highlight"><code class="language-html"><span style="color:#808080;">&lt;!</span><span style="color:#569CD6;">doctype</span><span style="color:#9CDCFE;"> html</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">html</span><span style="color:#9CDCFE;"> lang</span>=<span style="color:#CE9178;">en</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">meta</span><span style="color:#9CDCFE;"> charset</span>=<span style="color:#CE9178;">UTF-8</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;</span>Sample Page<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">title</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">body</span><span style="color:#808080;">&gt;</span><span style="color:#6A9955;">&lt;!-- This is a comment --&gt;</span><span style="color:#808080;">&lt;</span><span style="color:#569CD6;">div</span><span style="color:#9CDCFE;"> class</span>=<span style="color:#CE9178;">container</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;</span>Hello World<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">h1</span><span style="color:#808080;">&gt;&lt;</span><span style="color:#569CD6;">p</span><span style="color:#808080;">&gt;</span>This is a paragraph with lots of whitespace.<span style="color:#808080;">&lt;/</span><span style="color:#569CD6;">div</span><span style="color:#808080;">&gt;</span><span style="color:#6A9955;">&lt;!-- Another comment --&gt;</span>
+<pre class="highlight"><code class="language-html">&lt;!<span style="color:light-dark(#024C1A,#7EE787);">doctype</span><span style="color:light-dark(#023B95,#79C0FF);"> html</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">html</span><span style="color:light-dark(#023B95,#79C0FF);"> lang</span>=<span style="color:light-dark(#032563,#A5D6FF);">en</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">meta</span><span style="color:light-dark(#023B95,#79C0FF);"> charset</span>=<span style="color:light-dark(#032563,#A5D6FF);">UTF-8</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;Sample Page&lt;/<span style="color:light-dark(#024C1A,#7EE787);">title</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">body</span>&gt;<span style="color:light-dark(#66707B,#8B949E);">&lt;!--</span><span style="color:light-dark(#66707B,#8B949E);"> This is a comment </span><span style="color:light-dark(#66707B,#8B949E);">--&gt;</span>&lt;<span style="color:light-dark(#024C1A,#7EE787);">div</span><span style="color:light-dark(#023B95,#79C0FF);"> class</span>=<span style="color:light-dark(#032563,#A5D6FF);">container</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;Hello World&lt;/<span style="color:light-dark(#024C1A,#7EE787);">h1</span>&gt;&lt;<span style="color:light-dark(#024C1A,#7EE787);">p</span>&gt;This is a paragraph with lots of whitespace.&lt;/<span style="color:light-dark(#024C1A,#7EE787);">div</span>&gt;<span style="color:light-dark(#66707B,#8B949E);">&lt;!--</span><span style="color:light-dark(#66707B,#8B949E);"> Another comment </span><span style="color:light-dark(#66707B,#8B949E);">--&gt;</span>
 </code></pre>
 
 <h3 id="css-minification">CSS Minification</h3>
@@ -297,35 +292,35 @@ provided by the default template. While enabled, NDG:</p>
 <li>Validates CSS syntax during processing</li>
 </ul>
 <p>For example, for a given config:</p>
-<pre class="highlight"><code class="language-toml">[postprocess]
-<span style="color:#9CDCFE;">minify_css</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>]
+minify_css =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <p>and the input:</p>
-<pre class="highlight"><code class="language-css"><span style="color:#D7BA7D;">body</span> {
-<span style="color:#9CDCFE;">  margin</span>:<span style="color:#B5CEA8;"> 0</span>;
-<span style="color:#9CDCFE;">  padding</span>:<span style="color:#B5CEA8;"> 0</span>;
-<span style="color:#9CDCFE;">  font-family</span>:<span style="color:#CE9178;"> Arial</span>,<span style="color:#CE9178;"> sans-serif</span>;
+<pre class="highlight"><code class="language-css"><span style="color:light-dark(#024C1A,#7EE787);">body</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">  margin</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 0</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  padding</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 0</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  font-family</span>:<span style="color:light-dark(#023B95,#79C0FF);"> Arial</span>,<span style="color:light-dark(#023B95,#79C0FF);"> sans-serif</span>;
 }
 
-<span style="color:#D7BA7D;">.container</span> {
-<span style="color:#9CDCFE;">  max-width</span>:<span style="color:#B5CEA8;"> 1200px</span>;
-<span style="color:#9CDCFE;">  margin</span>:<span style="color:#B5CEA8;"> 0</span><span style="color:#CE9178;"> auto</span>;
-<span style="color:#9CDCFE;">  padding</span>:<span style="color:#B5CEA8;"> 20px</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">.</span><span style="color:light-dark(#023B95,#79C0FF);">container</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">  max-width</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 1200</span><span style="color:light-dark(#A0111F,#FF7B72);">px</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  margin</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 0</span><span style="color:light-dark(#023B95,#79C0FF);"> auto</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  padding</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 20</span><span style="color:light-dark(#A0111F,#FF7B72);">px</span>;
 }
 
-<span style="color:#D7BA7D;">h1</span> {
-<span style="color:#9CDCFE;">  color</span>:<span style="color:#CE9178;"> #333333</span>;
-<span style="color:#9CDCFE;">  font-size</span>:<span style="color:#B5CEA8;"> 2em</span>;
+<span style="color:light-dark(#024C1A,#7EE787);">h1</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">  color</span>:<span style="color:light-dark(#023B95,#79C0FF);"> #</span><span style="color:light-dark(#023B95,#79C0FF);">333333</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  font-size</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 2</span><span style="color:light-dark(#A0111F,#FF7B72);">em</span>;
 }
 
-<span style="color:#D7BA7D;">p</span> {
-<span style="color:#9CDCFE;">  color</span>:<span style="color:#CE9178;"> #666666</span>;
-<span style="color:#9CDCFE;">  line-height</span>:<span style="color:#B5CEA8;"> 1.6</span>;
+<span style="color:light-dark(#024C1A,#7EE787);">p</span> {
+<span style="color:light-dark(#023B95,#79C0FF);">  color</span>:<span style="color:light-dark(#023B95,#79C0FF);"> #</span><span style="color:light-dark(#023B95,#79C0FF);">666666</span>;
+<span style="color:light-dark(#023B95,#79C0FF);">  line-height</span>:<span style="color:light-dark(#023B95,#79C0FF);"> 1.6</span>;
 }
 </code></pre>
 <p>You will receive the following output:</p>
 <!-- deno-fmt-ignore -->
-<pre class="highlight"><code class="language-css"><span style="color:#D7BA7D;">body</span>{<span style="color:#9CDCFE;">margin</span>:<span style="color:#B5CEA8;">0</span>;<span style="color:#9CDCFE;">padding</span>:<span style="color:#B5CEA8;">0</span>;<span style="color:#9CDCFE;">font-family</span>:<span style="color:#CE9178;">Arial</span>,<span style="color:#CE9178;">sans-serif</span>}<span style="color:#D7BA7D;">.container</span>{<span style="color:#9CDCFE;">max-width</span>:<span style="color:#B5CEA8;">1200px</span>;<span style="color:#9CDCFE;">margin</span>:<span style="color:#B5CEA8;">0</span><span style="color:#CE9178;"> auto</span>;<span style="color:#9CDCFE;">padding</span>:<span style="color:#B5CEA8;">20px</span>}<span style="color:#D7BA7D;">h1</span>{<span style="color:#9CDCFE;">color</span>:<span style="color:#CE9178;">#333</span>;<span style="color:#9CDCFE;">font-size</span>:<span style="color:#B5CEA8;">2em</span>}<span style="color:#D7BA7D;">p</span>{<span style="color:#9CDCFE;">color</span>:<span style="color:#CE9178;">#666</span>;<span style="color:#9CDCFE;">line-height</span>:<span style="color:#B5CEA8;">1.6</span>}
+<pre class="highlight"><code class="language-css"><span style="color:light-dark(#024C1A,#7EE787);">body</span>{<span style="color:light-dark(#023B95,#79C0FF);">margin</span>:<span style="color:light-dark(#023B95,#79C0FF);">0</span>;<span style="color:light-dark(#023B95,#79C0FF);">padding</span>:<span style="color:light-dark(#023B95,#79C0FF);">0</span>;<span style="color:light-dark(#023B95,#79C0FF);">font-family</span>:<span style="color:light-dark(#023B95,#79C0FF);">Arial</span>,<span style="color:light-dark(#023B95,#79C0FF);">sans-serif</span>}<span style="color:light-dark(#023B95,#79C0FF);">.</span><span style="color:light-dark(#023B95,#79C0FF);">container</span>{<span style="color:light-dark(#023B95,#79C0FF);">max-width</span>:<span style="color:light-dark(#023B95,#79C0FF);">1200</span><span style="color:light-dark(#A0111F,#FF7B72);">px</span>;<span style="color:light-dark(#023B95,#79C0FF);">margin</span>:<span style="color:light-dark(#023B95,#79C0FF);">0</span><span style="color:light-dark(#023B95,#79C0FF);"> auto</span>;<span style="color:light-dark(#023B95,#79C0FF);">padding</span>:<span style="color:light-dark(#023B95,#79C0FF);">20</span><span style="color:light-dark(#A0111F,#FF7B72);">px</span>}<span style="color:light-dark(#024C1A,#7EE787);">h1</span>{<span style="color:light-dark(#023B95,#79C0FF);">color</span>:<span style="color:light-dark(#023B95,#79C0FF);">#</span><span style="color:light-dark(#023B95,#79C0FF);">333</span>;<span style="color:light-dark(#023B95,#79C0FF);">font-size</span>:<span style="color:light-dark(#023B95,#79C0FF);">2</span><span style="color:light-dark(#A0111F,#FF7B72);">em</span>}<span style="color:light-dark(#024C1A,#7EE787);">p</span>{<span style="color:light-dark(#023B95,#79C0FF);">color</span>:<span style="color:light-dark(#023B95,#79C0FF);">#</span><span style="color:light-dark(#023B95,#79C0FF);">666</span>;<span style="color:light-dark(#023B95,#79C0FF);">line-height</span>:<span style="color:light-dark(#023B95,#79C0FF);">1.6</span>}
 </code></pre>
 <h3 id="javascript-minification">JavaScript Minification</h3>
 <p>We rely on the relatively new, but battle-tested <code>oxc_minifier</code> crate for
@@ -340,40 +335,40 @@ NDG:</p>
 <li>Validates syntax during processing</li>
 </ul>
 <p>For example, for a given config:</p>
-<pre class="highlight"><code class="language-toml">[postprocess]
-<span style="color:#9CDCFE;">minify_js</span> =<span style="color:#569CD6;"> true</span>
+<pre class="highlight"><code class="language-toml">[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>]
+minify_js =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <p>and the input:</p>
-<pre class="highlight"><code class="language-javascript"><span style="color:#569CD6;">function</span><span style="color:#DCDCAA;"> greet</span>(<span style="color:#9CDCFE;">name</span>) {
-<span style="color:#9CDCFE;">  console</span>.<span style="color:#DCDCAA;">log</span>(<span style="color:#CE9178;">"Hello, "</span> +<span style="color:#9CDCFE;"> name</span>);
-<span style="color:#C586C0;">  return</span><span style="color:#569CD6;"> true</span>;
+<pre class="highlight"><code class="language-javascript"><span style="color:light-dark(#A0111F,#FF7B72);">function</span><span style="color:light-dark(#622CBC,#D2A8FF);"> greet</span>(<span style="color:light-dark(#702C00,#FFA657);">name</span>) {
+  console.<span style="color:light-dark(#622CBC,#D2A8FF);">log</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">Hello, </span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#A0111F,#FF7B72);"> +</span> name);
+<span style="color:light-dark(#A0111F,#FF7B72);">  return</span><span style="color:light-dark(#023B95,#79C0FF);"> true</span>;
 }
 
-<span style="color:#569CD6;">function</span><span style="color:#DCDCAA;"> calculateSum</span>(<span style="color:#9CDCFE;">a</span>,<span style="color:#9CDCFE;"> b</span>) {
-<span style="color:#6A9955;">  // Add two numbers</span>
-<span style="color:#569CD6;">  const</span><span style="color:#4FC1FF;"> result</span> =<span style="color:#9CDCFE;"> a</span> +<span style="color:#9CDCFE;"> b</span>;
-<span style="color:#C586C0;">  return</span><span style="color:#9CDCFE;"> result</span>;
+<span style="color:light-dark(#A0111F,#FF7B72);">function</span><span style="color:light-dark(#622CBC,#D2A8FF);"> calculateSum</span>(<span style="color:light-dark(#702C00,#FFA657);">a</span>,<span style="color:light-dark(#702C00,#FFA657);"> b</span>) {
+<span style="color:light-dark(#66707B,#8B949E);">  //</span><span style="color:light-dark(#66707B,#8B949E);"> Add two numbers</span>
+<span style="color:light-dark(#A0111F,#FF7B72);">  const</span><span style="color:light-dark(#023B95,#79C0FF);"> result</span><span style="color:light-dark(#A0111F,#FF7B72);"> =</span> a<span style="color:light-dark(#A0111F,#FF7B72);"> +</span> b;
+<span style="color:light-dark(#A0111F,#FF7B72);">  return</span> result;
 }
 
-<span style="color:#6A9955;">// Initialize</span>
-<span style="color:#DCDCAA;">greet</span>(<span style="color:#CE9178;">"World"</span>);
+<span style="color:light-dark(#66707B,#8B949E);">//</span><span style="color:light-dark(#66707B,#8B949E);"> Initialize</span>
+<span style="color:light-dark(#622CBC,#D2A8FF);">greet</span>(<span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#032563,#A5D6FF);">World</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>);
 </code></pre>
 <p>You will receive the following output:</p>
 <!-- deno-fmt-ignore -->
-<pre class="highlight"><code class="language-javascript"><span style="color:#569CD6;">function</span><span style="color:#DCDCAA;"> greet</span>(<span style="color:#9CDCFE;">name</span>){<span style="color:#C586C0;">return</span><span style="color:#9CDCFE;"> console</span>.<span style="color:#DCDCAA;">log</span>(<span style="color:#CE9178;">`Hello, `</span>+<span style="color:#9CDCFE;">name</span>),!<span style="color:#B5CEA8;">0</span>}<span style="color:#DCDCAA;">greet</span>(<span style="color:#CE9178;">`World`</span>);
+<pre class="highlight"><code class="language-javascript"><span style="color:light-dark(#A0111F,#FF7B72);">function</span><span style="color:light-dark(#622CBC,#D2A8FF);"> greet</span>(<span style="color:light-dark(#702C00,#FFA657);">name</span>){<span style="color:light-dark(#A0111F,#FF7B72);">return</span> console.<span style="color:light-dark(#622CBC,#D2A8FF);">log</span>(<span style="color:light-dark(#032563,#A5D6FF);">`</span><span style="color:light-dark(#032563,#A5D6FF);">Hello, </span><span style="color:light-dark(#032563,#A5D6FF);">`</span><span style="color:light-dark(#A0111F,#FF7B72);">+</span>name),<span style="color:light-dark(#A0111F,#FF7B72);">!</span><span style="color:light-dark(#023B95,#79C0FF);">0</span>}<span style="color:light-dark(#622CBC,#D2A8FF);">greet</span>(<span style="color:light-dark(#032563,#A5D6FF);">`</span><span style="color:light-dark(#032563,#A5D6FF);">World</span><span style="color:light-dark(#032563,#A5D6FF);">`</span>);
 </code></pre>
 <h3 id="complete-example">Complete Example</h3>
-<pre class="highlight"><code class="language-toml"><span style="color:#6A9955;"># ndg.toml</span>
-<span style="color:#9CDCFE;">input_dir</span> =<span style="color:#CE9178;"> "docs"</span>
-<span style="color:#9CDCFE;">output_dir</span> =<span style="color:#CE9178;"> "build"</span>
+<pre class="highlight"><code class="language-toml"><span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> ndg.toml</span>
+input_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">docs</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
+output_dir =<span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">build</span><span style="color:light-dark(#032563,#A5D6FF);">"</span>
 
-[postprocess]
-<span style="color:#9CDCFE;">minify_html</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">minify_css</span> =<span style="color:#569CD6;"> true</span>
-<span style="color:#9CDCFE;">minify_js</span> =<span style="color:#569CD6;"> true</span>
+[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>]
+minify_html =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+minify_css =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
+minify_js =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 
-[postprocess.html]
-<span style="color:#9CDCFE;">remove_comments</span> =<span style="color:#569CD6;"> true</span>
+[<span style="color:light-dark(#702C00,#FFA657);">postprocess</span>.<span style="color:light-dark(#702C00,#FFA657);">html</span>]
+remove_comments =<span style="color:light-dark(#023B95,#79C0FF);"> true</span>
 </code></pre>
 <h3 id="performance-impact">Performance Impact</h3>
 <p>Postprocessing adds overhead to the build process but reduces output size:</p>
@@ -408,7 +403,7 @@ for typical projects).</p>
 <h3 id="error-handling">Error Handling</h3>
 <p>If minification fails (e.g., invalid CSS or JavaScript syntax), NDG will report
 the error and stop the build. This helps catch syntax errors early:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">Error:</span><span style="color:#CE9178;"> Failed to parse CSS: Unexpected token at line</span><span style="color:#B5CEA8;"> 5</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">Error:</span><span style="color:light-dark(#032563,#A5D6FF);"> Failed</span><span style="color:light-dark(#032563,#A5D6FF);"> to</span><span style="color:light-dark(#032563,#A5D6FF);"> parse</span><span style="color:light-dark(#032563,#A5D6FF);"> CSS:</span><span style="color:light-dark(#032563,#A5D6FF);"> Unexpected</span><span style="color:light-dark(#032563,#A5D6FF);"> token</span><span style="color:light-dark(#032563,#A5D6FF);"> at</span><span style="color:light-dark(#032563,#A5D6FF);"> line</span><span style="color:light-dark(#023B95,#79C0FF);"> 5</span>
 </code></pre>
 <p>To debug minification errors:</p>
 <ol>
@@ -472,9 +467,10 @@ actual feature implementations.</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#postprocessing">Postprocessing</a>
 <ul><li><a href="#configuration">Configuration</a>
@@ -493,6 +489,7 @@ actual feature implementations.</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>

@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -40,14 +40,14 @@
     <script defer src="assets/search.js"></script>
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-        </div>
-        <nav class="header-nav">
+          </div>
+          <nav class="header-nav">
   <ul>
     <li style="display:none;">
       <a href="options.html">Options</a>
@@ -59,21 +59,21 @@
   </ul>
 </nav>
 
+        </div>
+       
         <div class="search-container js-only">
           <input
             type="search"
             id="search-input"
-            placeholder="Search..."
+            placeholder="Search…"
             aria-label="Search"
+            role="combobox"
+            aria-expanded="false"
+            aria-controls="search-results"
+            aria-autocomplete="list"
             autocomplete="off"
           />
-          <div
-            id="search-results"
-            class="search-results"
-            role="region"
-            aria-live="polite"
-            aria-label="Search results"
-          ></div>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         <button
           type="button"
@@ -109,23 +109,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -144,18 +127,18 @@
               </ul>
             </div>
           </details>
-
-          <details class="sidebar-section" data-section="toc" open>
-            <summary>Contents</summary>
-            <div class="sidebar-section-content">
-              <ul class="toc-list">
-                
-              </ul>
-            </div>
-          </details>
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <h1>Search</h1>
           <div class="search-page">
             <noscript>
@@ -167,7 +150,7 @@
               <input
                 type="search"
                 id="search-page-input"
-                placeholder="Search..."
+                placeholder="Search…"
                 aria-label="Search"
                 autocomplete="off"
                 autofocus

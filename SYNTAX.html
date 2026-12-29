@@ -12,7 +12,7 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
@@ -42,13 +42,13 @@
     
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
-          <h1 class="site-title">
+          <div class="site-title">
             <a href="index.html">NDG Documentation</a>
-          </h1>
-
+          </div>
           <nav class="header-nav">
   <ul>
     <li style="display:none;">
@@ -64,8 +64,9 @@
         </div>
         
         <div class="search-container js-only">
-          <input type="text" id="search-input" placeholder="Search..." aria-label="Search" autocomplete="off" />
-          <div id="search-results" class="search-results"></div>
+          <input type="text" id="search-input" placeholder="Search…" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         
         <button
@@ -102,23 +103,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -138,6 +122,7 @@
             </div>
           </details>
 
+          
           <details class="sidebar-section" data-section="toc" open>
             <summary>Contents</summary>
             <div class="sidebar-section-content">
@@ -163,9 +148,19 @@
               </ul>
             </div>
           </details>
+          
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <html><head></head><body><h1 id="ndg-syntax-reference">NDG Syntax Reference</h1>
 <!--toc:start-->
 <ul>
@@ -260,8 +255,8 @@ This note has a custom ID and can be linked to with
 nest a GitHub-style callout inside a fenced admonition without writing HTML:</p>
 <pre class="highlight"><code class="language-markdown">::: {.example} This is an example.
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!NOTE</span>]
-<span style="color:#6A9955;">&gt;</span> With a nested note!
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!NOTE</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> With a nested note!</span>
 
 :::
 </code></pre>
@@ -298,31 +293,31 @@ feature is <em>not</em> specific to Nix variables.</p>
 </div>
 <h3 id="command-and-repl-prompts">Command and REPL Prompts</h3>
 <p>Terminal commands with prompts can be typed with a shorthand syntax:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#CE9178;">`$ echo "Hello World"`</span>
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#023B95,#79C0FF);">`</span><span style="color:light-dark(#023B95,#79C0FF);">$ echo "Hello World"</span><span style="color:light-dark(#023B95,#79C0FF);">`</span>
 </code></pre>
 <p>This renders as a command prompt with styling.</p>
 <p>Similarly, for Nix REPL prompts:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#CE9178;">`nix-repl&gt; 1 + 2`</span>
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#023B95,#79C0FF);">`</span><span style="color:light-dark(#023B95,#79C0FF);">nix-repl&gt; 1 + 2</span><span style="color:light-dark(#023B95,#79C0FF);">`</span>
 </code></pre>
 <h3 id="github-callouts">GitHub Callouts</h3>
 <p>ndg supports GitHub-style callouts:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!NOTE</span>]
-<span style="color:#6A9955;">&gt;</span> This is a note callout using GitHub's syntax.
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!NOTE</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is a note callout using GitHub's syntax.</span>
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!WARNING</span>]
-<span style="color:#6A9955;">&gt;</span> This is a warning callout.
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!WARNING</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is a warning callout.</span>
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!TIP</span>]
-<span style="color:#6A9955;">&gt;</span> This is a tip callout.
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!TIP</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is a tip callout.</span>
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!IMPORTANT</span>]
-<span style="color:#6A9955;">&gt;</span> This is an important callout.
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!IMPORTANT</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is an important callout.</span>
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!CAUTION</span>]
-<span style="color:#6A9955;">&gt;</span> This is a caution callout.
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!CAUTION</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is a caution callout.</span>
 
-<span style="color:#6A9955;">&gt;</span> [<span style="color:#CE9178;">!DANGER</span>]
-<span style="color:#6A9955;">&gt;</span> This is a danger callout.
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> [</span><span style="color:light-dark(#032563,#A5D6FF);">!DANGER</span><span style="color:light-dark(#024C1A,#7EE787);">]</span>
+<span style="color:light-dark(#024C1A,#7EE787);">&gt;</span><span style="color:light-dark(#024C1A,#7EE787);"> This is a danger callout.</span>
 </code></pre>
 <p>These are converted to the same styled admonition blocks as the fenced
 admonition syntax.</p>
@@ -331,9 +326,9 @@ GitHub-style callout inside another is not supported; use a fenced outer
 admonition as shown in <a href="#nesting-admonitions">Nesting admonitions</a>.</p>
 <h3 id="headers-with-anchors">Headers with Anchors</h3>
 <p>You can add custom anchor IDs to headers for more reliable linking:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#569CD6;font-weight:bold;">## Installation {#installation}</span>
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;">##</span><span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;"> Installation {#installation}</span>
 
-Refer to the [<span style="color:#CE9178;">installation section</span>](<span style="text-decoration:underline;">#installation</span>).
+Refer to the [<span style="color:light-dark(#032563,#A5D6FF);">installation section</span>](<span style="text-decoration:underline;">#installation</span>).
 </code></pre>
 <p>This creates a header with a specific ID that won't change even if you rename
 the section.</p>
@@ -343,24 +338,24 @@ the section.</p>
 
 ... some content ...
 
-[<span style="color:#CE9178;">Link to the anchor</span>](<span style="text-decoration:underline;">#my-anchor</span>)
+[<span style="color:light-dark(#032563,#A5D6FF);">Link to the anchor</span>](<span style="text-decoration:underline;">#my-anchor</span>)
 </code></pre>
 <p>This adds an invisible anchor that you can link to from elsewhere in the
 document.</p>
 <h3 id="list-items-with-anchors">List Items with Anchors</h3>
 <p>Add anchors to specific list items:</p>
-<pre class="highlight"><code class="language-markdown"><span style="color:#6796E6;">-</span> []{#item1} First item
-<span style="color:#6796E6;">-</span> []{#item2} Second item
+<pre class="highlight"><code class="language-markdown"><span style="color:light-dark(#702C00,#FFA657);">-</span> []{#item1} First item
+<span style="color:light-dark(#702C00,#FFA657);">-</span> []{#item2} Second item
 
-See the [<span style="color:#CE9178;">second item</span>](<span style="text-decoration:underline;">#item2</span>).
+See the [<span style="color:light-dark(#032563,#A5D6FF);">second item</span>](<span style="text-decoration:underline;">#item2</span>).
 </code></pre>
 <h3 id="figures">Figures</h3>
 <p>Create figures with captions:</p>
 <pre class="highlight"><code class="language-markdown">::: {.figure #sample-figure}
 
-<span style="color:#569CD6;font-weight:bold;"># Sample Figure Caption</span>
+<span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;">#</span><span style="color:light-dark(#023B95,#79C0FF);font-weight:bold;"> Sample Figure Caption</span>
 
-![<span style="color:#CE9178;">Alt text for image</span>](<span style="text-decoration:underline;">path/to/image.png</span>) :::
+![<span style="color:light-dark(#032563,#A5D6FF);">Alt text for image</span>](<span style="text-decoration:underline;">path/to/image.png</span>) :::
 </code></pre>
 <p>This creates a figure with proper semantic HTML including a caption.</p>
 <h3 id="definition-lists">Definition Lists</h3>
@@ -385,7 +380,7 @@ Markdown link syntax:</p>
 <h3 id="option-references">Option References</h3>
 <p>References to NixOS options are automatically linked to the options
 documentation page:</p>
-<pre class="highlight"><code class="language-markdown">Configure <span style="color:#CE9178;">`services.nginx.enable`</span> to start the web server.
+<pre class="highlight"><code class="language-markdown">Configure <span style="color:light-dark(#023B95,#79C0FF);">`</span><span style="color:light-dark(#023B95,#79C0FF);">services.nginx.enable</span><span style="color:light-dark(#023B95,#79C0FF);">`</span> to start the web server.
 </code></pre>
 <p>When you have included a module options JSON file in your build, option
 references like this will be automatically linked to the corresponding entry in
@@ -402,9 +397,9 @@ automatically rendered with:</p>
 <li>Declaration locations (with links to source if available)</li>
 </ul>
 <p>To include options documentation:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg html</span><span style="color:#569CD6;"> --module-options</span><span style="color:#CE9178;"> ./options.json ...</span>
-<span style="color:#6A9955;"># =&gt; This will generate the document with an options.html page, also linked in</span>
-<span style="color:#6A9955;"># the navbar by default</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> html</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-module-options</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span><span style="color:light-dark(#032563,#A5D6FF);"> ...</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> =&gt; This will generate the document with an options.html page, also linked in</span>
+<span style="color:light-dark(#66707B,#8B949E);">#</span><span style="color:light-dark(#66707B,#8B949E);"> the navbar by default</span>
 </code></pre>
 <p>Options are presented in a hierarchical structure for easier navigation, with
 the depth of parent categories controlled by the <code>sidebar.options.depth</code> config
@@ -423,8 +418,8 @@ treatment:</p>
 <li>Links show both the link text and URL</li>
 </ul>
 <p>To generate manpages from options:</p>
-<pre class="highlight"><code class="language-bash"><span style="color:#DCDCAA;">$</span><span style="color:#CE9178;"> ndg manpage</span><span style="color:#569CD6;"> --module-options</span><span style="color:#CE9178;"> ./options.json</span><span style="color:#569CD6;"> --output</span><span style="color:#CE9178;"> ./man/myproject.5</span><span style="color:#D7BA7D;"> \</span>
-<span style="color:#569CD6;">  --title</span><span style="color:#CE9178;"> "My Project"</span><span style="color:#569CD6;"> --section</span><span style="color:#B5CEA8;"> 5</span>
+<pre class="highlight"><code class="language-bash"><span style="color:light-dark(#702C00,#FFA657);">$</span><span style="color:light-dark(#032563,#A5D6FF);"> ndg</span><span style="color:light-dark(#032563,#A5D6FF);"> manpage</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-module-options</span><span style="color:light-dark(#032563,#A5D6FF);"> ./options.json</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-output</span><span style="color:light-dark(#032563,#A5D6FF);"> ./man/myproject.5</span><span style="color:light-dark(#A0111F,#FF7B72);"> \</span>
+<span style="color:light-dark(#023B95,#79C0FF);">  -</span><span style="color:light-dark(#023B95,#79C0FF);">-title</span><span style="color:light-dark(#032563,#A5D6FF);"> "</span><span style="color:light-dark(#032563,#A5D6FF);">My Project</span><span style="color:light-dark(#032563,#A5D6FF);">"</span><span style="color:light-dark(#023B95,#79C0FF);"> -</span><span style="color:light-dark(#023B95,#79C0FF);">-section</span><span style="color:light-dark(#023B95,#79C0FF);"> 5</span>
 </code></pre>
 <hr>
 <p>Please refer to manpages and the README for direct command usage.</p>
@@ -484,9 +479,10 @@ treatment:</p>
         </main>
       </div>
 
+      
       <aside class="page-toc">
-        <nav class="page-toc-nav">
-          <h3>On this page</h3>
+        <nav class="page-toc-nav" aria-labelledby="page-toc-title">
+          <h2 id="page-toc-title">On this page</h2>
           <ul class="page-toc-list">
             <li><a href="#ndg-syntax-reference">NDG Syntax Reference</a>
 <ul><li><a href="#basic-markdown">Basic Markdown</a>
@@ -509,6 +505,7 @@ treatment:</p>
           </ul>
         </nav>
       </aside>
+      
 
       <footer>
   <p>
