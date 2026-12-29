@@ -37,6 +37,7 @@ function loadMain(requestAnimationFrame, browser = {}) {
       setSidebarCollapsed,
       restoreSidebarScroll,
       setupClientNavigation,
+      highlightOption,
     };`,
   )(
     window,
@@ -233,6 +234,7 @@ Deno.test("deep option anchors load every preceding chunk", async () => {
       return id === "option-deep" && targetAvailable ? target : null;
     },
     querySelector: () => loader,
+    querySelectorAll: () => [],
   };
   const window = {
     location: { hash: "#option-deep" },
@@ -366,6 +368,32 @@ Deno.test(
     assert(replaced, "replacement must run inside the transition callback");
   },
 );
+
+Deno.test("a selected option clears the filter that hides it", () => {
+  const events = [];
+  const filter = {
+    value: "clobber",
+    dispatchEvent: (event) => events.push(event.type),
+  };
+  const document = {
+    addEventListener() {},
+    getElementById: (id) => (id === "options-filter" ? filter : null),
+    querySelectorAll: () => [],
+  };
+  const { highlightOption } = loadMain(() => {}, { document });
+  const classes = [];
+  const option = (hidden) => ({
+    hidden,
+    classList: { add: (name) => classes.push(name) },
+  });
+
+  highlightOption(option(false));
+  assert(filter.value === "clobber", "a visible option keeps the filter");
+  highlightOption(option(true));
+  assert(filter.value === "", "a hidden option clears the filter");
+  assert(events.join() === "change", "the list updates once");
+  assert(classes.length === 2, "both options are highlighted");
+});
 
 Deno.test("option scrolling reveals contained cards before aligning", () => {
   const frames = [];

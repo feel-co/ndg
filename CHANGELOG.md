@@ -151,6 +151,8 @@ changes.
 - Bold text renders properly in Firefox on systems with the static `Inter.ttc`
   font.
 
+- Links to an option hidden by the filter clear the filter and show the option.
+
 - `new_name` in `[[sidebar.options.matches]]` applies to the flat option sidebar
   and to groups that are not options themselves.
 

@@ -576,6 +576,21 @@ function setupCodeCopy(content) {
   });
 }
 
+// `:target` does not update on `history.pushState`.
+function highlightOption(option) {
+  // The filter can hide the option that a link selects.
+  const filter = document.getElementById("options-filter");
+  if (option.hidden && filter) {
+    filter.value = "";
+    filter.dispatchEvent(new Event("change"));
+  }
+
+  document
+    .querySelectorAll(".option.highlight")
+    .forEach((previous) => previous.classList.remove("highlight"));
+  option.classList.add("highlight");
+}
+
 let optionScrollRequest = 0;
 
 function scrollToOption(element) {
@@ -599,16 +614,11 @@ function scrollToOption(element) {
   });
 }
 
-function setupOptionTocNavigation() {
+function setupOptionNavigation() {
   document.addEventListener("click", (event) => {
-    if (!(event.target instanceof Element)) return;
-    const link = event.target.closest('a[href^="#"]');
-    if (
-      !link ||
-      !link.closest('.options-page [data-section="toc"] .toc-list')
-    ) {
-      return;
-    }
+    if (!isPlainNavigationClick(event)) return;
+    const link = event.target.closest('.options-page a[href^="#option-"]');
+    if (!link) return;
 
     const target = document.getElementById(
       decodeURIComponent(link.hash.slice(1)),
@@ -617,6 +627,7 @@ function setupOptionTocNavigation() {
 
     event.preventDefault();
     history.pushState(null, "", link.hash);
+    highlightOption(target);
     scrollToOption(target);
   });
 }
@@ -695,7 +706,7 @@ function setupOptionChunkLoading(signal) {
     if (signal.aborted) return;
     const target = document.getElementById(id);
     if (!target?.classList.contains("option")) return;
-    target.classList.add("highlight");
+    highlightOption(target);
     scrollToOption(target);
   };
 
@@ -967,6 +978,7 @@ function setupListFilter(
   };
 
   input.addEventListener("input", debounce, { signal });
+  input.addEventListener("change", () => void applyFilter(), { signal });
   input.addEventListener(
     "keydown",
     (e) => {
@@ -1214,7 +1226,7 @@ function setupOptionsPage(signal, content) {
     if (targetElement) {
       if (targetElement.classList.contains("option")) {
         schedulePageTask(signal, () => scrollToOption(targetElement), 100);
-        targetElement.classList.add("highlight");
+        highlightOption(targetElement);
       } else {
         schedulePageTask(signal, () => targetElement.scrollIntoView(), 0);
       }
@@ -1713,7 +1725,7 @@ function initializeGlobalBehavior() {
   setupSidebarScrollMemory();
   setupGlobalShortcuts();
   setupNavbarKeyboardNavigation();
-  setupOptionTocNavigation();
+  setupOptionNavigation();
   setupClientNavigation();
   setupThemeToggle();
 }
