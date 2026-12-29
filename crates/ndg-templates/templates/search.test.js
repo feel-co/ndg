@@ -65,6 +65,26 @@ function assertGreater(a, b, msg) {
   }
 }
 
+Deno.test("a preview joins the lines of a wrapped sentence", () => {
+  const content = [
+    "Structure",
+    "Sidebar behavior is configured through the [sidebar] section in your",
+    "ndg.toml file.",
+    "[sidebar]",
+  ].join("\n");
+  assertEquals(
+    engine.generatePreview(content, "behavior"),
+    "Sidebar <mark>behavior</mark> is configured through the [sidebar] section in your ndg.toml file.",
+  );
+});
+
+Deno.test("highlighted terms do not match escaped text or other marks", () => {
+  assertEquals(
+    engine.highlightTerms("a.<name>.clobber & mark", ["name", "clobber", "mark", "lt", "amp"]),
+    "a.&lt;<mark>name</mark>&gt;.<mark>clobber</mark> &amp; <mark>mark</mark>",
+  );
+});
+
 Deno.test("a query without words matches only literal text", async () => {
   await loadDocs([
     { id: "1", title: "Globs", content: "Use .* here.", path: "a.html", anchors: [] },
