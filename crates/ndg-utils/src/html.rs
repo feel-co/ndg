@@ -219,9 +219,16 @@ pub fn generate_asset_paths(
 /// - Multiple consecutive blank lines are collapsed to single blank lines
 /// - Whitespace within lines is normalized to single spaces
 /// - Anchor markers like {#id} are removed
+/// - Role names, such as `{option}` before a code span, are removed
 #[must_use]
 pub fn content_to_plaintext(content: &str) -> String {
-  normalize_plaintext(&strip_markdown(content), true, true)
+  const ROLES: [&str; 6] =
+    ["command", "env", "file", "manpage", "option", "var"];
+  let mut content = content.to_string();
+  for role in ROLES {
+    content = content.replace(&format!("{{{role}}}`"), "`");
+  }
+  normalize_plaintext(&strip_markdown(&content), true, true)
 }
 
 /// Extract plain text from rendered HTML.
@@ -356,6 +363,14 @@ mod tests {
     assert_eq!(
       content_to_plaintext("# Title {#title}\n\nSome text."),
       "Title\nSome text."
+    );
+  }
+
+  #[test]
+  fn content_to_plaintext_removes_role_names() {
+    assert_eq!(
+      content_to_plaintext("Set {option}`a.b` in {file}`c.nix`, not {x}."),
+      "Set a.b in c.nix, not {x}."
     );
   }
 
