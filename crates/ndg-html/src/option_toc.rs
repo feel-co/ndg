@@ -78,6 +78,16 @@ impl<'a> OptionsTocModel<'a> {
       grouped_options.entry(parent).or_default().push(option);
     }
 
+    // A group can have a custom name without being an option itself.
+    for group in grouped_options.keys() {
+      if let Some(name) = sidebar_options
+        .and_then(|options| options.find_match(group))
+        .and_then(OptionsMatch::get_name)
+      {
+        custom_names.insert(group.clone(), name.to_string());
+      }
+    }
+
     let group_positions = group_ranks(&grouped_options, &option_positions);
     let group_input_order = group_ranks(&grouped_options, &input_order);
     Self {
@@ -372,7 +382,7 @@ fn render_option_toc_link(
 fn option_toc_leaf_html(option: &NixOption, display_name: &str) -> String {
   let id = sanitize_option_id(&option.name);
   let safe_name = encode_text(&option.name);
-  let safe_display = encode_text(display_name);
+  let safe_display = breakable_name(display_name);
   let internal = if option.internal {
     "<span class=\"toc-internal\">internal</span>"
   } else {
@@ -399,6 +409,16 @@ fn append_tree_contents(html: &mut String, tree_html: &str) {
   }
 }
 
+/// Encode an option name and let long names wrap after each dot.
+fn breakable_name(name: &str) -> Cow<'_, str> {
+  let name = encode_text(name);
+  if name.contains('.') {
+    name.replace('.', ".<wbr>").into()
+  } else {
+    name
+  }
+}
+
 #[derive(Serialize)]
 struct FlatTocOption<'a> {
   name:         Cow<'a, str>,
@@ -420,7 +440,7 @@ impl<'a> FlatTocOption<'a> {
     Self {
       name: encode_text(&option.name),
       id: sanitize_option_id(&option.name),
-      display_name: display_name.map(encode_text),
+      display_name: display_name.map(breakable_name),
       internal: option.internal,
       read_only: option.read_only,
       position,

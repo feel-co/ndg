@@ -162,6 +162,44 @@ fn render_options_page_can_render_nested_toc() {
 }
 
 #[test]
+fn flat_options_toc_uses_custom_names_and_breaks_long_names() {
+  let rename = |name: &str, new_name: &str| {
+    OptionsMatch {
+      name: Some(OptionNameMatch {
+        exact: Some(name.to_string()),
+        ..Default::default()
+      }),
+      new_name: Some(new_name.to_string()),
+      ..Default::default()
+    }
+  };
+  let mut config = minimal_config();
+  config.module_options = Some("dummy.json".into());
+  config.sidebar = Some(SidebarConfig {
+    options: Some(OptionsConfig {
+      depth: 2,
+      matches: vec![
+        rename("rum.single", "Single & Co"),
+        rename("rum.group", "Custom Group"),
+      ],
+      ..Default::default()
+    }),
+    ..Default::default()
+  });
+  let mut options = IndexMap::new();
+  for name in ["rum.single", "rum.group.a.enable", "rum.group.b.enable"] {
+    options.insert(name.to_string(), create_basic_option(name, "desc"));
+  }
+
+  let html =
+    template::render_options(&config, &options).expect("render flat TOC");
+
+  assert!(html.contains("Single &amp; Co"));
+  assert!(html.contains("<span>Custom Group</span>"));
+  assert!(html.contains("a.<wbr>enable"));
+}
+
+#[test]
 fn nested_options_toc_counts_immediate_children() {
   let mut config = minimal_config();
   config.module_options = Some("dummy.json".into());
