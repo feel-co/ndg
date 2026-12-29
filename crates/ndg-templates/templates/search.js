@@ -145,6 +145,11 @@ class SearchEngine {
       return [];
     }
 
+    // The callers show an error with a way to try again.
+    if (this.loadError) {
+      throw new Error("Search data is not available");
+    }
+
     if (!this.isLoaded || this.documents.length === 0) {
       return [];
     }
@@ -528,6 +533,16 @@ class SearchKeyboardNav {
   }
 }
 
+// Show an error with a button that runs the search of `input` again.
+function showSearchError(container, input) {
+  container.innerHTML =
+    '<div class="search-error" role="alert"><p>Search could not load. Check your connection and try again.</p><button type="button">Retry</button></div>';
+  container.querySelector("button").addEventListener("click", () => {
+    input.dispatchEvent(new Event("input"));
+    input.focus();
+  });
+}
+
 function debounce(func, wait) {
   let timeout = null;
   return function (...args) {
@@ -627,19 +642,7 @@ document.addEventListener("DOMContentLoaded", function () {
     searchPageInput.addEventListener(
       "input",
       debounce(function () {
-        const query = this.value.trim();
-        if (query.length >= 2) {
-          performSearch(query, searchPageKeyboardNav);
-        } else {
-          const resultsContainer = document.getElementById(
-            "search-page-results",
-          );
-          if (resultsContainer) {
-            resultsContainer.innerHTML =
-              "<p>Please enter at least 2 characters to search</p>";
-          }
-          searchPageKeyboardNav.clear();
-        }
+        performSearch(this.value, searchPageKeyboardNav);
       }, 200),
     );
 
@@ -757,10 +760,8 @@ document.addEventListener("DOMContentLoaded", function () {
           }
         } catch (error) {
           console.error("Search error:", error);
-          searchResults.innerHTML =
-            '<div class="search-result-item search-error" role="alert">Search unavailable. <a href="#" onclick="event.preventDefault(); window.searchNamespace.engine.loadData();">Retry</a></div>';
-          searchResults.style.display = "block";
-          if (searchContainer) searchContainer.classList.add("has-results");
+          if (searchInput.value.trim() !== searchTerm) return;
+          showSearchError(searchResults, searchInput);
         }
       }, 150),
     );
@@ -1110,8 +1111,7 @@ document.addEventListener("DOMContentLoaded", function () {
           console.error("Mobile search error:", error);
           // Verify once more
           if (mobileSearchInput.value.trim() !== searchTerm) return;
-          mobileSearchResults.innerHTML =
-            '<div class="search-result-item search-error" role="alert">Search unavailable. <a href="#" onclick="event.preventDefault(); window.searchNamespace.engine.loadData();">Retry</a></div>';
+          showSearchError(mobileSearchResults, mobileSearchInput);
           mobileSearchResults.style.display = "block";
         }
       }, 300);
@@ -1133,36 +1133,56 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 
+const SEARCH_PAGE_LIMIT = 50;
+
+function saveQueryInUrl(query) {
+  const url = new URL(window.location.href);
+  if (query) {
+    url.searchParams.set("q", query);
+  } else {
+    url.searchParams.delete("q");
+  }
+  window.history.replaceState({}, "", url.toString());
+}
+
 async function performSearch(query, keyboardNav = null) {
   query = query.trim();
   const resultsContainer = document.getElementById("search-page-results");
-
-  if (query.length < 2) {
-    resultsContainer.innerHTML =
-      "<p>Please enter at least 2 characters to search</p>";
-    if (keyboardNav) keyboardNav.clear();
-    return;
-  }
 
   // Cancel any pending search
   if (searchPageController) {
     searchPageController.abort();
   }
-  searchPageController = new AbortController();
+
+  if (query.length < 2) {
+    resultsContainer.innerHTML =
+      '<p class="search-message">Type at least 2 characters.</p>';
+    if (keyboardNav) keyboardNav.clear();
+    saveQueryInUrl("");
+    return;
+  }
+
+  const { signal } = (searchPageController = new AbortController());
 
   // Show loading state
-  resultsContainer.innerHTML = "<p>Searching...</p>";
+  if (!resultsContainer.querySelector(".search-result-item")) {
+    resultsContainer.innerHTML = '<p class="search-message">Searching…</p>';
+  }
   if (keyboardNav) keyboardNav.clear();
 
   try {
-    const results = await window.searchNamespace.engine.search(query, 50, {
-      signal: searchPageController.signal,
-    });
+    // Get one more result than the page shows, to know if there are more.
+    const found = await window.searchNamespace.engine.search(
+      query,
+      SEARCH_PAGE_LIMIT + 1,
+      { signal },
+    );
 
     // Check if aborted before rendering
-    if (searchPageController.signal.aborted) {
+    if (signal.aborted) {
       return;
     }
+    const results = found.slice(0, SEARCH_PAGE_LIMIT);
 
     // Display results
     if (results.length > 0) {
@@ -1223,6 +1243,10 @@ async function performSearch(query, keyboardNav = null) {
         }
       }
       html += "</ul>";
+      if (found.length > results.length) {
+        html +=
+          '<p class="search-message">Only the best matches are shown. Add a word to find others.</p>';
+      }
       resultsContainer.innerHTML = html;
       if (keyboardNav) keyboardNav.updateItems();
     } else {
@@ -1230,23 +1254,16 @@ async function performSearch(query, keyboardNav = null) {
       if (keyboardNav) keyboardNav.clear();
     }
 
-    // Update URL with query
-    const url = new URL(window.location.href);
-    url.searchParams.set("q", query);
-    window.history.replaceState({}, "", url.toString());
+    saveQueryInUrl(query);
   } catch (error) {
-    if (error.name === "AbortError") {
+    if (signal.aborted) {
       return;
     }
     console.error("Search error:", error);
-    resultsContainer.innerHTML = `
-      <div class="search-error" role="alert">
-        <p>Search is temporarily unavailable. Please try again.</p>
-        <button type="button" onclick="window.searchNamespace.engine.loadData().then(() => { this.closest('.search-error').innerHTML = '<p>Search reloaded. Please try your search again.</p>'; })">
-          Retry
-        </button>
-      </div>
-    `;
+    showSearchError(
+      resultsContainer,
+      document.getElementById("search-page-input"),
+    );
     if (keyboardNav) keyboardNav.clear();
   }
 }
