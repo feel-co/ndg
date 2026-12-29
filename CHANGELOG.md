@@ -119,6 +119,9 @@ changes.
 - Wiki links inside inline code (e.g. `[[sidebar.matches]]`) are left intact
   instead of rendering as raw link HTML.
 
+- HTML minification no longer drops closing tags after Markdown content, which
+  previously misnested the footer and subsequent options.
+
 - PDF generation preserves all pages and splits long code blocks across pages.
 
 - Fragment links that already resolve on the current page stay on that page.

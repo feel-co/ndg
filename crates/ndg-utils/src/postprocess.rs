@@ -33,6 +33,7 @@ pub fn process_html(
     return Ok(content.to_string());
   }
 
+  let content = &unwrap_fragments(content);
   let html_opts = config.html_options();
 
   #[cfg(feature = "minify-inline-js")]
@@ -53,6 +54,16 @@ pub fn process_html(
   let minified = html_minifier::minify_str(content, Some(cfg));
   String::from_utf8(minified)
     .map_err(|e| report!("Minified HTML contains invalid UTF-8: {}", e))
+}
+
+/// Strip the `<html><head></head><body>...</body></html>` wrapper inserted by
+/// the Markdown parser around fragments; leaving it confuses the HTML minifier.
+fn unwrap_fragments(content: &str) -> String {
+  const OPEN: &str = "<html><head></head><body>";
+  let count = content.matches(OPEN).count();
+  content
+    .replace(OPEN, "")
+    .replacen("</body></html>", "", count)
 }
 
 /// Apply CSS minification if enabled
@@ -184,6 +195,22 @@ mod tests {
   };
 
   use super::*;
+
+  #[test]
+  fn test_postprocess_minify_html_keeps_elements_around_fragments_closed() {
+    let config = PostprocessConfig {
+      minify_html: true,
+      ..Default::default()
+    };
+    let html = "<html lang=\"en\"><body><main><div><html><head></\
+                head><body><p>Text</p>\n</body></html></div></\
+                main><footer>End</footer></body></html>";
+    let result = process_html(html, &config).unwrap();
+    assert!(
+      result.contains("</div></main><footer>"),
+      "the page must not nest its footer in the content: {result}"
+    );
+  }
 
   #[test]
   fn test_html_minification_disabled() {
