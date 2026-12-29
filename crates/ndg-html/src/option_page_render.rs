@@ -136,9 +136,8 @@ fn generate_option_page_header(page: &OptionPage, links: &PageLinks) -> String {
   format!(
     "<nav class=\"option-page-breadcrumb\" aria-label=\"Option \
      navigation\">\n  <a href=\"{index_href}\">Option groups</a>\n  \
-     <span>{prefix}</span>\n</nav>\n<div \
-     class=\"option-page-meta\"><code>{prefix}</code><span>{count} \
-     {noun}</span></div>\n"
+     <code>{prefix}</code>\n  <span class=\"option-page-count\">{count} \
+     {noun}</span>\n</nav>\n"
   )
 }
 
@@ -233,16 +232,20 @@ fn generate_options_index_html(
     let href_path = links.href(&page.path);
     let href = html_escape::encode_double_quoted_attribute(&href_path);
     let title = encode_text(&page.title);
-    let prefix = encode_text(&page.prefix);
+    let prefix = if page.title == page.prefix {
+      String::new()
+    } else {
+      format!("\n        <code>{}</code>", encode_text(&page.prefix))
+    };
     let count = page.options.len();
     let noun = if count == 1 { "option" } else { "options" };
     let _ = writeln!(
       html,
       "    <a class=\"option-page-row\" href=\"{href}\">\n      <span \
        class=\"option-page-main\">\n        <span \
-       class=\"option-page-title\">{title}</span>\n        \
-       <code>{prefix}</code>\n      </span>\n      <span \
-       class=\"option-page-count\">{count} {noun}</span>\n    </a>"
+       class=\"option-page-title\">{title}</span>{prefix}\n      \
+       </span>\n      <span class=\"option-page-count\">{count} \
+       {noun}</span>\n    </a>"
     );
   }
   html.push_str("  </nav>\n");
@@ -284,7 +287,14 @@ fn option_page_leaf_html(
 ) -> String {
   let href_path = links.href(&page.path);
   let href = html_escape::encode_double_quoted_attribute(&href_path);
-  let title = encode_text(&page.title);
+  // Surrounding groups already show the parent path, so show only the leaf when
+  // untitled.
+  let title = if page.title == page.prefix {
+    page.prefix.rsplit('.').next().unwrap_or(&page.prefix)
+  } else {
+    &page.title
+  };
+  let title = encode_text(title);
   let prefix = encode_text(&page.prefix);
   let active = if current_path == Some(page.path.as_str()) {
     " class=\"active\""

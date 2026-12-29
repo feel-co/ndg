@@ -12,18 +12,12 @@
       // Apply sidebar state and theme immediately to prevent flash
       (function () {
         // Hide the sidebar on a narrow window, where it covers the content.
-        if (window.matchMedia("(max-width: 1399px)").matches) {
+        if (window.matchMedia("(max-width: 1099px)").matches) {
           document.documentElement.classList.add("sidebar-collapsed");
         }
         try {
           if (localStorage.getItem("sidebar-collapsed") === "true") {
             document.documentElement.classList.add("sidebar-collapsed");
-            // Keep aria-expanded in sync with the restored collapsed state.
-            // Runs before paint so there is no flash of incorrect state.
-            document.addEventListener("DOMContentLoaded", function () {
-              var btn = document.querySelector(".sidebar-toggle");
-              if (btn) btn.setAttribute("aria-expanded", "false");
-            });
           }
           // Apply a theme that the reader selected. Without one, the theme
           // follows the color scheme of the system.
@@ -32,7 +26,7 @@
             document.documentElement.dataset.theme = theme;
           }
         } catch (e) {
-          // localStorage unavailable; proceed with default expanded state
+          // localStorage unavailable
         }
       })();
     </script>
@@ -48,16 +42,19 @@
     {% endif %}
   </head>
   <body class="ndg-theme">
+    <a class="skip-link" href="#main-content">Skip to content</a>
     <div class="container">
       <header>
         <div class="header-left">
           <div class="site-title">
             <a href="{{ index_path }}">{{ site_title }}</a>
           </div>
+          {{ navbar_html|safe }}
         </div>
-        {{ navbar_html|safe }} {% if generate_search %}
+        {% if generate_search %}
         <div class="search-container js-only">
-          <input type="text" id="search-input" aria-label="Search" placeholder="Search..." autocomplete="off" />
+          <input type="text" id="search-input" aria-label="Search" placeholder="Search…" autocomplete="off" />
+          <kbd class="search-shortcut" aria-hidden="true">/</kbd>
           <div id="search-results" class="search-results"></div>
         </div>
         {% endif %}
@@ -95,23 +92,6 @@
       </header>
 
       <div class="layout">
-        <button
-          type="button"
-          class="sidebar-toggle js-only"
-          aria-label="Collapse sidebar"
-          aria-expanded="true"
-          aria-controls="sidebar"
-        >
-          <svg
-            aria-hidden="true"
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            width="24"
-            height="24"
-          >
-            <path d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"></path>
-          </svg>
-        </button>
         <nav id="sidebar" class="sidebar" aria-label="Sidebar">
           <details class="sidebar-section" data-section="docs" open>
             <summary>Documents</summary>
@@ -133,8 +113,17 @@
           </details>
           {% endif %}
         </nav>
+        <button type="button" class="sidebar-toggle js-only" aria-controls="sidebar" title="Toggle the sidebar">
+          <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="16" height="16">
+            <path d="M15 6l-6 6 6 6"></path>
+          </svg>
+          <span class="visually-hidden">
+            <span class="sidebar-toggle-hide">Hide sidebar</span>
+            <span class="sidebar-toggle-show">Show sidebar</span>
+          </span>
+        </button>
 
-        <main class="content">
+        <main id="main-content" class="content" tabindex="-1">
           <h1>{{ heading }}</h1>
 
           {% if generate_search %}
@@ -143,7 +132,7 @@
               type="text"
               id="lib-filter"
               aria-label="Filter functions"
-              placeholder="Filter functions..."
+              placeholder="Filter functions…"
             />
           </div>
           {% endif %}
