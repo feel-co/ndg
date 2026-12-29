@@ -492,10 +492,7 @@ fn collect(
           .map_err(Into::into);
       },
     };
-    #[expect(
-      clippy::filetype_is_file,
-      reason = "Skip special files and symlinks not followed by the walker"
-    )]
+    // Skip special files and symlinks not followed by the walker.
     if !entry.file_type().is_file()
       || (kind == InputKind::Sass
         && !entry.path().extension().is_some_and(|ext| {
@@ -508,27 +505,27 @@ fn collect(
     }
     if let Some((old_kind, ..)) = files.get_mut(entry.path()) {
       *old_kind = (*old_kind).max(kind);
-    } else {
-      let metadata = match entry.metadata() {
-        Ok(metadata) => metadata,
-        Err(error)
-          if error
-            .io_error()
-            .is_some_and(|io| io.kind() == io::ErrorKind::NotFound) =>
-        {
-          continue;
-        },
-        Err(error) => {
-          return Err(error)
-            .context("Cannot inspect watched input")
-            .map_err(Into::into);
-        },
-      };
-      files.insert(
-        entry.into_path(),
-        (kind, metadata.modified()?, metadata.len()),
-      );
+      continue;
     }
+    let metadata = match entry.metadata() {
+      Ok(metadata) => metadata,
+      Err(error)
+        if error
+          .io_error()
+          .is_some_and(|io| io.kind() == io::ErrorKind::NotFound) =>
+      {
+        continue;
+      },
+      Err(error) => {
+        return Err(error)
+          .context("Cannot inspect watched input")
+          .map_err(Into::into);
+      },
+    };
+    files.insert(
+      entry.into_path(),
+      (kind, metadata.modified()?, metadata.len()),
+    );
   }
   Ok(())
 }
