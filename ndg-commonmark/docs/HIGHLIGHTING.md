@@ -58,8 +58,8 @@ println!("{}", highlighted);
   `giallo` and `syntastica` are mutually exclusive.
 - `ndg-flavored`: NDG Markdown extensions, independent of either backend.
 
-Without either backend feature, Markdown renders without syntax highlighting
-and `create_default_manager(None)` returns `SyntaxError::NoBackendAvailable`.
+Without either backend feature, Markdown renders without syntax highlighting and
+`create_default_manager(None)` returns `SyntaxError::NoBackendAvailable`.
 
 To use Syntastica with the NDG Markdown extensions:
 
@@ -109,8 +109,7 @@ Query overrides are available only with the deprecated `syntastica` feature.
 Leave the query path unset when using Giallo: it uses TextMate grammars and
 rejects Tree-sitter query overrides.
 
-Pass the query directory to `create_default_manager` when highlighting
-directly:
+Pass the query directory to `create_default_manager` when highlighting directly:
 
 ```rust
 use std::path::Path;
@@ -130,10 +129,10 @@ queries/
     locals.scm
 ```
 
-Each file replaces the built-in query of the same type unless its first line
-is `;; extends` (or `;;extends`), which appends the file to the built-in query.
-Missing files fall back to the built-in queries. Overrides are preprocessed
-with Neovim-like compatibility enabled.
+Overrides are preprocessed with Neovim-like compatibility enabled. Each file
+replaces the built-in query of the same type unless its first line is
+`;; extends` (or `;;extends`), which appends the file to the built-in query.
+Missing files fall back to the built-in queries.
 
 ## Supported Languages
 
@@ -180,6 +179,11 @@ Theme names depend on the active backend. Examples:
 - `dark-plus` (default)
 - `light-plus`
 - `github-dark`
+- `adaptive` - light and dark token colors via CSS `light-dark()`
+
+The `adaptive` theme emits CSS `light-dark()` values so code follows the page's
+`color-scheme`. NDG uses it for HTML output
+(`ndg_commonmark::syntax::ADAPTIVE_THEME`).
 
 Giallo emits inline styles on token spans. `MarkdownProcessor` places them
 inside NDG's existing `<pre class="highlight"><code class="language-NAME">`
@@ -233,8 +237,8 @@ match manager.highlight_code(code, "unknown-lang", None) {
 
 ## Performance Considerations
 
-Reuse the same `MarkdownProcessor` or `SyntaxManager` for multiple documents
-or code blocks instead of constructing one for each render.
+Reuse the same `MarkdownProcessor` or `SyntaxManager` for multiple documents or
+code blocks instead of constructing one for each render.
 
 ## Advanced Usage
 

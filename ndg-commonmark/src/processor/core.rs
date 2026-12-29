@@ -652,6 +652,12 @@ impl MarkdownProcessor {
     let Some(manager) = &self.syntax_manager else {
       return;
     };
+    // Fall back to the backend's default theme for unknown names.
+    let theme = self
+      .options
+      .highlight_theme
+      .as_deref()
+      .filter(|name| manager.highlighter().has_theme(name));
     let mut code_blocks = Vec::new();
     for code_node in safe_select(document, "pre > code") {
       if let Some(element) = code_node.as_element() {
@@ -668,11 +674,7 @@ impl MarkdownProcessor {
       }
     }
     for (pre_node, code, language) in code_blocks {
-      if let Ok(highlighted) = manager.highlight_code(
-        &code,
-        &language,
-        self.options.highlight_theme.as_deref(),
-      ) {
+      if let Ok(highlighted) = manager.highlight_code(&code, &language, theme) {
         use tendril::TendrilSink;
         let language = html_escape::encode_double_quoted_attribute(&language);
         let replacement = kuchikikiki::parse_html().one(format!(

@@ -83,6 +83,9 @@ changes.
   the link of the current page is then out of view, the sidebar scrolls to put
   it in the center.
 
+- `ndg-commonmark` adds an `adaptive` highlight theme for Giallo that emits
+  light and dark token colors using CSS `light-dark()`.
+
 ### Changed
 
 - HTML minification no longer requires a second JavaScript minifier by default.

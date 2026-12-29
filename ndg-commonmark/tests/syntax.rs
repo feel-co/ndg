@@ -98,6 +98,22 @@ fn test_giallo_nix_themes_and_plain_fallback() -> SyntaxResult<()> {
   Ok(())
 }
 
+#[cfg(feature = "giallo")]
+#[test]
+fn test_giallo_adaptive_theme_writes_both_colors() -> SyntaxResult<()> {
+  use ndg_commonmark::syntax::ADAPTIVE_THEME;
+
+  let manager = create_default_manager(None)?;
+  assert!(manager.highlighter().has_theme(ADAPTIVE_THEME));
+
+  let code = "let x = 1; in x";
+  let adaptive = manager.highlight_code(code, "nix", Some(ADAPTIVE_THEME))?;
+  assert!(adaptive.contains("color:light-dark(#"));
+  let single = manager.highlight_code(code, "nix", None)?;
+  assert!(!single.contains("light-dark"));
+  Ok(())
+}
+
 #[cfg(feature = "syntastica")]
 #[test]
 fn test_syntastica_extends_appends_to_builtin_queries() {

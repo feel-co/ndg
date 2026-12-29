@@ -1,16 +1,34 @@
 //! Adapt Giallo's bundled `TextMate` grammars and themes to HTML fragments.
 //!
 //! `dark-plus` is used when no theme is requested or the name is unknown.
+//! [`ADAPTIVE_THEME`] emits CSS `light-dark()` colors for each token.
 //! Plain text is escaped without adding style spans.
 
 use std::{fmt::Write, iter::once, sync::LazyLock};
 
-use giallo::{FontStyle, HighlightOptions, Registry, Style, ThemeVariant};
+use giallo::{
+  Color,
+  FontStyle,
+  HighlightOptions,
+  Registry,
+  Style,
+  ThemeVariant,
+};
 use html_escape::encode_text;
 
-use super::{SyntaxError, SyntaxHighlighter, SyntaxManager, SyntaxResult};
+use super::{
+  ADAPTIVE_THEME,
+  SyntaxError,
+  SyntaxHighlighter,
+  SyntaxManager,
+  SyntaxResult,
+};
 
 const DEFAULT_THEME: &str = "dark-plus";
+const ADAPTIVE_VARIANT: ThemeVariant<&str> = ThemeVariant::Dual {
+  light: "github-light-high-contrast",
+  dark:  "github-dark-default",
+};
 const THEMES: &[&str] = &[
   DEFAULT_THEME,
   "light-plus",
@@ -53,12 +71,13 @@ impl SyntaxHighlighter for GialloHighlighter {
       .iter()
       .copied()
       .filter(|name| self.0.contains_theme(name))
+      .chain(once(ADAPTIVE_THEME))
       .map(String::from)
       .collect()
   }
 
   fn has_theme(&self, theme: &str) -> bool {
-    self.0.contains_theme(theme)
+    theme == ADAPTIVE_THEME || self.0.contains_theme(theme)
   }
 
   fn supports_language(&self, language: &str) -> bool {
@@ -71,10 +90,6 @@ impl SyntaxHighlighter for GialloHighlighter {
       .then(|| extension.to_ascii_lowercase())
   }
 
-  #[expect(
-    clippy::unreachable,
-    reason = "the request selects exactly one theme"
-  )]
   fn highlight(
     &self,
     code: &str,
@@ -87,26 +102,35 @@ impl SyntaxHighlighter for GialloHighlighter {
     let theme = theme
       .filter(|name| self.has_theme(name))
       .unwrap_or(DEFAULT_THEME);
-    let options = HighlightOptions::new(language, ThemeVariant::Single(theme));
+    let variant = if theme == ADAPTIVE_THEME {
+      ADAPTIVE_VARIANT
+    } else {
+      ThemeVariant::Single(theme)
+    };
+    let options = HighlightOptions::new(language, variant);
     let highlighted = self
       .0
       .highlight(code, &options)
       .map_err(|error| SyntaxError::HighlightingFailed(error.to_string()))?;
-    let ThemeVariant::Single(theme) = highlighted.theme else {
-      unreachable!("a single theme was requested");
-    };
+    let (light, dark) = light_dark(&highlighted.theme);
+    let default = (&light.default_style, &dark.default_style);
     let mut html = String::with_capacity(code.len());
     for (index, line) in highlighted.tokens.iter().enumerate() {
       if index != 0 {
         html.push('\n');
       }
       for token in line {
-        if let ThemeVariant::Single(style) = token.style {
-          render_token(&mut html, &token.text, &style, &theme.default_style);
-        }
+        render_token(&mut html, &token.text, light_dark(&token.style), default);
       }
     }
     Ok(html)
+  }
+}
+
+const fn light_dark<T>(variant: &ThemeVariant<T>) -> (&T, &T) {
+  match variant {
+    ThemeVariant::Single(value) => (value, value),
+    ThemeVariant::Dual { light, dark } => (light, dark),
   }
 }
 
@@ -116,20 +140,30 @@ fn is_plain(language: &str) -> bool {
     .any(|name| language.eq_ignore_ascii_case(name))
 }
 
-fn render_token(html: &mut String, text: &str, style: &Style, default: &Style) {
+fn render_token(
+  html: &mut String,
+  text: &str,
+  style: (&Style, &Style),
+  default: (&Style, &Style),
+) {
   let text = encode_text(text);
   if style == default {
     html.push_str(&text);
     return;
   }
+  let (light, dark) = style;
   html.push_str("<span style=\"");
-  if style.foreground != default.foreground {
-    let _ = write!(html, "color:{};", style.foreground.as_hex());
+  if (light.foreground, dark.foreground)
+    != (default.0.foreground, default.1.foreground)
+  {
+    push_color(html, "color", light.foreground, dark.foreground);
   }
-  if style.background != default.background {
-    let _ = write!(html, "background-color:{};", style.background.as_hex());
+  if (light.background, dark.background)
+    != (default.0.background, default.1.background)
+  {
+    push_color(html, "background-color", light.background, dark.background);
   }
-  let font = style.font_style;
+  let font = light.font_style;
   if font.contains(FontStyle::BOLD) {
     html.push_str("font-weight:bold;");
   }
@@ -146,6 +180,19 @@ fn render_token(html: &mut String, text: &str, style: &Style, default: &Style) {
     (false, false) => {},
   }
   let _ = write!(html, "\">{text}</span>");
+}
+
+fn push_color(html: &mut String, property: &str, light: Color, dark: Color) {
+  let _ = if light == dark {
+    write!(html, "{property}:{};", light.as_hex())
+  } else {
+    write!(
+      html,
+      "{property}:light-dark({},{});",
+      light.as_hex(),
+      dark.as_hex()
+    )
+  };
 }
 
 pub(super) fn create_giallo_manager() -> SyntaxResult<SyntaxManager> {
