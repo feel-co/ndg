@@ -53,9 +53,9 @@
         </div>
         {% if generate_search %}
         <div class="search-container js-only">
-          <input type="text" id="search-input" aria-label="Search" placeholder="Search…" autocomplete="off" />
+          <input type="text" id="search-input" aria-label="Search" placeholder="Search…" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" />
           <kbd class="search-shortcut" aria-hidden="true">/</kbd>
-          <div id="search-results" class="search-results"></div>
+          <div id="search-results" class="search-results" role="listbox" aria-label="Search results"></div>
         </div>
         {% endif %}
         <button
