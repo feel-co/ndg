@@ -18,11 +18,11 @@ pub struct Cli {
 
   /// Increase logging verbosity (-v for warnings, -vv for info, -vvv for
   /// debug; four or more for trace).
-  #[pound(short, long, count, conflicts_with = quiet)]
+  #[pound(short, long, count, global, conflicts_with = quiet)]
   verbose: u8,
 
   /// Suppress logging.
-  #[pound(short, long, count)]
+  #[pound(short, long, count, global)]
   quiet: u8,
 
   /// Configuration file (TOML or JSON). Repeat to merge files in order, with
@@ -332,6 +332,37 @@ mod tests {
         ..
       })
     ));
+    Ok(())
+  }
+
+  #[test]
+  fn test_cli_accepts_logging_flags_after_subcommand() -> Result<(), Error> {
+    for (args, expected) in [
+      (["html", "-v"].as_slice(), LevelFilter::Warn),
+      (["html", "-vv", "--open"].as_slice(), LevelFilter::Info),
+      (["init", "--verbose"].as_slice(), LevelFilter::Warn),
+      (["diagnose", "-q"].as_slice(), LevelFilter::Off),
+      (
+        ["pdf", "-j", "options.json", "--quiet"].as_slice(),
+        LevelFilter::Off,
+      ),
+    ] {
+      let cli = Cli::try_parse_from(args.iter().copied())?;
+      assert!(cli.command.is_some());
+      assert_eq!(cli.log_level_filter(), expected, "{args:?}");
+    }
+    for args in [["html", "-v", "-q"], ["-v", "html", "-q"]] {
+      assert!(
+        matches!(
+          Cli::try_parse_from(args),
+          Err(Error {
+            kind: ErrorKind::Conflict { .. },
+            ..
+          })
+        ),
+        "{args:?}"
+      );
+    }
     Ok(())
   }
 
