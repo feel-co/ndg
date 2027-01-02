@@ -7,10 +7,10 @@ If you are a contributor looking at this document, then chances are that you're 
 on a pull request. You are requested to add your changes under the "Unreleased" section
 as tags will be created at the discretion of maintainers. If your changes fix an
 existing bug, you must describe the new behaviour (ideally in comparison to the
-old one) and put it under the "Fixed" subsection. Linking the relevant open
-issue is not necessary, but good to have. Otherwise, general-purpose changes can
-be put in the "Changed" section or, if it's just to remove code or
-functionality, under the "Removed" section.
+old one) and put it under the "Fixed" subsection. Link the relevant open issue
+if there is one. Otherwise, general-purpose changes can be put in the "Changed"
+section or, if it's just to remove code or functionality, under the "Removed"
+section.
 -->
 
 [Keep a Changelog]: https://keepachangelog.com/en/1.1.0/
@@ -34,6 +34,28 @@ If adding a new entry, make sure that your changes are **under the correct tag**
 changes.
 
 ## [Unreleased]
+
+## [2.11.0]
+
+`ndg-commonmark` was moved to 3.0.0 in this release because its public API has
+breaking changes.
+
+### Breaking Changes
+
+- `syntax_queries_path` is now a configuration error unless NDG is built with
+  the deprecated `syntastica` feature. Remove the option, or build with
+  `--no-default-features --features commonmark-ndg,nixdoc,syntastica`.
+- `script_paths` entries that share a file name are now an error. Before, they
+  overwrote each other in `assets/`.
+- `ndg-commonmark` 3.0.0:
+  - The `syntect` feature, `SyntectHighlighter`, `create_syntect_manager`, and
+    `SyntaxError::MutuallyExclusiveBackends` are removed.
+  - The default backend is Giallo, which uses different theme names. An unknown
+    name falls back to `dark-plus`.
+  - `AstTransformer` and `extract_inline_text` use the `AstNode` type of Comrak
+    1.4 (previously 0.55).
+  - `MarkdownExtension::Smart` and `SyntaxError::UnsupportedQueries` are new
+    variants, so exhaustive matches must handle them.
 
 ### Added
 
@@ -88,6 +110,10 @@ changes.
 - `ndg-commonmark` adds an `adaptive` highlight theme for Giallo that emits
   light and dark token colors using CSS `light-dark()`.
 
+- `ndg-commonmark` adds `source_references`, which lists the links and assets of
+  a Markdown document with their source positions, and `rewrite_urls`, which
+  maps the URLs in rendered HTML.
+
 ### Changed
 
 - Redesigned the default HTML theme. Features and layout are preserved, and
@@ -95,8 +121,7 @@ changes.
   `--orange-*`, which are replaced by `--primary-*` and `--accent-*`.
   - Syntax highlighting follows both light and dark themes (previously dark
     colors on a light background).
-  - The open sidebar no longer covers option-page content below 1560px, and now
-    collapses automatically below 1100px (previously 1400px).
+  - The open sidebar no longer covers option-page content below 1560px.
   - Module options render as a flat list with inline values instead of cards,
     emphasizing the last segment of each option name over its parent path.
   - The options and library filter bar stays sticky while scrolling.
@@ -185,7 +210,7 @@ changes.
   and headings of pages, so a search for a word in the body text found no
   results.
 
-- On a window narrower than 1400px, the sidebar is hidden until the reader opens
+- On a window narrower than 1100px, the sidebar is hidden until the reader opens
   it, and it hides again after a click on a link or outside of it. Before, the
   sidebar covered part of the content. The saved sidebar state applies only to
   wider windows.
@@ -197,14 +222,27 @@ changes.
   retain their original order, and keyboard navigation skips hidden cards.
 - Search finds sections in `O(log n)`, improving search performance.
 
-## [2.10.2]
-
-### Fixed
-
 - Pages now link each script in `script_paths` at `assets/<file name>`, where
   NDG copies it. Before, the link used the configured source path, so a script
   from outside the output directory, such as a path in the Nix store, did not
   load.
+
+- Local `og:image` files now load from pages in subdirectories.
+
+- Option descriptions in search results no longer show role names such as
+  `{option}`.
+
+- The header search works as a combobox for assistive technology and announces
+  the number of results. The mobile search popup opens the on-screen keyboard on
+  iOS and returns focus to the search field when it closes.
+
+- `nrd` output is closer to `nixos-render-docs`. Literal expressions render as
+  code blocks, and CommonMark output uses typographic punctuation and separates
+  consecutive options.
+
+## [2.10.2]
+
+### Fixed
 
 - An anchor link that holds only an element, such as
   `<a href="#fig-example"><img src="example.png"></a>`, no longer gets humanized
@@ -304,9 +342,8 @@ changes.
   report the colliding anchors instead of producing pages with broken or
   ambiguous navigation.
 - Search worker now caches the document set between searches. Documents are sent
-  to the worker once via an `init` message instead of being re-sent with every
-  keystroke in order to eliminate the structured-cloning overhead on large
-  option sets.
+  to the worker once via an `init` message, which eliminates the
+  structured-cloning overhead of every keystroke on large option sets.
 - Options and library filtering now uses synchronous DOM manipulation with
   `DocumentFragment` instead of chunked `requestAnimationFrame` rendering, which
   fixes the visible filter flash that occurred when collapsing non-matching
@@ -887,7 +924,8 @@ documentation using the old hyphen-based format will need to be updated**.
 - Prevented panic in theme name fallback logic in ndg-commonmark
 - Prevented panic on empty fence character extraction in ndg-commonmark
 
-[Unreleased]: https://github.com/feel-co/ndg/compare/v2.10.2..HEAD
+[Unreleased]: https://github.com/feel-co/ndg/compare/v2.11.0..HEAD
+[2.11.0]: https://github.com/feel-co/ndg/compare/v2.10.2..v2.11.0
 [2.10.2]: https://github.com/feel-co/ndg/compare/v2.10.1..v2.10.2
 [2.10.1]: https://github.com/feel-co/ndg/compare/v2.10.0..v2.10.1
 [2.10.0]: https://github.com/feel-co/ndg/compare/v2.9.0..v2.10.0
