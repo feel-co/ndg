@@ -42,7 +42,7 @@ comrak = { version = "1.4.0", default-features = false }
 giallo = "0.6.0"
 grass  = { version = "0.13.4", default-features = false }
 nixdoc = "0.3.0"
-nixon  = "0.2.0"
+nixon  = "0.3.1"
 
 percent-encoding    = "2.3.2"
 rayon               = "1.12.0"
@@ -62,11 +62,11 @@ kuchikikiki        = "0.13.0"
 lightningcss       = { version = "=1.0.0-alpha.72", default-features = false }
 markup5ever        = "0.40.0"
 minify-html        = "0.18.1"
-oxc_allocator      = "0.163.0"
-oxc_codegen        = { version = "0.163.0", default-features = false }
-oxc_minifier       = "0.163.0"
-oxc_parser         = "0.163.0"
-oxc_span           = "0.163.0"
+oxc_allocator      = "0.164.0"
+oxc_codegen        = { version = "0.164.0", default-features = false }
+oxc_minifier       = "0.164.0"
+oxc_parser         = "0.164.0"
+oxc_span           = "0.164.0"
 printpdf           = "0.14.0"
 simple-minify-html = { version = "0.18.0", default-features = false }
 
